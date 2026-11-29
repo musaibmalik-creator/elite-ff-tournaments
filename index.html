@@ -1545,6 +1545,15 @@ button:focus-visible{
     >
 
     <input
+      id="booyahReward"
+      type="number"
+      min="0"
+      step="0.01"
+      placeholder="BR Booyah Reward (₹)"
+      value="0"
+    >
+
+    <input
       id="mapName"
       type="text"
       placeholder="Map Name (e.g. Bermuda)"
@@ -2372,6 +2381,23 @@ async function loadWinningForm(){
   await loadMatchResults();
 }
 
+function updateBulkPrizeRow(row){
+  const kills=Number(row.querySelector(".bulk-kills")?.value||0);
+  const isWinner=row.querySelector(".bulk-winner")?.value==="true";
+  const perKill=Number(row.dataset.perKill||0);
+  const booyahReward=row.dataset.brMode==="true" && isWinner?Number(row.dataset.booyahReward||0):0;
+  const killReward=kills*perKill;
+  const total=Math.round((killReward+booyahReward+Number.EPSILON)*100)/100;
+  const prizeInput=row.querySelector(".bulk-prize");
+  if(prizeInput)prizeInput.value=total.toFixed(2);
+  const breakdown=row.querySelector(".bulk-prize-breakdown");
+  if(breakdown){
+    breakdown.textContent="Kills: "+kills+" × ₹"+perKill.toFixed(2)+" = ₹"+killReward.toFixed(2)+
+      (row.dataset.brMode==="true"?" · Booyah: ₹"+booyahReward.toFixed(2):" · Booyah bonus: Not applicable")+
+      " · Total: ₹"+total.toFixed(2);
+  }
+}
+
 async function loadWinningPlayers(){
   const tournamentId=$("resultTournament").value;
   const container=$("bulkResultsPlayers");
@@ -2387,7 +2413,7 @@ async function loadWinningPlayers(){
   $("resultPlayerCount").textContent="Players load ho rahe hain...";
   const {data:tournament,error:tournamentError}=await supabase
     .from("tournaments")
-    .select("id,status")
+    .select("id,status,sport,per_kill,booyah_reward")
     .eq("id",tournamentId)
     .maybeSingle();
 
@@ -2449,7 +2475,10 @@ async function loadWinningPlayers(){
       <div class="tournament-card bulk-result-row"
         data-user-id="${escapeHtml(player.user_id)}"
         data-player-name="${escapeHtml(player.name||"Player")}"
-        data-player-uid="${escapeHtml(player.uid||"")}">
+        data-player-uid="${escapeHtml(player.uid||"")}"
+        data-per-kill="${Number(tournament.per_kill||0)}"
+        data-booyah-reward="${Number(tournament.booyah_reward||0)}"
+        data-br-mode="${String(tournament.sport||"").toLowerCase().startsWith("br_")?"true":"false"}">
         <h3>${index+1}. ${escapeHtml(player.name||"Player")}</h3>
         <p>🆔 UID: ${escapeHtml(player.uid||"-")}</p>
         <label>Total Kills</label>
@@ -2459,11 +2488,18 @@ async function loadWinningPlayers(){
           <option value="false" ${old.is_winner?"":"selected"}>No</option>
           <option value="true" ${old.is_winner?"selected":""}>Yes</option>
         </select>
-        <label>Winning Amount (₹)</label>
-        <input class="bulk-prize" type="number" min="0" step="0.01" inputmode="decimal" value="${Number(old.prize_amount||0)}" placeholder="0">
+        <label>Auto Calculated Winning (₹)</label>
+        <input class="bulk-prize" type="number" min="0" step="0.01" value="0.00" readonly>
+        <p class="bulk-prize-breakdown" style="color:#aaa;font-size:12px;margin-top:6px;">Kill reward + BR Booyah reward (if winner)</p>
       </div>
     `;
   }).join("");
+
+  container.querySelectorAll(".bulk-result-row").forEach(row=>{
+    row.querySelector(".bulk-kills")?.addEventListener("input",()=>updateBulkPrizeRow(row));
+    row.querySelector(".bulk-winner")?.addEventListener("change",()=>updateBulkPrizeRow(row));
+    updateBulkPrizeRow(row);
+  });
 
   submitButton.disabled=false;
 }
@@ -3517,6 +3553,9 @@ function getTournamentForm(){
     per_kill:
       Number($("perKill").value || 0),
 
+    booyah_reward:
+      Number($("booyahReward").value || 0),
+
     map_name:
       $("mapName").value.trim() || null,
 
@@ -3825,6 +3864,11 @@ function tournamentCard(t){
 
         <br>
 
+        🏆 BR Booyah:
+        ₹${escapeHtml(t.booyah_reward ?? 0)}
+
+        <br>
+
         🗺️ Map:
         ${escapeHtml(t.map_name || "Not set")}
 
@@ -3968,6 +4012,9 @@ async function(id){
 
   $("perKill").value =
     data.per_kill ?? 0;
+
+  $("booyahReward").value =
+    data.booyah_reward ?? 0;
 
   $("mapName").value =
     data.map_name || "";
@@ -4203,6 +4250,9 @@ function resetTournamentForm(){
     8;
 
   $("perKill").value =
+    0;
+
+  $("booyahReward").value =
     0;
 
   $("mapName").value =
