@@ -2721,7 +2721,7 @@ async function renderTournamentSlotPicker(tournament){
   if(myRegistration){
     registrationNotice='<div class="infoBox" style="border-color:#55d68b;">'+
       '<b style="color:#55d68b;">✅ YOU HAVE JOINED THIS TOURNAMENT</b><br>'+
-      'Your slot: '+escapeHTML(status.my_group_name||"Match")+" • Slot "+(mySlot||"-")+
+      'Your slot: '+escapeHTML(status.my_group_name||"Match")+" • Slot "+(status.my_local_slot||mySlot||"-")+
       '<br>Match slots: '+currentOccupiedSlots.size+'/'+total+
       (allFull?'<br><b style="color:#55d68b;">🔒 ALL SLOTS FULL — REGISTRATION CLOSED</b>':'<br>Waiting for remaining player(s).')+
       '</div>';
