@@ -3298,63 +3298,118 @@ document.addEventListener("visibilitychange",()=>{
 
 /* USER NOTIFICATION INBOX */
 
-async function loadUserNotifications(showBanWelcome=false){
-  if(!currentUser) return;
-  const list=document.getElementById("userNotificationsList");
-  if(!list) return;
-  list.innerHTML='<div class="empty">Loading notifications...</div>';
-  const [normalResult,banResult]=await Promise.all([
-    supabaseClient.from("user_notifications")
-      .select("id,title,body,notification_type,tournament_id,created_at,read_at")
-      .eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(50),
-    supabaseClient.rpc("get_player_ban_announcements")
-  ]);
-  if(normalResult.error){list.innerHTML='<div class="empty">'+escapeHTML(normalResult.error.message)+'</div>';return;}
-  const data=normalResult.data||[];
-  playerBanAnnouncements=banResult.error?[]:(banResult.data||[]);
-  if(banResult.error)console.warn("Ban announcements:",banResult.error.message);
+let userNotificationRealtimeChannel=null;
 
-  if(showBanWelcome&&!banAnnouncementShownThisVisit){
-    banAnnouncementShownThisVisit=true;
-    const latest=playerBanAnnouncements[0];
-    const box=document.getElementById("homeBanAnnouncement");
-    const text=document.getElementById("homeBanAnnouncementText");
-    if(latest&&box&&text){
-      text.textContent=(latest.player_name||latest.ff_name||"A player")+" (UID: "+(latest.ff_uid||"Not added")+") has been banned by Admin. Reason: "+(latest.reason||"Rules violation")+".";
-      box.style.display="block";
-      if(banAnnouncementHideTimer)clearTimeout(banAnnouncementHideTimer);
-      banAnnouncementHideTimer=setTimeout(()=>{
-        box.style.display="none";
-        banAnnouncementHideTimer=null;
-      },8000);
-    }
+function setupUserNotificationRealtime(){
+  if(!currentUser||userNotificationRealtimeChannel)return;
+  userNotificationRealtimeChannel=supabaseClient
+    .channel("user-notifications-"+currentUser.id)
+    .on("postgres_changes",{
+      event:"*",
+      schema:"public",
+      table:"user_notifications",
+      filter:"user_id=eq."+currentUser.id
+    },()=>{
+      if(document.getElementById("notificationsSection")?.classList.contains("active")){
+        void loadUserNotifications(false);
+      }else{
+        // Keep the notification badge current even while the user is on another section.
+        void loadUserNotifications(false);
+      }
+    })
+    .subscribe(status=>{
+      if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
+        console.warn("Notification realtime subscription:",status);
+      }
+    });
+}
+
+async function loadUserNotifications(showBanWelcome=false){
+  if(!currentUser)return;
+  const list=document.getElementById("userNotificationsList");
+  if(!list)return;
+  setupUserNotificationRealtime();
+  list.innerHTML='<div class="empty">Loading notifications...</div>';
+
+  // Load the user's actual inbox independently. A slow/failed ban-announcement
+  // RPC must never prevent normal account notifications from appearing.
+  const {data,error}=await supabaseClient.from("user_notifications")
+    .select("id,title,body,notification_type,tournament_id,created_at,read_at")
+    .eq("user_id",currentUser.id)
+    .order("created_at",{ascending:false})
+    .limit(50);
+
+  if(error){
+    console.error("User notifications load failed:",error);
+    list.innerHTML='<div class="empty">Notifications load nahi hui: '+escapeHTML(error.message)+'</div>';
+    return;
   }
 
-  const unreadNormal=data.filter(n=>!n.read_at).length;
-  const unreadBan=playerBanAnnouncements.filter(n=>!n.is_read).length;
-  const unread=unreadNormal+unreadBan;
-  const badge=document.getElementById("notificationBadge");
-  if(badge){badge.textContent=unread>9?"9+":String(unread);badge.style.display=unread?"inline-block":"none";}
-  const profileCount=document.getElementById("profileNotificationCount");
-  if(profileCount){profileCount.textContent=unread>9?"9+":String(unread);profileCount.style.display=unread?"inline-block":"none";}
+  const normalData=data||[];
+  const renderInbox=(banRows)=>{
+    playerBanAnnouncements=banRows||[];
+    const unreadNormal=normalData.filter(n=>!n.read_at).length;
+    const unreadBan=playerBanAnnouncements.filter(n=>!n.is_read).length;
+    const unread=unreadNormal+unreadBan;
+    const badge=document.getElementById("notificationBadge");
+    if(badge){
+      badge.textContent=unread>9?"9+":String(unread);
+      badge.style.display=unread?"inline-block":"none";
+    }
+    const profileCount=document.getElementById("profileNotificationCount");
+    if(profileCount){
+      profileCount.textContent=unread>9?"9+":String(unread);
+      profileCount.style.display=unread?"inline-block":"none";
+    }
 
-  const normalHtml=data.map(n=>`
-    <div class="tournamentCard" style="border-color:${n.read_at?"#303030":"#8a6a00"};cursor:pointer;"
-      onclick="openUserNotification('${n.id}','${n.tournament_id||""}')">
-      <div class="tournamentTitle">${escapeHTML(n.title)}</div>
-      <div class="tournamentInfo">${escapeHTML(n.body)}<br>${new Date(n.created_at).toLocaleString()}</div>
-      ${n.read_at?"":"<span class='badge'>NEW</span>"}
-    </div>`).join("");
+    const normalHtml=normalData.map(n=>`
+      <div class="tournamentCard" style="border-color:${n.read_at?"#303030":"#8a6a00"};cursor:pointer;"
+        onclick="openUserNotification('${n.id}','${n.tournament_id||""}')">
+        <div class="tournamentTitle">${escapeHTML(n.title)}</div>
+        <div class="tournamentInfo">${escapeHTML(n.body)}<br>${new Date(n.created_at).toLocaleString()}</div>
+        ${n.read_at?"":"<span class='badge'>NEW</span>"}
+      </div>`).join("");
 
-  const banHtml=playerBanAnnouncements.map(n=>`
-    <div class="tournamentCard" style="border-color:${n.is_read?"#303030":"#a16207"};cursor:pointer;"
-      onclick="openPlayerBanAnnouncement(${Number(n.id)})">
-      <div class="tournamentTitle">🚫 Player Banned: ${escapeHTML(n.player_name||n.ff_name||"Player")}</div>
-      <div class="tournamentInfo">FF Name: ${escapeHTML(n.ff_name||"Not added")}<br>UID: ${escapeHTML(n.ff_uid||"Not added")}<br>Reason: ${escapeHTML(n.reason)}<br>${new Date(n.created_at).toLocaleString()}</div>
-      ${n.is_read?"":"<span class='badge'>NEW</span>"}
-    </div>`).join("");
+    const banHtml=playerBanAnnouncements.map(n=>`
+      <div class="tournamentCard" style="border-color:${n.is_read?"#303030":"#a16207"};cursor:pointer;"
+        onclick="openPlayerBanAnnouncement(${Number(n.id)})">
+        <div class="tournamentTitle">🚫 Player Banned: ${escapeHTML(n.player_name||n.ff_name||"Player")}</div>
+        <div class="tournamentInfo">FF Name: ${escapeHTML(n.ff_name||"Not added")}<br>UID: ${escapeHTML(n.ff_uid||"Not added")}<br>Reason: ${escapeHTML(n.reason)}<br>${new Date(n.created_at).toLocaleString()}</div>
+        ${n.is_read?"":"<span class='badge'>NEW</span>"}
+      </div>`).join("");
 
-  list.innerHTML=(banHtml+normalHtml)||'<div class="empty">Abhi koi notification nahi hai.</div>';
+    list.innerHTML=(banHtml+normalHtml)||'<div class="empty">Abhi koi notification nahi hai.</div>';
+  };
+
+  // Show normal notifications immediately; don't wait for the secondary RPC.
+  renderInbox(playerBanAnnouncements);
+
+  if(showBanWelcome&&!banAnnouncementShownThisVisit){
+    const {data:welcomeRows,error:welcomeError}=await supabaseClient.rpc("get_player_ban_announcements");
+    if(!welcomeError){
+      playerBanAnnouncements=welcomeRows||[];
+      banAnnouncementShownThisVisit=true;
+      const latest=playerBanAnnouncements[0];
+      const box=document.getElementById("homeBanAnnouncement");
+      const text=document.getElementById("homeBanAnnouncementText");
+      if(latest&&box&&text){
+        text.textContent=(latest.player_name||latest.ff_name||"A player")+" (UID: "+(latest.ff_uid||"Not added")+") has been banned by Admin. Reason: "+(latest.reason||"Rules violation")+".";
+        box.style.display="block";
+        if(banAnnouncementHideTimer)clearTimeout(banAnnouncementHideTimer);
+        banAnnouncementHideTimer=setTimeout(()=>{
+          box.style.display="none";
+          banAnnouncementHideTimer=null;
+        },8000);
+      }
+    }else{
+      console.warn("Ban announcements:",welcomeError.message);
+    }
+  }else{
+    const {data:banRows,error:banError}=await supabaseClient.rpc("get_player_ban_announcements");
+    if(banError)console.warn("Ban announcements:",banError.message);
+    else playerBanAnnouncements=banRows||[];
+  }
+  renderInbox(playerBanAnnouncements);
 }
 
 async function openPlayerBanAnnouncement(announcementId){
