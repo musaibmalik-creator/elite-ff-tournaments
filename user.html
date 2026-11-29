@@ -2708,8 +2708,8 @@ async function renderTournamentSlotPicker(tournament){
 
   if(isGroupedBR){
     const groupCount=total/cap;
-    box.innerHTML=`
-      <p style="margin:0 0 12px;color:#aaa;">Green: occupied • Dark: available. Har squad/team ke andar apna slot select karein.</p>
+    box.innerHTML=registrationNotice+`
+      <p style="margin:0 0 12px;color:#aaa;">Green: FULL/occupied • Dark: available. Har squad/team ke andar apna slot select karein.</p>
       ${Array.from({length:groupCount},(_,groupIndex)=>{
         const groupNo=groupIndex+1;
         const start=(groupIndex*cap)+1;
