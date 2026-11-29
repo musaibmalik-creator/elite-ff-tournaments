@@ -827,6 +827,9 @@ button:active{transform:scale(.985)}
 </div>
 
 
+<h3 class="sectionTitle" style="margin-top:22px;">MATCH HISTORY</h3>
+<div id="profileMatchHistory"><div class="empty">Loading match history...</div></div>
+
 <div class="profileRow">
 <div class="profileLabel">EMAIL</div>
 <div id="profileEmail" class="profileValue">-</div>
@@ -1911,73 +1914,65 @@ if(!profileError){
     console.error("Player joined statistics error:",joinedError);
   }
 
-  /* MATCHES PLAYED = player's own registrations in completed tournaments.
-     Kills, wins and earnings are shown only after admin submits actual results. */
+  /* LOAD PLAYER REGISTRATIONS + MATCH HISTORY */
+  const {data:myRegistrations,error:registrationError} = await supabaseClient
+    .from("players")
+    .select("tournament_id,created_at,name,uid,status")
+    .eq("user_id",currentUser.id)
+    .not("tournament_id","is",null);
 
-  const {data:myRegistrations,error:registrationError} =
-    await supabaseClient
-      .from("players")
-      .select("tournament_id")
-      .eq("user_id",currentUser.id)
-      .not("tournament_id","is",null);
+  const {data:results,error:resultsError} = await supabaseClient
+    .from("player_match_results")
+    .select("tournament_id,kills,position,is_winner,prize_amount,results_submitted,created_at")
+    .eq("user_id",currentUser.id)
+    .order("created_at",{ascending:false});
 
-  if(!registrationError){
-    const tournamentIds=[...new Set((myRegistrations||[]).map(row=>row.tournament_id).filter(Boolean))];
-    let completedCount=0;
-
-    if(tournamentIds.length){
-      const {data:completedTournaments,error:completedError} =
-        await supabaseClient
-          .from("tournaments")
-          .select("id")
-          .in("id",tournamentIds)
-          .in("status",["complete","completed"]);
-
-      if(!completedError){
-        const completedIds=new Set((completedTournaments||[]).map(row=>String(row.id)));
-        completedCount=(myRegistrations||[]).filter(row=>completedIds.has(String(row.tournament_id))).length;
-      }else{
-        console.error("Completed tournament statistics error:",completedError);
-      }
+  const historyBox=document.getElementById("profileMatchHistory");
+  if(!registrationError && !resultsError){
+    const registrations=myRegistrations||[];
+    const submittedResults=(results||[]).filter(row=>row.results_submitted===true);
+    const historyIds=[...new Set(registrations.map(row=>row.tournament_id).filter(Boolean))];
+    let tournamentRows=[];
+    if(historyIds.length){
+      const {data:loadedTournaments,error:tournamentError}=await supabaseClient
+        .from("tournaments").select("id,name,status").in("id",historyIds);
+      if(!tournamentError) tournamentRows=loadedTournaments||[];
+      else console.error("Match history tournament names error:",tournamentError);
     }
-
+    const tournamentMap=new Map(tournamentRows.map(row=>[String(row.id),row]));
+    const resultMap=new Map();
+    (results||[]).forEach(row=>{if(row.results_submitted===true) resultMap.set(String(row.tournament_id),row);});
     const playedElement=document.getElementById("profilePlayed");
-    if(playedElement) playedElement.textContent=completedCount;
-  }else{
-    console.error("Completed player registrations error:",registrationError);
-  }
-
-  /* LOAD INDIVIDUAL MATCH RESULTS */
-
-  const {data: results,error: resultsError} =
-    await supabaseClient
-      .from("player_match_results")
-      .select("kills,is_winner,prize_amount")
-      .eq("user_id",currentUser.id);
-
-  if(!resultsError){
-
-    const played = results || [];
-
-    const totalKills = played.reduce(
-      (sum,item)=>sum + Number(item.kills || 0),0
-    );
-
-    const totalWins = played.filter(
-      item=>item.is_winner === true
-    ).length;
-
-    const totalEarnings = played.reduce(
-      (sum,item)=>sum + Number(item.prize_amount || 0),0
-    );
-
-    const killsElement = document.getElementById("profileKills");
-    const winsElement = document.getElementById("profileWins");
-    const earningsElement = document.getElementById("profileEarnings");
-
+    if(playedElement) playedElement.textContent=submittedResults.length;
+    if(historyBox){
+      historyBox.innerHTML=registrations.length ? registrations.slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).map(reg=>{
+        const tournament=tournamentMap.get(String(reg.tournament_id));
+        const result=resultMap.get(String(reg.tournament_id));
+        const matchStatus=result?"RESULT PUBLISHED":(String(tournament?.status||"").toLowerCase()==="complete"?"RESULT PENDING":"JOINED");
+        const statusColor=result?"#55d68b":"#ffc107";
+        let card='<div class="tournamentCard" style="padding:13px;margin:10px 0;">';
+        card+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><b style="overflow-wrap:anywhere;">'+escapeHTML(tournament?.name||"Tournament")+'</b><span style="font-size:10px;font-weight:900;color:'+statusColor+';white-space:nowrap;">'+matchStatus+'</span></div>';
+        card+='<div style="font-size:12px;color:#aaa;margin-top:7px;">Player: '+escapeHTML(reg.name||"Player")+' • UID: '+escapeHTML(reg.uid||"Not added")+'</div>';
+        if(result){
+          card+='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:12px;text-align:center;"><div class="tournamentMetric"><small>KILLS</small><strong>'+Number(result.kills||0)+'</strong></div><div class="tournamentMetric"><small>WIN</small><strong>'+(result.is_winner?"YES":"NO")+'</strong></div><div class="tournamentMetric"><small>PRIZE</small><strong>₹'+Number(result.prize_amount||0).toLocaleString("en-IN")+'</strong></div></div>';
+        }else{
+          card+='<div style="font-size:12px;color:#aaa;margin-top:9px;">Admin result submit karega to kills, win aur prize yahan show honge.</div>';
+        }
+        return card+'</div>';
+      }).join("") : '<div class="empty">Abhi tak koi match join nahi kiya.</div>';
+    }
+    const totalKills=submittedResults.reduce((sum,item)=>sum+Number(item.kills||0),0);
+    const totalWins=submittedResults.filter(item=>item.is_winner===true).length;
+    const totalEarnings=submittedResults.reduce((sum,item)=>sum+Number(item.prize_amount||0),0);
+    const killsElement=document.getElementById("profileKills");
+    const winsElement=document.getElementById("profileWins");
+    const earningsElement=document.getElementById("profileEarnings");
     if(killsElement) killsElement.textContent=totalKills;
     if(winsElement) winsElement.textContent=totalWins;
     if(earningsElement) earningsElement.textContent="₹"+totalEarnings;
+  }else{
+    console.error("Player match history load error:",registrationError||resultsError);
+    if(historyBox) historyBox.innerHTML='<div class="empty">Match history load nahi ho saki. Please refresh karein.</div>';
   }
 
 }
