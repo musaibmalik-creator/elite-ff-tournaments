@@ -3017,7 +3017,7 @@ async function login() {
 
       showMessage(
         message,
-        "Login successful!",
+        "Password accepted. Complete authenticator verification.",
         true
       );
 
@@ -3063,6 +3063,160 @@ async function login() {
     
 
 
+
+/* =====================================================
+   ADMIN MFA - TOTP AUTHENTICATOR
+===================================================== */
+
+async function showAdminMfaGate({ title, description, factorId, challengeId, qrCode = null, secret = null, user }) {
+  let gate = $("adminMfaGate");
+  if (!gate) {
+    gate = document.createElement("div");
+    gate.id = "adminMfaGate";
+    gate.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto;";
+    document.body.appendChild(gate);
+  }
+
+  gate.innerHTML = `
+    <div style="width:100%;max-width:430px;background:#111;color:#fff;border:1px solid #b88a28;border-radius:18px;padding:22px;box-sizing:border-box;text-align:center;">
+      <div style="font-size:25px;font-weight:800;color:#e8bd55;margin-bottom:8px;">Elite FF Admin Security</div>
+      <h2 id="adminMfaTitle" style="font-size:19px;margin:8px 0 10px;"></h2>
+      <p id="adminMfaDescription" style="color:#ccc;font-size:14px;line-height:1.5;margin:0 0 14px;"></p>
+      <div id="adminMfaQrWrap" style="display:none;margin:12px auto;padding:12px;background:#fff;border-radius:12px;width:max-content;max-width:100%;">
+        <img id="adminMfaQr" alt="Google Authenticator setup QR code" style="width:210px;height:210px;max-width:100%;display:block;" />
+      </div>
+      <div id="adminMfaSecretWrap" style="display:none;background:#242424;border-radius:9px;padding:10px;margin:10px 0;text-align:left;">
+        <div style="font-size:12px;color:#bbb;margin-bottom:5px;">Manual setup key (keep private)</div>
+        <code id="adminMfaSecret" style="font-size:13px;word-break:break-all;color:#f4d27b;"></code>
+      </div>
+      <input id="adminMfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter 6-digit code" style="width:100%;box-sizing:border-box;padding:14px;border-radius:9px;border:1px solid #777;background:#090909;color:#fff;font-size:20px;text-align:center;letter-spacing:7px;margin:12px 0;" />
+      <div id="adminMfaError" style="min-height:20px;color:#ff7777;font-size:13px;margin:4px 0 10px;"></div>
+      <button id="adminMfaVerify" style="width:100%;padding:14px;border:0;border-radius:9px;background:#d6a83d;color:#111;font-weight:800;font-size:15px;">Verify code</button>
+      <button id="adminMfaCancel" style="width:100%;padding:11px;border:1px solid #555;border-radius:9px;background:transparent;color:#ddd;margin-top:9px;">Sign out</button>
+      <p style="font-size:11px;color:#999;line-height:1.45;margin:14px 0 0;">Never share your QR code, setup key, or authenticator code with anyone.</p>
+    </div>`;
+
+  $("adminMfaTitle").textContent = title;
+  $("adminMfaDescription").textContent = description;
+
+  if (qrCode) {
+    $("adminMfaQrWrap").style.display = "block";
+    $("adminMfaQr").src = qrCode;
+  }
+  if (secret) {
+    $("adminMfaSecretWrap").style.display = "block";
+    $("adminMfaSecret").textContent = secret;
+  }
+
+  $("adminMfaVerify").onclick = async () => {
+    const code = $("adminMfaCode").value.trim();
+    const errorBox = $("adminMfaError");
+    if (!/^\d{6}$/.test(code)) {
+      errorBox.textContent = "Enter the current 6-digit code from Google Authenticator.";
+      return;
+    }
+    $("adminMfaVerify").disabled = true;
+    $("adminMfaVerify").textContent = "Verifying...";
+    errorBox.textContent = "";
+    try {
+      const { error } = await supabase.auth.mfa.verify({ factorId, challengeId, code });
+      if (error) throw error;
+      gate.remove();
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (sessionData?.session?.user) {
+        await showDashboard(sessionData.session.user);
+      } else {
+        throw new Error("Session not found. Please sign in again.");
+      }
+    } catch (err) {
+      errorBox.textContent = err.message || "Verification failed. Try the latest code.";
+      $("adminMfaVerify").disabled = false;
+      $("adminMfaVerify").textContent = "Verify code";
+      $("adminMfaCode").value = "";
+      $("adminMfaCode").focus();
+    }
+  };
+
+  $("adminMfaCancel").onclick = async () => {
+    await supabase.auth.signOut();
+    gate.remove();
+    hideSections();
+    $("loginCard")?.classList.remove("hidden");
+    showMessage($("message"), "Signed out. Admin verification is required to continue.");
+  };
+
+  $("adminMfaCode").focus();
+}
+
+async function startAdminMfaEnrollment(user) {
+  const { data, error } = await supabase.auth.mfa.enroll({
+    factorType: "totp",
+    friendlyName: "Elite FF Admin Authenticator"
+  });
+  if (error) {
+    showMessage($("message"), "Could not start authenticator setup: " + error.message);
+    return false;
+  }
+
+  const factorId = data.id;
+  const { data: challengeData, error: challengeError } = await supabase.auth.mfa.challenge({ factorId });
+  if (challengeError) {
+    await supabase.auth.mfa.unenroll({ factorId });
+    showMessage($("message"), "Could not create authenticator challenge: " + challengeError.message);
+    return false;
+  }
+
+  await showAdminMfaGate({
+    title: "Set up Google Authenticator",
+    description: "Scan this QR code with Google Authenticator. Then enter the 6-digit code shown in the app to activate Admin protection.",
+    factorId,
+    challengeId: challengeData.id,
+    qrCode: data.totp?.qr_code,
+    secret: data.totp?.secret,
+    user
+  });
+  return false;
+}
+
+async function startAdminMfaChallenge(factor) {
+  const { data, error } = await supabase.auth.mfa.challenge({ factorId: factor.id });
+  if (error) {
+    showMessage($("message"), "Could not start authenticator verification: " + error.message);
+    return false;
+  }
+
+  await showAdminMfaGate({
+    title: "Admin verification required",
+    description: "Open Google Authenticator for this Admin account and enter its current 6-digit code.",
+    factorId: factor.id,
+    challengeId: data.id
+  });
+  return false;
+}
+
+async function requireAdminMfa(user) {
+  const { data: factorsData, error: factorsError } = await supabase.auth.mfa.listFactors();
+  if (factorsError) {
+    showMessage($("message"), "Unable to check Admin security factors. Access is blocked: " + factorsError.message);
+    return false;
+  }
+
+  const verifiedTotp = (factorsData?.totp || []).filter(factor => factor.status === "verified");
+  if (!verifiedTotp.length) {
+    return await startAdminMfaEnrollment(user);
+  }
+
+  const { data: aalData, error: aalError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aalError) {
+    showMessage($("message"), "Unable to verify Admin session security. Access is blocked.");
+    return false;
+  }
+
+  if (aalData?.currentLevel === "aal2") return true;
+  return await startAdminMfaChallenge(verifiedTotp[0]);
+}
+
+
 /* =====================================================
    DASHBOARD
 ===================================================== */
@@ -3088,6 +3242,10 @@ async function showDashboard(user){
     );
     return;
   }
+
+  // Admins must complete TOTP MFA before any dashboard data is loaded.
+  const mfaReady = await requireAdminMfa(user);
+  if (!mfaReady) return;
 
   /* Hide login page */
 
@@ -5548,7 +5706,7 @@ async function checkSession(){
     data.session.user
   ){
 
-    showDashboard(
+    await showDashboard(
       data.session.user
     );
 
