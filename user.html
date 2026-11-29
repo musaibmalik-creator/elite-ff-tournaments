@@ -3156,12 +3156,16 @@ updateDepositFeePreview();
 updateWithdrawFeePreview();
 
 /* PUSH NOTIFICATIONS */
+let pushSubscriptionReady=false;
+let foregroundPushListenerAttached=false;
 
 function refreshNotificationPrompt(){
-  const enabled = ("Notification" in window) && Notification.permission === "granted";
+  // Permission alone does not mean the FCM token was saved.
+  // Keep the retry button visible until this browser token is saved successfully.
+  const ready=!!currentUser && pushSubscriptionReady;
   ["homeNotificationPrompt","notificationPagePrompt"].forEach(id=>{
     const box=document.getElementById(id);
-    if(box) box.style.display=enabled ? "none" : "block";
+    if(box) box.style.display=ready ? "none" : "block";
   });
 }
 
@@ -3177,7 +3181,8 @@ async function enablePushNotifications(){
     say("Is browser mein push notifications supported nahi hain.");return;
   }
   if(Notification.permission==="denied"){
-    say("Notifications browser/site settings se OFF hain. Wahan Allow karke app dobara kholo.");
+    pushSubscriptionReady=false;
+    say("Notifications browser/site settings se OFF hain. Site settings mein Notifications ko Allow karo, phir yahan Retry dabao.");
     refreshNotificationPrompt();
     return;
   }
@@ -3185,12 +3190,15 @@ async function enablePushNotifications(){
     say("Firebase keys add karna baqi hai.");return;
   }
   try{
-    say("Notification permission maang rahe hain...");
-    const permission=await Notification.requestPermission();
-    if(permission!=="granted"){
-      say("Notification permission allow nahi hui.");
-      refreshNotificationPrompt();
-      return;
+    say(Notification.permission==="granted" ? "Push token register/repair ho raha hai..." : "Notification permission maang rahe hain...");
+    if(Notification.permission!=="granted"){
+      const permission=await Notification.requestPermission();
+      if(permission!=="granted"){
+        pushSubscriptionReady=false;
+        say("Notification permission allow nahi hui. Browser site settings check karo.");
+        refreshNotificationPrompt();
+        return;
+      }
     }
     const registration=await navigator.serviceWorker.register("/firebase-messaging-sw.js");
     const [appModule,messagingModule]=await Promise.all([
@@ -3201,15 +3209,29 @@ async function enablePushNotifications(){
     const messaging=messagingModule.getMessaging(app);
     const token=await messagingModule.getToken(messaging,{vapidKey:FIREBASE_VAPID_KEY,serviceWorkerRegistration:registration});
     if(!token) throw new Error("Push token nahi mila. Browser settings check karo.");
+    const userId=currentUser.id;
     const {error}=await supabaseClient.from("push_subscriptions").upsert({
-      user_id:currentUser.id,fcm_token:token,updated_at:new Date().toISOString()
+      user_id:userId,fcm_token:token,updated_at:new Date().toISOString()
     },{onConflict:"fcm_token"});
     if(error) throw error;
-    say("✅ Phone notifications enabled!");
+    if(!foregroundPushListenerAttached){
+      messagingModule.onMessage(messaging,payload=>{
+        const title=payload.notification?.title || "Elite FF Tournaments";
+        const body=payload.notification?.body || "You have a new notification.";
+        if(Notification.permission==="granted"){
+          try{new Notification(title,{body,icon:"/assets/battle-royale.jpg"});}
+          catch(notificationError){console.warn("Foreground notification display:",notificationError);}
+        }
+      });
+      foregroundPushListenerAttached=true;
+    }
+    pushSubscriptionReady=true;
+    say("✅ Is device par push notifications successfully registered. Test notification ka intezar karein.");
     refreshNotificationPrompt();
   }catch(error){
+    pushSubscriptionReady=false;
     console.error("Push setup:",error);
-    say("Notification setup failed: "+(error.message||error));
+    say("Notification setup failed: "+(error.message||error)+". Retry button available rahega.");
     refreshNotificationPrompt();
   }
 }
