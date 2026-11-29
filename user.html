@@ -678,10 +678,9 @@ button:active{transform:scale(.985)}
       <div style="color:#ccc;font-size:13px;margin-top:6px">UPI app se payment ke baad 12-digit UTR / transaction reference number enter karo.</div>
       <div style="color:#aaa;font-size:12px;margin-top:6px">Wallet credit: <b id="depositUTRCredit">₹0.00</b> · Total paid: <b id="depositUTRTotal">₹0.00</b></div>
     </div>
-    <input id="depositUTR" class="input" type="text" inputmode="numeric" autocomplete="off" placeholder="Enter UTR / Transaction ID">
-    <label style="display:block;color:#ddd;font-size:13px;margin:10px 0 6px">Upload payment screenshot (JPG / PNG / WEBP, max 5 MB)</label>
-    <input id="depositScreenshot" class="input" type="file" accept="image/jpeg,image/png,image/webp">
-    <button id="depositButton" class="btn btnGold" onclick="submitDeposit()">SUBMIT UTR & SCREENSHOT</button>
+    <input id="depositUTR" class="input" type="text" inputmode="text" autocomplete="off" maxlength="100" required placeholder="Enter UTR / Transaction ID (Required)">
+    <p style="color:#ffd76a;font-size:12px;line-height:1.6;margin:10px 0">UTR number is compulsory. Without a valid UTR, your deposit request cannot be submitted and no wallet credit will be given.</p>
+    <button id="depositButton" class="btn btnGold" onclick="submitDeposit()">SUBMIT DEPOSIT REQUEST</button>
     <button class="copyBtn" type="button" style="width:100%;margin-top:8px" onclick="backToDepositPayment()">← BACK TO PAYMENT</button>
   </div>
 
@@ -2915,35 +2914,16 @@ async function submitDeposit(){
 
   const button=document.getElementById("depositButton");
   button.disabled=true;
-  button.textContent="SUBMITTING...";
+  button.textContent="SUBMITTING REQUEST...";
 
-  const screenshot=document.getElementById("depositScreenshot")?.files?.[0];
-  if(!screenshot){
-    button.disabled=false;button.textContent="SUBMIT UTR & SCREENSHOT";
-    setMessage("depositMessage","Payment screenshot upload karna zaroori hai.");return;
-  }
-  if(!["image/jpeg","image/png","image/webp"].includes(screenshot.type)||screenshot.size>5*1024*1024){
-    button.disabled=false;button.textContent="SUBMIT UTR & SCREENSHOT";
-    setMessage("depositMessage","Sirf JPG, PNG ya WEBP screenshot karein (max 5 MB).");return;
-  }
-  button.disabled=true;
-  button.textContent="UPLOADING SCREENSHOT...";
-  const ext=screenshot.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
-  const proofPath=currentUser.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2)+"."+ext;
-  const {error:uploadError}=await supabaseClient.storage.from("deposit-proofs").upload(proofPath,screenshot,{upsert:false,contentType:screenshot.type});
-  if(uploadError){
-    button.disabled=false;button.textContent="SUBMIT UTR & SCREENSHOT";
-    setMessage("depositMessage","Screenshot upload failed: "+uploadError.message);return;
-  }
   const {error}=await supabaseClient.from("deposits").insert({
     user_id:currentUser.id,amount:amount,
     fee_amount:Math.round((amount*0.10+Number.EPSILON)*100)/100,
     paid_amount:Math.round((amount+Math.round((amount*0.10+Number.EPSILON)*100)/100+Number.EPSILON)*100)/100,
-    transaction_id:utr,utr:utr,payment_proof_path:proofPath,status:"pending"
+    transaction_id:utr,utr:utr,status:"pending"
   });
-  if(error) await supabaseClient.storage.from("deposit-proofs").remove([proofPath]);
   button.disabled=false;
-  button.textContent="SUBMIT UTR & SCREENSHOT";
+  button.textContent="SUBMIT DEPOSIT REQUEST";
 
   if(error){
     if(error.code==="23505" &&
@@ -2957,7 +2937,7 @@ async function submitDeposit(){
 
   document.getElementById("depositAmount").value="";
   document.getElementById("depositUTR").value="";
-  document.getElementById("depositScreenshot").value="";
+  
   pendingDepositAmount=0;
   document.getElementById("depositStepUTR").style.display="none";
   document.getElementById("depositStepPayment").style.display="none";
@@ -2965,7 +2945,7 @@ async function submitDeposit(){
 
   setMessage(
     "depositMessage",
-    "✅ Deposit request submitted! Your payment is under verification. It is usually processed within 5–10 minutes. Wallet credit will appear after admin verification."
+    "✅ Deposit request submitted! Admin will verify your UTR. Wallet balance will be credited only after admin approval."
   );
   await loadWallet();
 }
