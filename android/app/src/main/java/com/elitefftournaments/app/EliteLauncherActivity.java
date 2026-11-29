@@ -2,6 +2,7 @@ package com.elitefftournaments.app;
 
 import android.Manifest;
 import android.content.pm.PackageManager;
+import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -36,7 +37,7 @@ public class EliteLauncherActivity extends LauncherActivity {
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 == PackageManager.PERMISSION_GRANTED) return;
 
-        var prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         if (prefs.getBoolean(PREF_PROMPT_SHOWN, false)) return;
 
         // Let the TWA launch first, then show Android's real system permission dialog.
