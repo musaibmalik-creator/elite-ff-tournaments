@@ -3186,32 +3186,62 @@ async function enablePushNotifications(){
       if(el) el.textContent=text;
     });
   };
-  if(!currentUser){say("Pehle login karo.");return;}
+
   if(!("serviceWorker" in navigator) || !("Notification" in window)){
     say("Is browser mein push notifications supported nahi hain.");return;
   }
+  if(!window.isSecureContext){
+    say("Notifications ke liye secure HTTPS connection zaroori hai.");return;
+  }
   if(Notification.permission==="denied"){
     pushSubscriptionReady=false;
-    say("Notifications browser/site settings se OFF hain. Site settings mein Notifications ko Allow karo, phir yahan Retry dabao.");
+    say("Notifications Android/Chrome site settings mein blocked hain. App info ya site settings mein Notifications Allow karo, phir Retry dabao.");
     refreshNotificationPrompt();
     return;
   }
-  if(FIREBASE_CONFIG.apiKey.startsWith("PASTE_") || FIREBASE_VAPID_KEY.startsWith("PASTE_")){
-    say("Firebase keys add karna baqi hai.");return;
-  }
-  pushSetupInProgress=true;
-  refreshNotificationPrompt();
+
+  /*
+   * IMPORTANT: Ask for permission immediately from the button's click handler.
+   * Do not wait for login, Firebase imports, service-worker setup or network calls
+   * before calling requestPermission(), otherwise Android/Chrome may ignore it.
+   */
+  let permissionPromise;
   try{
-    say(Notification.permission==="granted" ? "Push token register/repair ho raha hai..." : "Notification permission maang rahe hain...");
-    if(Notification.permission!=="granted"){
-      const permission=await Notification.requestPermission();
-      if(permission!=="granted"){
-        pushSubscriptionReady=false;
-        say("Notification permission allow nahi hui. Browser site settings check karo.");
-        refreshNotificationPrompt();
-        return;
-      }
+    permissionPromise=Notification.permission==="granted"
+      ? Promise.resolve("granted")
+      : Notification.requestPermission();
+  }catch(permissionError){
+    say("Permission request start nahi hui: "+(permissionError.message||permissionError));
+    return;
+  }
+
+  say(Notification.permission==="granted"
+    ? "Push token register/repair ho raha hai..."
+    : "Android/Chrome notification permission ka intezar hai...");
+
+  try{
+    const permission=await permissionPromise;
+    if(permission!=="granted"){
+      pushSubscriptionReady=false;
+      say(permission==="denied"
+        ? "Permission blocked hai. Android/Chrome settings mein Elite FF notifications Allow karo."
+        : "Permission abhi allow nahi hui. Enable Notifications dobara tap karo.");
+      refreshNotificationPrompt();
+      return;
     }
+
+    if(!currentUser){
+      say("✅ Notification permission allow ho gayi. Ab login karo; device push registration automatically complete hogi.");
+      refreshNotificationPrompt();
+      return;
+    }
+
+    if(FIREBASE_CONFIG.apiKey.startsWith("PASTE_") || FIREBASE_VAPID_KEY.startsWith("PASTE_")){
+      say("Firebase keys add karna baqi hai.");return;
+    }
+
+    pushSetupInProgress=true;
+    refreshNotificationPrompt();
     const registration=await navigator.serviceWorker.register("/firebase-messaging-sw.js");
     const [appModule,messagingModule]=await Promise.all([
       import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
