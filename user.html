@@ -1420,6 +1420,7 @@ return;
 
 if(!(await checkPlayerAccess(data.user)))return;
 currentUser = data.user;
+if("Notification" in window && Notification.permission==="granted") void enablePushNotifications();
 startElitePresenceTracking(true);
 
 document.getElementById("loginSection").style.display="none";
@@ -1535,6 +1536,7 @@ if(data.session){
 
 if(!(await checkPlayerAccess(data.session.user)))return;
 currentUser=data.session.user;
+if("Notification" in window && Notification.permission==="granted") void enablePushNotifications();
 startElitePresenceTracking(false);
 
 document.getElementById("loginSection").style.display="none";
@@ -3157,12 +3159,13 @@ updateWithdrawFeePreview();
 
 /* PUSH NOTIFICATIONS */
 let pushSubscriptionReady=false;
+let pushSetupInProgress=false;
 let foregroundPushListenerAttached=false;
 
 function refreshNotificationPrompt(){
-  // Permission alone does not mean the FCM token was saved.
-  // Keep the retry button visible until this browser token is saved successfully.
-  const ready=!!currentUser && pushSubscriptionReady;
+  // Hide while a previously granted permission is being silently re-registered.
+  const permissionGranted=("Notification" in window) && Notification.permission==="granted";
+  const ready=!!currentUser && (pushSubscriptionReady || (permissionGranted && pushSetupInProgress));
   ["homeNotificationPrompt","notificationPagePrompt"].forEach(id=>{
     const box=document.getElementById(id);
     if(box) box.style.display=ready ? "none" : "block";
@@ -3189,6 +3192,8 @@ async function enablePushNotifications(){
   if(FIREBASE_CONFIG.apiKey.startsWith("PASTE_") || FIREBASE_VAPID_KEY.startsWith("PASTE_")){
     say("Firebase keys add karna baqi hai.");return;
   }
+  pushSetupInProgress=true;
+  refreshNotificationPrompt();
   try{
     say(Notification.permission==="granted" ? "Push token register/repair ho raha hai..." : "Notification permission maang rahe hain...");
     if(Notification.permission!=="granted"){
@@ -3226,10 +3231,12 @@ async function enablePushNotifications(){
       foregroundPushListenerAttached=true;
     }
     pushSubscriptionReady=true;
+    pushSetupInProgress=false;
     say("✅ Is device par push notifications successfully registered. Test notification ka intezar karein.");
     refreshNotificationPrompt();
   }catch(error){
     pushSubscriptionReady=false;
+    pushSetupInProgress=false;
     console.error("Push setup:",error);
     say("Notification setup failed: "+(error.message||error)+". Retry button available rahega.");
     refreshNotificationPrompt();
