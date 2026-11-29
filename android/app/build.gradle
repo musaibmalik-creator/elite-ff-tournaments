@@ -2,6 +2,12 @@ plugins {
     id "com.android.application"
 }
 
+def signingStorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+def signingStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+def signingKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
+def signingKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+def hasReleaseSigning = signingStorePath && signingStorePassword && signingKeyAlias && signingKeyPassword
+
 android {
     namespace "com.elitefftournaments.app"
     compileSdk 36
@@ -12,6 +18,26 @@ android {
         targetSdk 35
         versionCode 1
         versionName "1.0.0"
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(signingStorePath)
+                storePassword signingStorePassword
+                keyAlias signingKeyAlias
+                keyPassword signingKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled false
+        }
     }
 }
 
