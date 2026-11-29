@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.elitefftournaments.app",
+      "sha256_cert_fingerprints": [
+        "A9:3F:5A:65:D4:7D:88:FA:4C:B5:65:3E:A6:12:DF:8D:79:ED:4B:7A:FB:4E:B0:42:DC:C3:34:1E:8C:4C:E9:C4"
+      ]
+    }
+  }
+]
