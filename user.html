@@ -3217,7 +3217,7 @@ async function enablePushNotifications(){
     const userId=currentUser.id;
     const {error}=await supabaseClient.from("push_subscriptions").upsert({
       user_id:userId,fcm_token:token,updated_at:new Date().toISOString()
-    },{onConflict:"fcm_token"});
+    },{onConflict:"user_id,fcm_token"});
     if(error) throw error;
     if(!foregroundPushListenerAttached){
       messagingModule.onMessage(messaging,payload=>{
