@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#080808">
+<meta name="robots" content="noindex,follow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Elite FF">
@@ -3517,6 +3518,62 @@ list.innerHTML=html||'<div class="empty">No tournaments found.</div>';
 checkSession();
 
 </script>
+
+<!-- INSTAGRAM-STYLE FIRST-OPEN NOTIFICATION PROMPT -->
+<style>
+#eliteNotifyOverlay{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.78);backdrop-filter:blur(7px);align-items:center;justify-content:center;padding:22px}
+#eliteNotifyCard{width:100%;max-width:390px;padding:27px 22px 22px;text-align:center;border:1px solid #6d5300;border-radius:24px;background:linear-gradient(155deg,#211900,#111 58%,#0b0b0b);box-shadow:0 20px 70px #000}
+#eliteNotifyIcon{width:66px;height:66px;margin:0 auto 15px;border-radius:21px;display:grid;place-items:center;background:#332700;color:#ffc107;font-size:31px}
+#eliteNotifyCard h2{color:#ffc107;font-size:22px;margin:0 0 9px}
+#eliteNotifyCard p{color:#c2c2c2;font-size:14px;line-height:1.65;margin:0 0 20px}
+#eliteNotifyCard button{width:100%;padding:14px;border-radius:12px;font-weight:900;margin-top:9px}
+#eliteNotifyEnable{border:0;background:#ffc107;color:#111}
+#eliteNotifyLater{border:1px solid #444;background:#1b1b1b;color:#ddd}
+#eliteNotifyHint{color:#999;font-size:11px;margin-top:13px;line-height:1.5}
+</style>
+<div id="eliteNotifyOverlay" role="dialog" aria-modal="true" aria-labelledby="eliteNotifyTitle">
+ <div id="eliteNotifyCard">
+  <div id="eliteNotifyIcon">🔔</div>
+  <h2 id="eliteNotifyTitle">Stay in the game!</h2>
+  <p>Turn on notifications to get match reminders, tournament announcements, room details and wallet updates from Elite FF.</p>
+  <button id="eliteNotifyEnable" type="button" onclick="acceptEliteNotifications()">Enable Notifications</button>
+  <button id="eliteNotifyLater" type="button" onclick="dismissEliteNotifications()">Maybe Later</button>
+  <div id="eliteNotifyHint">You can change notification settings anytime.</div>
+ </div>
+</div>
+<script>
+function dismissEliteNotifications(){
+ const box=document.getElementById("eliteNotifyOverlay");
+ if(box)box.style.display="none";
+ try{localStorage.setItem("eliteNotifyLaterUntil",String(Date.now()+86400000));}catch(e){}
+}
+async function acceptEliteNotifications(){
+ const button=document.getElementById("eliteNotifyEnable");
+ const hint=document.getElementById("eliteNotifyHint");
+ if(button){button.disabled=true;button.textContent="Enabling...";}
+ try{
+   await enablePushNotifications();
+   if("Notification" in window && Notification.permission==="granted"){
+     document.getElementById("eliteNotifyOverlay").style.display="none";
+     try{localStorage.removeItem("eliteNotifyLaterUntil");}catch(e){}
+   }else if(hint){
+     hint.textContent=Notification.permission==="denied"?"Notifications are blocked. Allow them in Chrome site settings.":"Please allow notifications in the browser prompt.";
+   }
+ }catch(e){if(hint)hint.textContent="Could not enable notifications. Please try again.";}
+ finally{if(button){button.disabled=false;button.textContent="Enable Notifications";}}
+}
+function showEliteFirstOpenNotification(){
+ if(!("Notification" in window)||!("serviceWorker" in navigator))return;
+ if(Notification.permission==="granted"||Notification.permission==="denied")return;
+ let until=0;
+ try{until=Number(localStorage.getItem("eliteNotifyLaterUntil")||0);}catch(e){}
+ if(Date.now()<until)return;
+ const overlay=document.getElementById("eliteNotifyOverlay");
+ if(overlay)overlay.style.display="flex";
+}
+window.addEventListener("load",()=>setTimeout(showEliteFirstOpenNotification,650));
+</script>
+
 </body>
 </html>
 
