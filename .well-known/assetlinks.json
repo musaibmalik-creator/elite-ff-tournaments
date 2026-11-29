@@ -1,11 +1,14 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "com.elitefftournaments.app",
       "sha256_cert_fingerprints": [
-        "A9:3F:5A:65:D4:7D:88:FA:4C:B5:65:3E:A6:12:DF:8D:79:ED:4B:7A:FB:4E:B0:42:DC:C3:34:1E:8C:4C:E9:C4"
+        "A9:3F:5A:65:D4:7D:88:FA:4C:B5:65:3E:A6:12:DF:8D:79:ED:4B:7A:FB:4E:B0:42:DC:C3:34:1E:8C:4C:E9:C4",
+        "CA:BB:B9:45:81:C8:FF:86:7D:8F:66:05:D5:DF:02:6A:8D:4F:3E:9F:3A:A0:E1:CD:9E:16:E1:1F:70:F5:1F:2A"
       ]
     }
   }
