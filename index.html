@@ -1159,10 +1159,38 @@ button:focus-visible{
     Login
   </button>
 
+  <button
+    id="adminForgotPasswordButton"
+    type="button"
+    style="display:block;width:100%;margin-top:14px;padding:10px;background:transparent;border:0;color:#d4af37;text-decoration:underline;"
+  >
+    Forgot Password?
+  </button>
+
   <div id="message"></div>
 
 </div>
 
+
+<div id="adminResetRequestCard" class="card hidden">
+  <h1>⚡ Elite FF Tournaments</h1>
+  <h2>Reset Admin Password</h2>
+  <p style="color:#aaa;margin:10px 0 18px;">Enter your registered Admin email. We will send a secure reset link.</p>
+  <input id="adminResetEmail" type="email" placeholder="Admin Email">
+  <button id="adminSendResetButton" type="button">Send Reset Link</button>
+  <div id="adminResetRequestMessage"></div>
+  <button id="adminBackToLoginButton" type="button" style="margin-top:14px;">Back to Login</button>
+</div>
+
+<div id="adminSetPasswordCard" class="card hidden">
+  <h1>⚡ Elite FF Tournaments</h1>
+  <h2>Set New Password</h2>
+  <p style="color:#aaa;margin:10px 0 18px;">Create a new password for your Admin account.</p>
+  <input id="adminNewPassword" type="password" placeholder="New Password" autocomplete="new-password">
+  <input id="adminConfirmPassword" type="password" placeholder="Confirm New Password" autocomplete="new-password">
+  <button id="adminUpdatePasswordButton" type="button">Update Password</button>
+  <div id="adminSetPasswordMessage"></div>
+</div>
 
 <!-- =====================================================
      DASHBOARD
@@ -1831,6 +1859,8 @@ createClient(
     }
   }
 );
+
+let adminPasswordRecoveryActive = window.location.hash.includes("type=recovery");
 
 
 /* =====================================================
@@ -2909,6 +2939,104 @@ if (passwordInput) {
   );
 
 }
+
+
+/* =====================================================
+   ADMIN PASSWORD RECOVERY
+===================================================== */
+
+function showAdminResetRequest(){
+  $("loginCard").classList.add("hidden");
+  $("adminSetPasswordCard").classList.add("hidden");
+  $("adminResetRequestCard").classList.remove("hidden");
+  $("adminResetEmail").value = $("email").value.trim();
+  showMessage($("adminResetRequestMessage"), "");
+}
+
+function showAdminLogin(){
+  $("adminResetRequestCard").classList.add("hidden");
+  $("adminSetPasswordCard").classList.add("hidden");
+  $("loginCard").classList.remove("hidden");
+  showMessage($("message"), "");
+}
+
+async function sendAdminPasswordReset(){
+  const email = $("adminResetEmail").value.trim();
+  const button = $("adminSendResetButton");
+  if(!email){
+    showMessage($("adminResetRequestMessage"), "Please enter your registered Admin email.");
+    return;
+  }
+  button.disabled = true;
+  button.textContent = "Sending...";
+  showMessage($("adminResetRequestMessage"), "Sending secure reset link...");
+  try{
+    const {error} = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: "https://elite-ff-tournaments-nine.vercel.app/index.html"
+    });
+    if(error) throw error;
+    showMessage($("adminResetRequestMessage"), "Reset link sent. Check Inbox, Spam and Promotions.");
+  }catch(error){
+    console.error("Admin password reset request failed:", error);
+    showMessage($("adminResetRequestMessage"), "Reset failed: " + (error.message || "Please try again."));
+  }finally{
+    button.disabled = false;
+    button.textContent = "Send Reset Link";
+  }
+}
+
+async function updateAdminPassword(){
+  const password = $("adminNewPassword").value;
+  const confirm = $("adminConfirmPassword").value;
+  const button = $("adminUpdatePasswordButton");
+  if(!password || !confirm){
+    showMessage($("adminSetPasswordMessage"), "Please fill both password fields.");
+    return;
+  }
+  if(password.length < 10 || password.length > 72){
+    showMessage($("adminSetPasswordMessage"), "Password must be 10–72 characters.");
+    return;
+  }
+  if(password !== confirm){
+    showMessage($("adminSetPasswordMessage"), "Passwords do not match.");
+    return;
+  }
+  button.disabled = true;
+  button.textContent = "Updating...";
+  showMessage($("adminSetPasswordMessage"), "Updating password...");
+  try{
+    const {error} = await supabase.auth.updateUser({password});
+    if(error) throw error;
+    showMessage($("adminSetPasswordMessage"), "Password updated successfully. Returning to Admin Login...");
+    await supabase.auth.signOut();
+    adminPasswordRecoveryActive = false;
+    window.history.replaceState({}, document.title, window.location.pathname);
+    $("adminNewPassword").value = "";
+    $("adminConfirmPassword").value = "";
+    setTimeout(showAdminLogin, 1200);
+  }catch(error){
+    console.error("Admin password update failed:", error);
+    showMessage($("adminSetPasswordMessage"), "Update failed: " + (error.message || "Please try again."));
+  }finally{
+    button.disabled = false;
+    button.textContent = "Update Password";
+  }
+}
+
+$("adminForgotPasswordButton").addEventListener("click", showAdminResetRequest);
+$("adminBackToLoginButton").addEventListener("click", showAdminLogin);
+$("adminSendResetButton").addEventListener("click", sendAdminPasswordReset);
+$("adminUpdatePasswordButton").addEventListener("click", updateAdminPassword);
+
+supabase.auth.onAuthStateChange((event) => {
+  if(event === "PASSWORD_RECOVERY"){
+    adminPasswordRecoveryActive = true;
+    $("loginCard").classList.add("hidden");
+    $("adminResetRequestCard").classList.add("hidden");
+    $("dashboard").classList.add("hidden");
+    $("adminSetPasswordCard").classList.remove("hidden");
+  }
+});
 
 
 /* =====================================================
@@ -5696,6 +5824,8 @@ $("sendNotificationButton").addEventListener("click",async()=>{
 ===================================================== */
 
 async function checkSession(){
+
+  if(adminPasswordRecoveryActive) return;
 
   const { data } =
     await supabase.auth.getSession();
