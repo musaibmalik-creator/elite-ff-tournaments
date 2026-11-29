@@ -29,3 +29,13 @@ self.addEventListener("notificationclick", (event) => {
   const target = event.notification.data?.url || "/user.html";
   event.waitUntil(clients.openWindow(target));
 });
+
+
+/* Required fetch handler for Android Chrome's PWA installability check.
+   Requests continue to the network; Firebase push handling remains unchanged. */
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
+  const requestUrl = new URL(event.request.url);
+  if (requestUrl.origin !== self.location.origin) return;
+  event.respondWith(fetch(event.request));
+});
