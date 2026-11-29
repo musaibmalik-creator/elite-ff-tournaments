@@ -2623,63 +2623,100 @@ async function renderTournamentSlotPicker(tournament){
   const box=document.getElementById("slotPicker");
   if(!box) return;
   box.innerHTML="Loading slots...";
+
   const {data:teams,error:teamError}=await supabaseClient
     .from("teams").select("id,name").eq("tournament_id",tournament.id);
   if(teamError){box.innerHTML="Slots load nahi hue: "+escapeHTML(teamError.message);return;}
 
-  const teamList=teams || [];
-  const ids=teamList.map(t=>t.id);
-  let players=[];
-  if(ids.length){
-    const {data,error}=await supabaseClient
-      .from("players").select("team_id,name,uid,user_id,slot_number").in("team_id",ids);
-    if(error){box.innerHTML="Players load nahi hue: "+escapeHTML(error.message);return;}
-    players=(data || []).filter(p=>p.user_id);
-  }
+  const teamList=teams||[];
+  const teamById=new Map(teamList.map(t=>[t.id,t]));
 
+  // Read every registration for this tournament directly. This avoids
+  // missing occupied slots when a team lookup returns an incomplete list.
+  const {data:playersData,error:playersError}=await supabaseClient
+    .from("players")
+    .select("id,team_id,team_name,name,uid,user_id,slot_number,status")
+    .eq("tournament_id",tournament.id);
+  if(playersError){box.innerHTML="Players/slots load nahi hue: "+escapeHTML(playersError.message);return;}
+
+  const players=(playersData||[]).filter(p=>p.user_id);
   const total=tournamentTotalSlots(tournament);
   if(!total){box.innerHTML="Admin ne tournament capacity set nahi ki.";return;}
 
+  const mode=String(tournament.sport||"").toLowerCase();
+  const cap=tournamentSlotCapacity(mode);
   const occupied=new Map();
+
   for(const player of players){
-    const team=teamList.find(t=>t.id===player.team_id);
-    if(!team) continue;
+    const team=teamById.get(player.team_id);
+    const groupName=String(team?.name||player.team_name||"");
+    const local=Number(player.slot_number)||1;
     let global=0;
-    const mode=String(tournament.sport || "").toLowerCase();
-    const cap=tournamentSlotCapacity(mode);
+
     if(mode.startsWith("cs_")){
-      const offset=team.name==="Team B"?cap:0;
-      global=offset+Number(player.slot_number || 1);
+      const group=groupName.trim().toLowerCase();
+      const offset=group==="team b"?cap:0;
+      global=offset+local;
     }else if(mode==="lone_wolf"){
-      global=team.name==="Team B"?2:1;
+      global=groupName.trim().toLowerCase()==="team b"?2:1;
     }else{
-      let groupNo=Number(String(team.name || "").match(/(\d+)/)?.[1] || 1);
-      global=(groupNo-1)*cap+Number(player.slot_number || 1);
+      const groupNo=Number(groupName.match(/(\d+)/)?.[1]||1);
+      global=(groupNo-1)*cap+local;
     }
-    if(global>0 && global<=total) occupied.set(global,player);
+
+    if(global>=1&&global<=total){
+      occupied.set(global,player);
+    }
   }
 
-  const mode=String(tournament.sport || "").toLowerCase();
-  const isGroupedBR=mode==="br_duo" || mode==="br_squad";
-  const cap=tournamentSlotCapacity(mode);
+  const myRegistration=players.find(p=>p.user_id===currentUser?.id);
+  if(myRegistration){
+    const group=teamById.get(myRegistration.team_id);
+    const groupName=group?.name||myRegistration.team_name||"your team";
+    const local=Number(myRegistration.slot_number)||1;
+    const global=mode.startsWith("cs_")
+      ? (String(groupName).toLowerCase()==="team b"?cap:0)+local
+      : mode==="lone_wolf"
+        ? (String(groupName).toLowerCase()==="team b"?2:1)
+        : (Math.max(1,Number(String(groupName).match(/(\d+)/)?.[1]||1))-1)*cap+local;
+    const allFull=occupied.size>=total;
+    box.innerHTML=
+      '<div class="infoBox" style="border-color:#55d68b;">'+
+      '<b style="color:#55d68b;">✅ YOU HAVE JOINED THIS TOURNAMENT</b><br>'+
+      'Your slot: '+escapeHTML(groupName)+' • Slot '+local+
+      '<br>Match slots: '+occupied.size+'/'+total+
+      (allFull?'<br><b style="color:#55d68b;">🔒 ALL SLOTS FULL — REGISTRATION CLOSED</b>':'<br>Waiting for remaining player(s).')+
+      '</div>';
+    return;
+  }
+
+  if(occupied.size>=total){
+    box.innerHTML='<div class="infoBox" style="border-color:#55d68b;text-align:center;">'+
+      '<div style="font-size:22px;color:#55d68b;font-weight:900;">🔒 SLOTS FULL</div>'+
+      '<div style="color:#ccc;margin-top:7px;">All '+total+' player slots are occupied. Registration is closed.</div>'+
+      '</div>';
+    return;
+  }
+
+  const isGroupedBR=mode==="br_duo"||mode==="br_squad";
 
   function pickerSlotCard(globalSlot){
     const player=occupied.get(globalSlot);
-    const mine=player && player.user_id===currentUser?.id;
+    const mine=player&&player.user_id===currentUser?.id;
     return `<button type="button" data-tournament-slot="${globalSlot}"
       ${player?"disabled":""}
       onclick="selectTournamentSlot(${globalSlot})"
-      style="width:100%;min-height:76px;border:1px solid ${player?"#555":(selectedSlotNumber===globalSlot?"#D6A642":"#777")};border-radius:8px;padding:8px 5px;background:${player?(mine?"#66501f":"#303030"):(selectedSlotNumber===globalSlot?"#D6A642":"#171717")};color:${player?"#ddd":(selectedSlotNumber===globalSlot?"#111":"#eee")};font-size:12px;">
+      style="width:100%;min-height:76px;border:1px solid ${player?"#55d68b":(selectedSlotNumber===globalSlot?"#D6A642":"#777")};border-radius:8px;padding:8px 5px;background:${player?"#24352a":(selectedSlotNumber===globalSlot?"#D6A642":"#171717")};color:${player?"#baf5c9":(selectedSlotNumber===globalSlot?"#111":"#eee")};font-size:12px;">
       <b>SLOT ${mode==="br_solo"?globalSlot:((globalSlot-1)%cap)+1}</b><br>
-      <span>${player?escapeHTML(player.name || "Booked"):(selectedSlotNumber===globalSlot?"SELECTED":"AVAILABLE")}</span>
-      ${player && player.uid?"<br><small>UID: "+escapeHTML(player.uid)+"</small>":""}
+      <span>${player?"FULL":(selectedSlotNumber===globalSlot?"SELECTED":"AVAILABLE")}</span>
+      ${player&&player.name?"<br><small>"+escapeHTML(player.name)+"</small>":""}
     </button>`;
   }
 
   if(isGroupedBR){
     const groupCount=total/cap;
     box.innerHTML=`
-      <p style="margin:0 0 12px;color:#aaa;">Har squad/team ke andar apna slot select karein. Booked slots locked hain.</p>
+      <p style="margin:0 0 12px;color:#aaa;">Green: occupied • Dark: available. Har squad/team ke andar apna slot select karein.</p>
       ${Array.from({length:groupCount},(_,groupIndex)=>{
         const groupNo=groupIndex+1;
         const start=(groupIndex*cap)+1;
@@ -2694,7 +2731,7 @@ async function renderTournamentSlotPicker(tournament){
     `;
   }else{
     box.innerHTML=`
-      <p style="margin:0 0 10px;color:#aaa;">Gold: selected • Dark: available • Grey: already booked</p>
+      <p style="margin:0 0 10px;color:#aaa;">Green: occupied • Dark: available.</p>
       <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;">
         ${Array.from({length:total},(_,i)=>pickerSlotCard(i+1)).join("")}
       </div>
