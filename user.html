@@ -2146,7 +2146,15 @@ async function openTournamentDashboard(id){
   slotsBox.innerHTML = "Loading slots...";
   if(joinedPlayersBox) joinedPlayersBox.innerHTML = "Loading players...";
 
+  const showDashboardError = message => {
+    const safe = escapeHTML(message || "Unknown error");
+    info.innerHTML = '<div class="empty">Tournament load failed: '+safe+'</div>';
+    stats.innerHTML = "";
+    slotsBox.innerHTML = '<div class="empty">Slots could not be loaded.</div>';
+    if(joinedPlayersBox) joinedPlayersBox.innerHTML = '<div class="empty">Players could not be loaded.</div>';
+  };
 
+  try {
   const {data:tournament,error} = await supabaseClient
     .from("tournaments")
     .select("id,name,sport,description,entry_fee,prize_pool,per_kill,booyah_reward,map_name,max_teams,status,starts_at")
@@ -2155,7 +2163,7 @@ async function openTournamentDashboard(id){
 
 
   if(error){
-    info.innerHTML = "Error: " + escapeHTML(error.message);
+    showDashboardError(error.message);
     return;
   }
 
@@ -2168,7 +2176,7 @@ async function openTournamentDashboard(id){
 
 
   if(teamError){
-    slotsBox.innerHTML = "Error: " + escapeHTML(teamError.message);
+    showDashboardError("Teams: " + teamError.message);
     return;
   }
 
@@ -2187,7 +2195,7 @@ async function openTournamentDashboard(id){
       .in("team_id",teamIds);
 
     if(playerError){
-      slotsBox.innerHTML = "Error: " + escapeHTML(playerError.message);
+      showDashboardError("Players: " + playerError.message);
       return;
     }
 
@@ -2507,16 +2515,12 @@ async function openTournamentDashboard(id){
       joinedPlayersBox.innerHTML='<div class="empty">Match details unavailable.</div>';
     }
   }
+  } catch(dashboardError) {
+    console.error("Tournament dashboard load failed:", dashboardError);
+    showDashboardError(dashboardError?.message || dashboardError);
+  }
 }
-  
 
-
-  
-     
-
-  
-
-  
 /* FILTER */
 
 function filterTournaments(filter){
