@@ -2109,7 +2109,7 @@ async function loadTournaments(filter=currentTournamentModeFilter){
   list.innerHTML='<div class="empty">Loading tournaments...</div>';
 
   let query=supabaseClient.from("tournaments")
-    .select("id,name,sport,description,entry_fee,prize_pool,per_kill,map_name,max_teams,status,starts_at")
+    .select("id,name,sport,description,entry_fee,prize_pool,per_kill,booyah_reward,map_name,max_teams,status,starts_at")
     .order("starts_at",{ascending:true});
   const {data,error}=await query;
   if(error){
@@ -2155,6 +2155,7 @@ async function loadTournaments(filter=currentTournamentModeFilter){
             <div class="tournamentMetric"><small>PER KILL</small><strong>₹${Number(t.per_kill||0)}</strong></div>
             <div class="tournamentMetric"><small>ENTRY FEE</small><strong>₹${Number(t.entry_fee||0)}</strong></div>
           </div>
+          ${String(t.sport||"").toLowerCase().startsWith("br_")?'<p style="color:#ffd76a;font-size:12px;margin:-5px 0 12px;">🏆 BOOYAH REWARD: ₹'+Number(t.booyah_reward||0).toFixed(2)+'</p>':""}
           <div class="tournamentMetaGrid">
             <div class="tournamentMeta"><small>TYPE</small><strong>${escapeHTML(details.type)}</strong></div>
             <div class="tournamentMeta"><small>VERSION</small><strong>${escapeHTML(details.version)}</strong></div>
@@ -2195,7 +2196,7 @@ async function openTournamentDashboard(id){
 
   const {data:tournament,error} = await supabaseClient
     .from("tournaments")
-    .select("id,name,sport,description,entry_fee,prize_pool,per_kill,map_name,max_teams,status,starts_at")
+    .select("id,name,sport,description,entry_fee,prize_pool,per_kill,booyah_reward,map_name,max_teams,status,starts_at")
     .eq("id",id)
     .single();
 
@@ -2266,6 +2267,7 @@ async function openTournamentDashboard(id){
           <div class="tournamentMetric"><small>PER KILL</small><strong>₹${Number(tournament.per_kill||0)}</strong></div>
           <div class="tournamentMetric"><small>ENTRY FEE</small><strong>₹${Number(tournament.entry_fee||0)}</strong></div>
         </div>
+        ${String(tournament.sport||"").toLowerCase().startsWith("br_")?'<p style="color:#ffd76a;font-size:12px;margin:-5px 0 12px;">🏆 BOOYAH REWARD: ₹'+Number(tournament.booyah_reward||0).toFixed(2)+'</p>':""}
         <div class="tournamentMetaGrid">
           <div class="tournamentMeta"><small>TYPE</small><strong>${escapeHTML(modeDetails.type)}</strong></div>
           <div class="tournamentMeta"><small>VERSION</small><strong>${escapeHTML(modeDetails.version)}</strong></div>
