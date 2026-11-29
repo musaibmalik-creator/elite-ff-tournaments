@@ -3224,8 +3224,12 @@ async function enablePushNotifications(){
         const title=payload.notification?.title || "Elite FF Tournaments";
         const body=payload.notification?.body || "You have a new notification.";
         if(Notification.permission==="granted"){
-          try{new Notification(title,{body,icon:"/assets/battle-royale.jpg"});}
-          catch(notificationError){console.warn("Foreground notification display:",notificationError);}
+          registration.showNotification(title,{
+            body,
+            icon:"/assets/battle-royale.jpg",
+            badge:"/assets/battle-royale.jpg",
+            data:payload.data || {}
+          }).catch(notificationError=>console.warn("Foreground notification display:",notificationError));
         }
       });
       foregroundPushListenerAttached=true;
