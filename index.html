@@ -2351,11 +2351,24 @@ async function loadWinningPlayers(){
   }
 
   $("resultPlayerCount").textContent="Players load ho rahe hain...";
+  const {data:tournament,error:tournamentError}=await supabase
+    .from("tournaments")
+    .select("id,status")
+    .eq("id",tournamentId)
+    .maybeSingle();
+
+  if(tournamentError||!tournament){
+    $("resultPlayerCount").textContent="Tournament status load nahi hua.";
+    showMessage($("resultMessage"),"Tournament load error: "+(tournamentError?.message||"Not found"));
+    return;
+  }
+
+  const isComplete=String(tournament.status||"").toLowerCase()==="complete";
   const {data,error}=await supabase
     .from("players")
     .select("id,name,uid,user_id,status,tournament_id")
     .eq("tournament_id",tournamentId)
-    .eq("status","confirmed")
+    .in("status",["confirmed","pending","played"])
     .not("user_id","is",null)
     .order("name",{ascending:true});
 
@@ -2365,15 +2378,20 @@ async function loadWinningPlayers(){
     return;
   }
 
+  const eligible=(data||[]).filter(player=>
+    player.status==="confirmed" || player.status==="played" ||
+    (isComplete && player.status==="pending")
+  );
+
   const unique=new Map();
-  (data||[]).forEach(player=>{
+  eligible.forEach(player=>{
     const key=String(player.user_id);
     if(!unique.has(key)) unique.set(key,player);
   });
   const players=Array.from(unique.values());
 
   if(!players.length){
-    $("resultPlayerCount").textContent="Is tournament mein confirmed players nahi mile.";
+    $("resultPlayerCount").textContent=isComplete?"Completed match mein paid registrations nahi mile.":"Is tournament mein confirmed players nahi mile.";
     return;
   }
 
@@ -2390,7 +2408,7 @@ async function loadWinningPlayers(){
 
   const saved=new Map((existing||[]).map(row=>[String(row.user_id),row]));
 
-  $("resultPlayerCount").textContent="👥 "+players.length+" confirmed players — sabka result yahan bharein.";
+  $("resultPlayerCount").textContent="👥 "+players.length+" eligible paid players — sabka actual result yahan bharein.";
   container.innerHTML=players.map((player,index)=>{
     const old=saved.get(String(player.user_id))||{};
     return `
