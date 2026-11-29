@@ -1911,10 +1911,7 @@ if(!profileError){
     console.error("Player joined statistics error:",joinedError);
   }
 
-  /* LOAD PLAYER REGISTRATIONS + MATCH HISTORY */
-  const {data:myRegistrations,error:registrationError} = await supabaseClient
-    .from("players")
-    .se  /* LOAD RESULT STATISTICS. Match history is intentionally not shown in Profile. */
+  /* LOAD RESULT STATISTICS. Match history is intentionally not shown in Profile. */
   const {data:results,error:resultsError} = await supabaseClient
     .from("player_match_results")
     .select("tournament_id,kills,is_winner,prize_amount,results_submitted")
@@ -1938,7 +1935,14 @@ if(!profileError){
     if(winsElement) winsElement.textContent="—";
     if(earningsElement) earningsElement.textContent="—";
   }
-onst uidInput = document.getElementById("ffUidInput");
+
+}
+
+/* SAVE FREE FIRE DETAILS */
+async function saveFFUID(){
+
+  const nameInput = document.getElementById("ffNameInput");
+  const uidInput = document.getElementById("ffUidInput");
   const message = document.getElementById("ffUidMessage");
 
   const ffName = nameInput.value.trim();
