@@ -3325,27 +3325,36 @@ function setupUserNotificationRealtime(){
 }
 
 async function loadUserNotifications(showBanWelcome=false){
-  if(!currentUser)return;
   const list=document.getElementById("userNotificationsList");
   if(!list)return;
-  setupUserNotificationRealtime();
-  list.innerHTML='<div class="empty">Loading notifications...</div>';
-
-  // Load the user's actual inbox independently. A slow/failed ban-announcement
-  // RPC must never prevent normal account notifications from appearing.
-  const {data,error}=await supabaseClient.from("user_notifications")
-    .select("id,title,body,notification_type,tournament_id,created_at,read_at")
-    .eq("user_id",currentUser.id)
-    .order("created_at",{ascending:false})
-    .limit(50);
-
-  if(error){
-    console.error("User notifications load failed:",error);
-    list.innerHTML='<div class="empty">Notifications load nahi hui: '+escapeHTML(error.message)+'</div>';
+  if(!currentUser){
+    list.innerHTML='<div class="empty">Login session not ready. Please refresh and login again.</div>';
     return;
   }
 
-  const normalData=data||[];
+  setupUserNotificationRealtime();
+  list.innerHTML='<div class="empty">Loading your notifications...</div>';
+
+  let normalData=[];
+  try{
+    const result=await supabaseClient.from("user_notifications")
+      .select("id,title,body,notification_type,tournament_id,created_at,read_at")
+      .eq("user_id",currentUser.id)
+      .order("created_at",{ascending:false})
+      .limit(50);
+
+    if(result.error){
+      console.error("User notifications query error:",result.error);
+      list.innerHTML='<div class="empty">Notification database error: '+escapeHTML(result.error.message)+'<br><button class="btn btnGold" onclick="loadUserNotifications(false)">RETRY</button></div>';
+      return;
+    }
+    normalData=result.data||[];
+  }catch(fetchError){
+    console.error("User notifications request failed:",fetchError);
+    list.innerHTML='<div class="empty">Connection error while loading notifications: '+escapeHTML(fetchError.message||String(fetchError))+'<br><button class="btn btnGold" onclick="loadUserNotifications(false)">RETRY</button></div>';
+    return;
+  }
+
   const renderInbox=(banRows)=>{
     playerBanAnnouncements=banRows||[];
     const unreadNormal=normalData.filter(n=>!n.read_at).length;
@@ -3363,51 +3372,38 @@ async function loadUserNotifications(showBanWelcome=false){
     }
 
     const normalHtml=normalData.map(n=>`
-      <div class="tournamentCard" style="border-color:${n.read_at?"#303030":"#8a6a00"};cursor:pointer;"
-        onclick="openUserNotification('${n.id}','${n.tournament_id||""}')">
-        <div class="tournamentTitle">${escapeHTML(n.title)}</div>
-        <div class="tournamentInfo">${escapeHTML(n.body)}<br>${new Date(n.created_at).toLocaleString()}</div>
-        ${n.read_at?"":"<span class='badge'>NEW</span>"}
+      <div class="tournamentCard" style="border-color:${n.read_at?"#303030":"#8a6a00"};cursor:pointer;">
+        <div class="tournamentCardBody">
+          <div class="tournamentTitle">${escapeHTML(n.title||"Notification")}</div>
+          <div class="tournamentInfo">${escapeHTML(n.body||"")}</div>
+          <div style="color:#777;font-size:11px;">${n.created_at?new Date(n.created_at).toLocaleString():""}</div>
+          ${n.read_at?"":"<span class='badge'>NEW</span>"}
+          <button class="btn btnDark" type="button" style="margin-top:10px;" onclick="openUserNotification('${n.id}','${n.tournament_id||""}')">OPEN</button>
+        </div>
       </div>`).join("");
 
     const banHtml=playerBanAnnouncements.map(n=>`
-      <div class="tournamentCard" style="border-color:${n.is_read?"#303030":"#a16207"};cursor:pointer;"
-        onclick="openPlayerBanAnnouncement(${Number(n.id)})">
-        <div class="tournamentTitle">🚫 Player Banned: ${escapeHTML(n.player_name||n.ff_name||"Player")}</div>
-        <div class="tournamentInfo">FF Name: ${escapeHTML(n.ff_name||"Not added")}<br>UID: ${escapeHTML(n.ff_uid||"Not added")}<br>Reason: ${escapeHTML(n.reason)}<br>${new Date(n.created_at).toLocaleString()}</div>
-        ${n.is_read?"":"<span class='badge'>NEW</span>"}
+      <div class="tournamentCard" style="border-color:${n.is_read?"#303030":"#a16207"};cursor:pointer;">
+        <div class="tournamentCardBody">
+          <div class="tournamentTitle">🚫 Player Banned: ${escapeHTML(n.player_name||n.ff_name||"Player")}</div>
+          <div class="tournamentInfo">FF Name: ${escapeHTML(n.ff_name||"Not added")}<br>UID: ${escapeHTML(n.ff_uid||"Not added")}<br>Reason: ${escapeHTML(n.reason||"")}</div>
+          <div style="color:#777;font-size:11px;">${n.created_at?new Date(n.created_at).toLocaleString():""}</div>
+          ${n.is_read?"":"<span class='badge'>NEW</span>"}
+          <button class="btn btnDark" type="button" style="margin-top:10px;" onclick="openPlayerBanAnnouncement(${Number(n.id)})">MARK READ</button>
+        </div>
       </div>`).join("");
 
-    list.innerHTML=(banHtml+normalHtml)||'<div class="empty">Abhi koi notification nahi hai.</div>';
+    list.innerHTML=(banHtml+normalHtml)||'<div class="empty">Is account ke liye abhi koi notification nahi hai.</div>';
   };
 
-  // Show normal notifications immediately; don't wait for the secondary RPC.
   renderInbox(playerBanAnnouncements);
 
-  if(showBanWelcome&&!banAnnouncementShownThisVisit){
-    const {data:welcomeRows,error:welcomeError}=await supabaseClient.rpc("get_player_ban_announcements");
-    if(!welcomeError){
-      playerBanAnnouncements=welcomeRows||[];
-      banAnnouncementShownThisVisit=true;
-      const latest=playerBanAnnouncements[0];
-      const box=document.getElementById("homeBanAnnouncement");
-      const text=document.getElementById("homeBanAnnouncementText");
-      if(latest&&box&&text){
-        text.textContent=(latest.player_name||latest.ff_name||"A player")+" (UID: "+(latest.ff_uid||"Not added")+") has been banned by Admin. Reason: "+(latest.reason||"Rules violation")+".";
-        box.style.display="block";
-        if(banAnnouncementHideTimer)clearTimeout(banAnnouncementHideTimer);
-        banAnnouncementHideTimer=setTimeout(()=>{
-          box.style.display="none";
-          banAnnouncementHideTimer=null;
-        },8000);
-      }
-    }else{
-      console.warn("Ban announcements:",welcomeError.message);
-    }
-  }else{
+  try{
     const {data:banRows,error:banError}=await supabaseClient.rpc("get_player_ban_announcements");
     if(banError)console.warn("Ban announcements:",banError.message);
     else playerBanAnnouncements=banRows||[];
+  }catch(banFetchError){
+    console.warn("Ban announcements request failed:",banFetchError);
   }
   renderInbox(playerBanAnnouncements);
 }
