@@ -36,6 +36,9 @@ jobs:
       - name: Build installable debug APK
         run: gradle --no-daemon -p android :app:assembleDebug
 
+      - name: Print APK signing certificate
+        run: "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk
+
       - name: Upload APK for testing
         uses: actions/upload-artifact@v4
         with:
