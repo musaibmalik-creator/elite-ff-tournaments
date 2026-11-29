@@ -2427,6 +2427,8 @@ async function openTournamentDashboard(id){
   /* UPCOMING: SHOW SLOT GRID ONLY */
   const mode=String(tournament.sport || "").toLowerCase();
   const isGroupedBR=mode==="br_duo" || mode==="br_squad";
+  const isHeadToHead=mode.startsWith("cs_") || mode==="lone_wolf";
+  const isGroupedSlots=isGroupedBR||isHeadToHead;
   const cap=tournamentSlotCapacity(mode);
 
   function dashboardSlotCard(globalSlot){
@@ -2436,7 +2438,7 @@ async function openTournamentDashboard(id){
     const mine=player && player.user_id===currentUser?.id;
     return `
       <div class="infoBox" style="margin:0;padding:10px;border:1px solid ${player?(mine?"#D6A642":"#555"):"#333"};min-width:0;">
-        <b style="color:#D6A642;">SLOT ${isGroupedBR?details.local:String(globalSlot).padStart(2,"0")}</b>
+        <b style="color:#D6A642;">SLOT ${isGroupedSlots?details.local:String(globalSlot).padStart(2,"0")}</b>
         <span style="display:block;margin-top:4px;color:${player?"#ffcf65":"#55d68b"};font-size:11px;">${player?(mine?"YOUR SLOT • FULL":"FULL"):"AVAILABLE"}</span>
         <div style="margin-top:7px;overflow-wrap:anywhere;">${player?escapeHTML(player.name || "Player"):"Empty"}</div>
         ${player?"<small style='color:#aaa;overflow-wrap:anywhere;'>UID: "+escapeHTML(player.uid || "Not set")+"</small>":""}
@@ -2445,14 +2447,15 @@ async function openTournamentDashboard(id){
   }
 
   if(isUpcoming){
-    if(isGroupedBR){
-      const groupCount=totalSlots/cap;
+    if(isGroupedSlots){
+      const groupCount=isHeadToHead?2:totalSlots/cap;
       slotsBox.innerHTML=Array.from({length:groupCount},(_,groupIndex)=>{
         const groupNo=groupIndex+1;
         const start=groupIndex*cap+1;
+        const heading=isHeadToHead?(groupNo===1?"TEAM A":"TEAM B"):(mode==="br_duo"?"DUO ":"SQUAD ")+groupNo;
         return `
           <div class="tournamentCard" style="margin:12px 0;padding:12px;border:1px solid #4a3b1b;">
-            <h3 style="color:#D6A642;margin:0 0 12px;">${mode==="br_duo"?"DUO":"SQUAD"} ${groupNo}</h3>
+            <h3 style="color:#D6A642;margin:0 0 12px;">${heading}</h3>
             <div style="display:grid;grid-template-columns:repeat(${cap},minmax(0,1fr));gap:8px;">
               ${Array.from({length:cap},(_,i)=>dashboardSlotCard(start+i)).join("")}
             </div>
