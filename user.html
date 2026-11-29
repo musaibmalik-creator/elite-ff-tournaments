@@ -599,7 +599,7 @@ button:active{transform:scale(.985)}
       Your Free Fire profile details will appear here.
     </div>
 
-    <p style="color:#aaa;">
+    <p id="slotInstruction" style="color:#aaa;">
       Neeche apna available slot select karein. Payment successful hone par
       slot aapke Free Fire Name aur UID ke saath confirm hoga.
     </p>
@@ -2671,6 +2671,31 @@ async function renderTournamentSlotPicker(tournament){
 
   const myRegistration=players.find(p=>p.user_id===currentUser?.id);
   const allFull=occupied.size>=total;
+
+  // Do not offer a second payment/join action to an existing player,
+  // or allow anyone to attempt joining when every slot is occupied.
+  const joinButton=document.getElementById("registerTeamButton");
+  const teamMessage=document.getElementById("teamMessage");
+  const slotInstruction=document.getElementById("slotInstruction");
+  const registrationClosed=Boolean(myRegistration)||allFull;
+  if(joinButton){
+    joinButton.style.display=registrationClosed?"none":"";
+    joinButton.disabled=registrationClosed;
+  }
+  if(teamMessage&&registrationClosed){
+    teamMessage.textContent="";
+    teamMessage.style.display="none";
+  }else if(teamMessage){
+    teamMessage.style.display="";
+  }
+  if(slotInstruction){
+    slotInstruction.textContent=myRegistration
+      ?"Aap is tournament mein pehle se registered hain. Neeche apna confirmed slot dekhein."
+      :(allFull
+        ?"Is tournament ke saare slots full hain. Registration band hai."
+        :"Neeche apna available slot select karein. Payment successful hone par slot confirm hoga.");
+  }
+
   let registrationNotice="";
   if(myRegistration){
     const group=teamById.get(myRegistration.team_id);
