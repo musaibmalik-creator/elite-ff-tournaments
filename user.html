@@ -3574,6 +3574,15 @@ function showEliteFirstOpenNotification(){
 window.addEventListener("load",()=>setTimeout(showEliteFirstOpenNotification,650));
 </script>
 
+<script>
+/* Register the root service worker early so Android Chrome can evaluate PWA installability. */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/firebase-messaging-sw.js", {scope:"/"})
+      .catch(error => console.warn("Elite FF service worker registration failed:", error));
+  });
+}
+</script>
 </body>
 </html>
 
