@@ -58,7 +58,7 @@
       if (!/[^A-Za-z0-9]/.test(password)) return "Password must include a special symbol.";
       const common = ["Password123!","Admin123!","Welcome123!","Qwerty123!","123456789A!","Iloveyou123!"];
       if (common.includes(password)) return "Choose a less common password.";
-      if (/(.)\\1{4,}/.test(password)) return "Avoid repeating the same character many times.";
+      if (/(.)\1{4,}/.test(password)) return "Avoid repeating the same character many times.";
       return "";
     }
 
