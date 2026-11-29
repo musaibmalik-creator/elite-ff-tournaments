@@ -2246,8 +2246,13 @@ async function openTournamentDashboard(id){
     String(player.status || "").toLowerCase() === "confirmed"
   );
   const totalSlots = tournamentTotalSlots(tournament);
-  const occupiedSlots = allPlayers.length;
-  const availableSlots = Math.max(0,totalSlots-occupiedSlots);
+  const {data:slotSnapshot,error:slotSnapshotError}=await supabaseClient.rpc("get_tournament_slot_status",{
+    p_tournament_id:tournament.id
+  });
+  const slotStatus=Array.isArray(slotSnapshot)?slotSnapshot[0]:slotSnapshot;
+  const occupiedSlots=slotStatusError?allPlayers.length:Number(slotStatus?.joined_players ?? allPlayers.length);
+  const availableSlots=Math.max(0,totalSlots-occupiedSlots);
+  const alreadyJoined=Boolean(slotStatus?.is_registered)||allPlayers.some(player=>player.user_id===currentUser?.id);
 
 
   /* TOURNAMENT INFORMATION + MATCH INSTRUCTIONS */
@@ -2322,7 +2327,7 @@ async function openTournamentDashboard(id){
   stats.style.display=isUpcoming?"":"none";
   slotsBox.style.display=isUpcoming?"":"none";
   if(slotsTitle) slotsTitle.style.display=isUpcoming?"":"none";
-  if(joinButton) joinButton.style.display=isUpcoming?"":"none";
+  if(joinButton) joinButton.style.display=(isUpcoming&&availableSlots>0&&!alreadyJoined)?"":"none";
 
   // Ongoing shows participation; Complete shows winners only.
   if(joinedTitle) joinedTitle.textContent=isComplete?"MATCH WINNINGS":"PLAYER PARTICIPATION";
