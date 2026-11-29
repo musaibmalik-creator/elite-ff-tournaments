@@ -2737,6 +2737,7 @@ async function renderTournamentSlotPicker(tournament){
   }
 
   const isGroupedBR=mode==="br_duo"||mode==="br_squad";
+  const isHeadToHead=mode.startsWith("cs_")||mode==="lone_wolf";
 
   function pickerSlotCard(globalSlot){
     const occupied=currentOccupiedSlots.has(globalSlot);
@@ -2752,17 +2753,18 @@ async function renderTournamentSlotPicker(tournament){
     </button>`;
   }
 
-  if(isGroupedBR){
-    const groupCount=Math.ceil(total/cap);
+  if(isGroupedBR||isHeadToHead){
+    const groupCount=isHeadToHead?2:Math.ceil(total/cap);
     box.innerHTML=registrationNotice+`
-      <p style="margin:0 0 12px;color:#aaa;">Red: FULL/occupied • Dark: available. Har squad/team ke andar apna slot select karein.</p>
+      <p style="margin:0 0 12px;color:#aaa;">Red: FULL/occupied • Dark: available. Har team ke andar apna slot select karein.</p>
       ${Array.from({length:groupCount},(_,groupIndex)=>{
         const groupNo=groupIndex+1;
         const start=(groupIndex*cap)+1;
         const count=Math.min(cap,total-start+1);
+        const heading=isHeadToHead?(groupNo===1?"TEAM A":"TEAM B"):(mode==="br_duo"?"DUO ":"SQUAD ")+groupNo;
         return `
           <div class="tournamentCard" style="margin:10px 0;padding:12px;border:1px solid #4a3b1b;">
-            <h3 style="color:#D6A642;margin:0 0 10px;">${mode==="br_duo"?"DUO":"SQUAD"} ${groupNo}</h3>
+            <h3 style="color:#D6A642;margin:0 0 10px;">${heading}</h3>
             <div style="display:grid;grid-template-columns:repeat(${cap},minmax(0,1fr));gap:7px;">
               ${Array.from({length:count},(_,i)=>pickerSlotCard(start+i)).join("")}
             </div>
