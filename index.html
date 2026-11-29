@@ -1226,7 +1226,7 @@ button:focus-visible{
       <span class="action-icon">💳</span><span class="action-copy"><strong>Tournament Payments</strong><small>Individual player slot payments from wallet</small></span><span class="action-arrow">›</span>
     </button>
     <button id="openDepositsButton" class="admin-action" type="button">
-      <span class="action-icon">💰</span><span class="action-copy"><strong>Deposit History</strong><small>12-month deposit ledger and verification</small></span><span class="action-arrow">›</span>
+      <span class="action-icon">💰</span><span class="action-copy"><strong>Deposit History</strong><small>Pending requests <b id="pendingDepositBadge">0</b> · full deposit history</small></span><span class="action-arrow">›</span>
     </button>
     <button id="openWithdrawalsButton" class="admin-action" type="button">
       <span class="action-icon">💸</span><span class="action-copy"><strong>Withdrawal History</strong><small>12-month payouts, UPI, UTR and proof</small></span><span class="action-arrow">›</span>
@@ -1767,8 +1767,9 @@ button:focus-visible{
 
     <div class="top">
 
-      <h2>💰 Deposit History · 12 Months</h2>
+      <h2>💰 Deposit Requests & History</h2>
 
+      <button id="refreshDepositsButton" class="secondary" type="button">↻ Refresh requests</button>
       <button
         id="backDepositsButton"
         class="secondary"
@@ -1779,11 +1780,11 @@ button:focus-visible{
 
     </div>
 
-    <p class="payment-history-intro">Verified deposit ledger for the last 12 months. Search by player, UTR or deposit ID; filter by status.</p>
+    <p class="payment-history-intro">New deposit requests appear here automatically. Verify the UTR and actual payment before approving. Wallet credit happens only after admin approval.</p>
     <div id="depositHistoryStats" class="payment-history-stats"></div>
     <div class="payment-history-tools">
       <input id="depositHistorySearch" type="search" placeholder="Search player or UTR" oninput="filterAdminDeposits()">
-      <select id="depositHistoryStatus" onchange="filterAdminDeposits()"><option value="all">All statuses</option><option value="pending">Pending</option><option value="approved">Successful</option><option value="rejected">Rejected</option></select>
+      <select id="depositHistoryStatus" onchange="filterAdminDeposits()"><option value="pending" selected>Pending requests</option><option value="all">All statuses</option><option value="approved">Successful</option><option value="rejected">Rejected</option></select>
     </div>
     <div id="depositsList">
       Loading deposits...
@@ -1846,6 +1847,27 @@ document.getElementById(id);
 
 let editingTournamentId = null;
 let editingPlayerId = null;
+
+let adminDepositRealtimeChannel = null;
+
+async function updatePendingDepositBadge(){
+  const badge=$("pendingDepositBadge");
+  if(!badge) return;
+  const {count,error}=await supabase.from("deposits")
+    .select("id",{count:"exact",head:true}).eq("status","pending");
+  badge.textContent=error?"!":String(count||0);
+}
+
+function startAdminDepositRealtime(){
+  if(adminDepositRealtimeChannel) return;
+  adminDepositRealtimeChannel=supabase.channel("elite-admin-deposit-requests")
+    .on("postgres_changes",{event:"*",schema:"public",table:"deposits"},()=>{
+      updatePendingDepositBadge();
+      const section=$("depositsSection");
+      if(section && !section.classList.contains("hidden")) loadDeposits();
+    }).subscribe();
+  updatePendingDepositBadge();
+}
 
 
 
@@ -3076,9 +3098,10 @@ async function showDashboard(user){
     );
 
 
-  /* Load counts */
+  /* Load counts and live deposit requests */
 
   loadCounts();
+  startAdminDepositRealtime();
 
 }
 
@@ -3091,6 +3114,11 @@ $("logoutButton")
 .addEventListener(
   "click",
   async () => {
+
+    if(adminDepositRealtimeChannel){
+      await supabase.removeChannel(adminDepositRealtimeChannel);
+      adminDepositRealtimeChannel=null;
+    }
 
     await supabase.auth
       .signOut();
@@ -5149,10 +5177,10 @@ let adminDepositRows = [];
 
 function filterAdminDeposits(){
   const term=String($("depositHistorySearch")?.value||"").trim().toLowerCase();
-  const status=$("depositHistoryStatus")?.value||"all";
+  const status=$("depositHistoryStatus")?.value||"pending";
   const rows=adminDepositRows.filter(row=>{
     const matchesStatus=status==="all"||String(row.status||"pending").toLowerCase()===status;
-    const hay=[row.id,row.user_id,row.transaction_id,row.utr].join(" ").toLowerCase();
+    const hay=[row.id,row.user_id,row.transaction_id,row.utr,row.player_profile?.display_name,row.player_profile?.ff_name,row.player_profile?.ff_uid].join(" ").toLowerCase();
     return matchesStatus&&hay.includes(term);
   });
   const list=$("depositsList");
@@ -5182,11 +5210,15 @@ window.filterAdminDeposits=filterAdminDeposits;
 
 async function loadDeposits(){
   const list=$("depositsList");
-  list.innerHTML="Loading last 12 months of deposits...";
-  const since=new Date();since.setFullYear(since.getFullYear()-1);
-  const {data,error}=await supabase.from("deposits").select("*").gte("created_at",since.toISOString()).order("created_at",{ascending:false});
+  list.innerHTML="Loading deposit requests...";
+  const {data,error}=await supabase.from("deposits").select("*").order("created_at",{ascending:false});
   if(error){list.innerHTML="Deposit Error: "+escapeHtml(error.message);return;}
   adminDepositRows=data||[];
+  adminDepositRows.sort((a,b)=>{
+    const rank={pending:0,rejected:1,approved:2};
+    const stateDiff=(rank[String(a.status||"pending").toLowerCase()]??3)-(rank[String(b.status||"pending").toLowerCase()]??3);
+    return stateDiff || new Date(b.created_at||0)-new Date(a.created_at||0);
+  });
   await Promise.all(adminDepositRows.map(async row=>{
     if(row.payment_proof_path){
       const signed=await supabase.storage.from("deposit-proofs").createSignedUrl(row.payment_proof_path,3600);
@@ -5202,9 +5234,10 @@ async function loadDeposits(){
   const total=adminDepositRows.filter(x=>x.status==="approved").reduce((n,x)=>n+Number(x.amount||0),0);
   const pending=adminDepositRows.filter(x=>x.status==="pending").length;
   $("depositHistoryStats").innerHTML=`
-    <div class="payment-history-stat"><small>Successful deposits</small><strong>₹${total.toFixed(2)}</strong></div>
-    <div class="payment-history-stat"><small>All records</small><strong>${adminDepositRows.length}</strong></div>
-    <div class="payment-history-stat"><small>Pending review</small><strong>${pending}</strong></div>`;
+    <div class="payment-history-stat"><small>Approved wallet credits</small><strong>₹${total.toFixed(2)}</strong></div>
+    <div class="payment-history-stat"><small>All requests</small><strong>${adminDepositRows.length}</strong></div>
+    <div class="payment-history-stat"><small>Awaiting verification</small><strong>${pending}</strong></div>`;
+  await updatePendingDepositBadge();
   filterAdminDeposits();
 }
 
@@ -5240,6 +5273,8 @@ $("openDepositsButton")
     }
   );
 
+
+$("refreshDepositsButton").addEventListener("click",loadDeposits);
 
 /* =====================================================
    BACK DEPOSITS
@@ -5313,45 +5348,15 @@ window.approveDeposit = async function(id, isRecovery = false){
    REJECT DEPOSIT
 ===================================================== */
 
-window.rejectDeposit =
-async function(id){
-
-  if(
-    !confirm(
-      "Reject this deposit?"
-    )
-  ){
-    return;
-  }
-
-  const { error } =
-    await supabase
-      .from("deposits")
-      .update({
-        status: "rejected"
-      })
-      .eq(
-        "id",
-        id
-      );
-
-  if(error){
-
-    alert(
-      "Reject Error: " +
-      error.message
-    );
-
-    return;
-
-  }
-
-  alert(
-    "Deposit rejected! ❌"
-  );
-
+window.rejectDeposit = async function(id){
+  const reason=prompt("Rejection reason (optional):");
+  if(reason===null) return;
+  const {error}=await supabase.rpc("reject_deposit_request",{
+    p_deposit_id:id,p_reason:reason.trim()||null
+  });
+  if(error){alert("Reject Error: "+error.message);return;}
+  alert("Deposit request rejected. No wallet credit was added. ❌");
   await loadDeposits();
-
 };
 
   /* =====================================================
