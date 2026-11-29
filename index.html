@@ -2096,6 +2096,10 @@ function renderAdminAllUsers(){
   box.innerHTML=adminWalletProfiles.map(p=>{
     const balance=adminWalletBalances.get(p.id)||0;
     const isOnline=adminUserOnline(p);
+    const activityDates=[p.last_seen_at,p.last_login_at,p.created_at].filter(Boolean).map(value=>new Date(value).getTime()).filter(Number.isFinite);
+    const lastActivity=activityDates.length?Math.max(...activityDates):Date.now();
+    const inactiveDays=Math.max(0,Math.floor((Date.now()-lastActivity)/86400000));
+    const canDelete=inactiveDays>=60 && p.role!=="admin";
     return '<div class="card" style="padding:15px;border:1px solid '+(isOnline?'#166534':'#374151')+';background:#111827">'
       +'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">'
       +'<strong style="font-size:17px">'+escapeHtml(p.display_name||p.ff_name||"Player")+'</strong>'
@@ -2113,8 +2117,8 @@ function renderAdminAllUsers(){
       +'<button type="button" class="successButton" data-user-wallet-action="add" data-user-id="'+escapeHtml(p.id)+'">＋ ADD</button>'
       +'<button type="button" class="danger" data-user-wallet-action="deduct" data-user-id="'+escapeHtml(p.id)+'">− DEDUCT</button>'
       +'</div>'
-      +'<button type="button" class="danger" data-user-delete-account="'+escapeHtml(p.id)+'" style="width:100%;margin-top:12px;border:1px solid rgba(239,68,68,.45)">🗑️ PERMANENTLY DELETE ACCOUNT</button>'
-      +'<div style="color:#fca5a5;font-size:11px;line-height:1.5;margin-top:7px">Permanent: login, wallet, deposits, withdrawals and tournament records linked to this account will be deleted.</div>'
+      +'<button type="button" class="danger" data-user-delete-account="'+escapeHtml(p.id)+'" '+(canDelete?'':'disabled')+' style="width:100%;margin-top:12px;border:1px solid rgba(239,68,68,.45);'+(canDelete?'':'opacity:.45;cursor:not-allowed')+'">'+(canDelete?'🗑️ PERMANENTLY DELETE ACCOUNT':'🔒 DELETE LOCKED · '+Math.max(0,60-inactiveDays)+' DAYS LEFT')+'</button>'
+      +'<div style="color:#fca5a5;font-size:11px;line-height:1.5;margin-top:7px">Account deletion unlocks only after 60 days without activity. Permanent: login, wallet, deposits, withdrawals and linked tournament records will be deleted.</div>'
       +'</div>';
   }).join("");
 }
@@ -2172,7 +2176,7 @@ async function deleteAdminPlayerAccount(userId,button){
   const typedEmail=prompt(
     "PERMANENT ACCOUNT DELETION\n\nPlayer: "+playerName+
     "\nEmail: "+player.email+
-    "\n\nIs account ka login, wallet, deposits, withdrawals aur linked tournament records permanently delete honge. Ye undo nahi ho sakta.\n\nConfirm karne ke liye player ka exact email type karein:"
+    "\n\nSirf 60+ din inactive accounts delete ho sakte hain. Login, wallet, deposits, withdrawals aur linked tournament records permanently delete honge. Ye undo nahi ho sakta.\n\nConfirm karne ke liye player ka exact email type karein:"
   );
   if(typedEmail===null)return;
   if(typedEmail.trim().toLowerCase()!==player.email.trim().toLowerCase()){
