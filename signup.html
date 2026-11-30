@@ -111,5 +111,42 @@
       }
     });
   </script>
+<script>
+/* Elite FF automatic PWA updates: check on every app open and activate new versions. */
+if ("serviceWorker" in navigator) {
+  try { sessionStorage.removeItem("eliteSwReloading"); } catch (e) {}
+  window.addEventListener("load", async () => {
+    try {
+      const registration = await navigator.serviceWorker.register("/firebase-messaging-sw.js", { scope: "/" });
+      await registration.update();
+
+      const activateUpdate = () => {
+        if (registration.waiting) registration.waiting.postMessage({ type: "SKIP_WAITING" });
+      };
+      activateUpdate();
+
+      registration.addEventListener("updatefound", () => {
+        const installing = registration.installing;
+        if (!installing) return;
+        installing.addEventListener("statechange", () => {
+          if (installing.state === "installed" && navigator.serviceWorker.controller) {
+            activateUpdate();
+          }
+        });
+      });
+
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        let alreadyReloading = false;
+        try { alreadyReloading = sessionStorage.getItem("eliteSwReloading") === "1"; } catch (e) {}
+        if (alreadyReloading) return;
+        try { sessionStorage.setItem("eliteSwReloading", "1"); } catch (e) {}
+        window.location.reload();
+      });
+    } catch (error) {
+      console.warn("Elite FF automatic update check failed:", error);
+    }
+  });
+}
+</script>
 </body>
 </html>
