@@ -1692,23 +1692,18 @@ async function loadWallet(){
     ]);
 
     // Wallet balance is separate: a balance/ledger error must not hide transaction histories.
-    const [ledgerResult,walletResult] = await Promise.all([
-      supabaseClient.from("wallet_transactions").select("reference_id,status").eq("user_id",currentUser.id).eq("type","withdrawal"),
-      supabaseClient.from("wallets").select("balance").eq("user_id",currentUser.id).maybeSingle()
-    ]);
+    // Withdrawal requests created by the current RPC are already deducted from
+    // wallets.balance. Never subtract pending withdrawals again in the UI.
+    const {data:walletData,error:walletError} = await supabaseClient
+      .from("wallets").select("balance").eq("user_id",currentUser.id).maybeSingle();
     if(requestId !== walletHistoryRequestId) return;
-    if(ledgerResult.error||walletResult.error||!walletResult.data){
-      const error=ledgerResult.error||walletResult.error;
-      console.error("Wallet balance load failed:",error||"Wallet record not found");
-      if(walletBalance) walletBalance.textContent=error?"Wallet temporarily unavailable":"Wallet record not found";
-      if(profileBalance) profileBalance.textContent=error?"Wallet temporarily unavailable":"Wallet record not found";
+    if(walletError||!walletData){
+      console.error("Wallet balance load failed:",walletError||"Wallet record not found");
+      if(walletBalance) walletBalance.textContent=walletError?"Wallet temporarily unavailable":"Wallet record not found";
+      if(profileBalance) profileBalance.textContent=walletError?"Wallet temporarily unavailable":"Wallet record not found";
       return;
     }
-    const reservedIds=new Set((ledgerResult.data||[])
-      .filter(item=>item.reference_id&&["pending","completed"].includes(item.status))
-      .map(item=>item.reference_id));
-    const legacyPending=withdrawals.reduce((total,item)=>total+(item.status==="pending"&&!reservedIds.has(item.id)?Number(item.amount||0):0),0);
-    const available=Math.max(0,Number(walletResult.data.balance||0)-legacyPending);
+    const available=Math.max(0,Number(walletData.balance||0));
     if(walletBalance) walletBalance.textContent="₹"+available.toFixed(2);
     if(profileBalance) profileBalance.textContent="₹"+available.toFixed(2);
   }catch(error){
