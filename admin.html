@@ -1247,6 +1247,13 @@ button:focus-visible{
     <span class="workspace-badge">● LIVE PANEL</span>
   </div>
 
+  <div class="card" style="margin:16px 0;border:1px solid rgba(214,169,46,.45);background:linear-gradient(145deg,#211b0d,#111318)">
+    <h3 style="margin:0 0 7px;color:#f3cf6b">📲 Admin Mobile Alerts</h3>
+    <p class="info" style="margin:0 0 12px">Deposit ya withdrawal request aate hi is admin phone par push notification milegi.</p>
+    <button id="enableAdminPushButton" type="button" onclick="enableAdminPhoneAlerts()" style="width:100%">🔔 ENABLE ADMIN PHONE NOTIFICATIONS</button>
+    <div id="adminPushStatus" class="message" style="margin-top:8px">Is phone par alerts enable karne ke liye button tap karein.</div>
+  </div>
+
   <div class="admin-action-grid">
     <button id="openTournamentsButton" class="admin-action action-gold" type="button">
       <span class="action-icon">🏆</span><span class="action-copy"><strong>Tournaments</strong><small>Create, edit and manage matches</small></span><span class="action-arrow">›</span>
@@ -1439,12 +1446,6 @@ button:focus-visible{
     <div class="top">
       <h2>🔔 Send Notification</h2>
       <button id="backNotificationsButton" class="secondary" type="button">Back</button>
-    </div>
-    <div style="margin:12px 0 18px;padding:15px;border:1px solid rgba(214,169,46,.35);border-radius:14px;background:linear-gradient(145deg,#211b0d,#111318)">
-      <h3 style="margin:0 0 7px;color:#f3cf6b">📲 Admin Mobile Alerts</h3>
-      <p class="info" style="margin:0 0 12px">Deposit ya withdrawal request aate hi is admin phone par push notification milegi, admin panel band hone par bhi.</p>
-      <button id="enableAdminPushButton" type="button" onclick="enableAdminPhoneAlerts()" style="width:100%">🔔 ENABLE ADMIN PHONE NOTIFICATIONS</button>
-      <div id="adminPushStatus" class="message" style="margin-top:8px">Is phone par alerts enable karne ke liye button tap karein.</div>
     </div>
     <p class="info">Selected category ke mutabiq users ki notification settings respect hongi.</p>
     <label for="notificationCategory">Notification Category</label>
