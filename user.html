@@ -394,7 +394,7 @@ button:active{transform:scale(.985)}
 <input id="email" class="input" type="email" placeholder="Email" autocomplete="email">
 <input id="password" class="input" type="password" placeholder="Password" autocomplete="current-password">
 
-<button class="btn btnGold" onclick="loginUser()">LOGIN</button>
+<button id="loginButton" class="btn btnGold" type="button">LOGIN</button>
 <button class="btn btnDark" onclick="showSignup()">SIGN UP</button>
 <button type="button" onclick="showForgotPassword()" style="background:none;border:none;color:#d4af37;margin-top:12px">Forgot Password?</button>
 
@@ -3512,6 +3512,48 @@ function showEliteFirstOpenNotification(){
  if(overlay)overlay.style.display="flex";
 }
 window.addEventListener("load",()=>setTimeout(showEliteFirstOpenNotification,650));
+</script>
+
+<script>
+/* Reliable player login click bridge */
+(function(){
+  const button=document.getElementById("loginButton");
+  const email=document.getElementById("email");
+  const password=document.getElementById("password");
+  const message=document.getElementById("authMessage");
+  if(!button)return;
+  let busy=false;
+  async function submitLogin(){
+    if(busy)return;
+    if(!email || !password || !message){
+      if(message)message.textContent="Login form load nahi ho saka. Page refresh karo.";
+      return;
+    }
+    if(typeof window.loginUser!=="function"){
+      message.textContent="Login service load nahi hui. Internet check karke page refresh karo.";
+      return;
+    }
+    busy=true;
+    button.disabled=true;
+    button.style.opacity=".65";
+    button.textContent="PLEASE WAIT...";
+    try{
+      await window.loginUser();
+    }catch(error){
+      console.error("Elite FF login click failed:",error);
+      message.textContent="Login error: "+(error&&error.message?error.message:"Please try again.");
+    }finally{
+      busy=false;
+      button.disabled=false;
+      button.style.opacity="1";
+      button.textContent="LOGIN";
+    }
+  }
+  button.addEventListener("click",submitLogin);
+  [email,password].forEach(input=>input.addEventListener("keydown",event=>{
+    if(event.key==="Enter"){event.preventDefault();submitLogin();}
+  }));
+})();
 </script>
 
 <script>
