@@ -9,7 +9,6 @@
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://elite-ff-tournaments-nine.vercel.app/">
 <link rel="icon" href="/app-icon.svg" type="image/svg+xml">
-<link rel="manifest" href="/manifest.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Elite FF Tournaments | Compete. Win. Rise.">
 <meta property="og:description" content="Join Free Fire tournaments, compete with players and follow your match updates on Elite FF Tournaments.">
@@ -63,7 +62,7 @@ footer{border-top:1px solid #242424;padding:25px 0;color:#777;font-size:12px;tex
 <div class="eyebrow">FREE FIRE • ESPORTS • COMPETITIVE PLAY</div>
 <h1>COMPETE WITH THE <span>ELITE.</span></h1>
 <p class="lead">Discover Free Fire tournaments, join competitive matches, follow room updates and manage your tournament wallet — all in one place.</p>
-<div class="actions"><a class="btn" href="/user.html">Enter Elite FF</a><a class="btn outline" href="https://github.com/musaibmalik-creator/elite-ff-tournaments/releases/download/android-latest/app-release.apk">Download Android APK</a><button class="btn outline" id="installBtn" type="button">Add to Home Screen</button></div>
+<div class="actions"><a class="btn" href="/user.html">Enter Elite FF</a><a class="btn outline" href="https://github.com/musaibmalik-creator/elite-ff-tournaments/releases/download/android-latest/app-release.apk">Download Android APK</a><a class="btn outline" href="/admin.html">Admin Portal</a></div>
 </section>
 <section class="features wrap" id="features">
 <article class="feature"><div>🏆</div><b>Competitive Tournaments</b><p>Explore available match formats and join tournaments that fit your play style.</p></article>
@@ -73,70 +72,9 @@ footer{border-top:1px solid #242424;padding:25px 0;color:#777;font-size:12px;tex
 <section class="cta wrap"><h2>Your next match starts here.</h2><p>Sign in or create your Elite FF player account to explore tournaments.</p><a class="btn" href="/user.html">Open Player App</a></section>
 </main>
 <footer><div class="wrap">© <span id="year"></span> Elite FF Tournaments. All rights reserved. <a href="/user.html">Player App</a></div></footer>
-<div id="installPrompt" role="dialog" aria-modal="true" aria-labelledby="installTitle">
-<strong id="installTitle">Install Elite FF Tournaments</strong>
-<p>Get quick access from your home screen, just like an app.</p>
-<div class="installActions"><button class="btn" id="confirmInstall" type="button">Install</button><button class="btn outline" id="closeInstall" type="button">Not now</button></div>
-</div>
 <script>
 document.getElementById("year").textContent=new Date().getFullYear();
-let deferredInstallPrompt=null;
-const installPrompt=document.getElementById("installPrompt");
-const installBtn=document.getElementById("installBtn");
-window.addEventListener("beforeinstallprompt",event=>{
-  event.preventDefault();deferredInstallPrompt=event;
-  if(!sessionStorage.getItem("eliteInstallDismissed"))installPrompt.style.display="block";
-});
-installBtn.addEventListener("click",()=>{
-  if(deferredInstallPrompt)installPrompt.style.display="block";
-  else alert("To install: Chrome menu ⋮ → Add to Home screen / Install app.");
-});
-document.getElementById("confirmInstall").addEventListener("click",async()=>{
-  if(!deferredInstallPrompt){alert("Open Chrome menu ⋮ and choose Install app or Add to Home screen.");return;}
-  deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;
-  deferredInstallPrompt=null;installPrompt.style.display="none";
-});
-document.getElementById("closeInstall").addEventListener("click",()=>{
-  installPrompt.style.display="none";sessionStorage.setItem("eliteInstallDismissed","1");
-});
-window.addEventListener("appinstalled",()=>{installPrompt.style.display="none";deferredInstallPrompt=null;});
 </script>
-<script>
-/* Elite FF automatic PWA updates: check on every app open and activate new versions. */
-if ("serviceWorker" in navigator) {
-  try { sessionStorage.removeItem("eliteSwReloading"); } catch (e) {}
-  const hadServiceWorkerController = Boolean(navigator.serviceWorker.controller);
-  window.addEventListener("load", async () => {
-    try {
-      const registration = await navigator.serviceWorker.register("/firebase-messaging-sw.js", { scope: "/" });
-      await registration.update();
 
-      const activateUpdate = () => {
-        if (registration.waiting) registration.waiting.postMessage({ type: "SKIP_WAITING" });
-      };
-      activateUpdate();
-
-      registration.addEventListener("updatefound", () => {
-        const installing = registration.installing;
-        if (!installing) return;
-        installing.addEventListener("statechange", () => {
-          if (installing.state === "installed" && navigator.serviceWorker.controller) activateUpdate();
-        });
-      });
-
-      navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (!hadServiceWorkerController) return;
-        let alreadyReloading = false;
-        try { alreadyReloading = sessionStorage.getItem("eliteSwReloading") === "1"; } catch (e) {}
-        if (alreadyReloading) return;
-        try { sessionStorage.setItem("eliteSwReloading", "1"); } catch (e) {}
-        window.location.reload();
-      });
-    } catch (error) {
-      console.warn("Elite FF automatic update check failed:", error);
-    }
-  });
-}
-</script>
 </body>
 </html>
