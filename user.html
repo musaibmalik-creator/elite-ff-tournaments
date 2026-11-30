@@ -2870,12 +2870,12 @@ async function submitDeposit(){
   button.disabled=true;
   button.textContent="SUBMITTING REQUEST...";
 
-  const {error}=await supabaseClient.from("deposits").insert({
+  const {data:depositRow,error}=await supabaseClient.from("deposits").insert({
     user_id:currentUser.id,amount:amount,
     fee_amount:Math.round((amount*0.10+Number.EPSILON)*100)/100,
     paid_amount:Math.round((amount+Math.round((amount*0.10+Number.EPSILON)*100)/100+Number.EPSILON)*100)/100,
     transaction_id:utr,utr:utr,status:"pending"
-  });
+  }).select("id").single();
   button.disabled=false;
   button.textContent="SUBMIT DEPOSIT REQUEST";
 
@@ -2887,6 +2887,13 @@ async function submitDeposit(){
     }
     setMessage("depositMessage",error.message);
     return;
+  }
+
+  if(depositRow?.id){
+    const {error:notifyError}=await supabaseClient.functions.invoke("send-notification",{
+      body:{type:"deposit_request",request_id:depositRow.id}
+    });
+    if(notifyError) console.warn("Admin deposit push alert failed:",notifyError.message);
   }
 
   document.getElementById("depositAmount").value="";
@@ -2981,6 +2988,16 @@ async function submitWithdraw(){
 
   document.getElementById("withdrawAmount").value = "";
   document.getElementById("withdrawUPI").value = "";
+
+  const {data:withdrawalRow}=await supabaseClient.from("withdrawals")
+    .select("id").eq("user_id",currentUser.id).eq("status","pending")
+    .order("created_at",{ascending:false}).limit(1).maybeSingle();
+  if(withdrawalRow?.id){
+    const {error:notifyError}=await supabaseClient.functions.invoke("send-notification",{
+      body:{type:"withdrawal_request",request_id:withdrawalRow.id}
+    });
+    if(notifyError) console.warn("Admin withdrawal push alert failed:",notifyError.message);
+  }
 
   setMessage("withdrawMessage","✅ Withdrawal request submit ho gayi. Amount wallet se reserve ho gaya hai.");
   await loadWallet();
