@@ -83,14 +83,35 @@ Deno.serve(async (req) => {
 
     const { data: profile, error: profileError } = await adminClient
       .from("profiles").select("role").eq("id", userData.user.id).maybeSingle();
-    if (profileError || profile?.role !== "admin") throw new Error("Admin access required");
+    if (profileError || !profile) throw new Error("Unable to verify account");
 
     const payload = await req.json();
-    const type = payload.type;
+    const type = String(payload.type || "");
+    const isAdmin = profile.role === "admin";
     let title = "";
     let body = "";
     let tournamentId: string | null = null;
     let recipients: string[] = [];
+
+    if (type === "deposit_request" || type === "withdrawal_request") {
+      const requestId = String(payload.request_id || "");
+      if (!requestId) throw new Error("Request ID required");
+      const table = type === "deposit_request" ? "deposits" : "withdrawals";
+      const { data: request, error: requestError } = await adminClient
+        .from(table).select("id,user_id,amount,status").eq("id", requestId).maybeSingle();
+      if (requestError || !request || request.user_id !== userData.user.id || request.status !== "pending") {
+        throw new Error("Pending request not found for this account");
+      }
+      const { data: admins, error: adminsError } = await adminClient
+        .from("profiles").select("id").eq("role", "admin");
+      if (adminsError) throw new Error("Unable to find admin accounts");
+      recipients = [...new Set((admins || []).map((a: any) => a.id).filter(Boolean))];
+      title = type === "deposit_request" ? "💰 New Deposit Request" : "💸 New Withdrawal Request";
+      body = "A player submitted a " + (type === "deposit_request" ? "deposit" : "withdrawal") +
+        " request of ₹" + Number(request.amount || 0).toFixed(2) + ". Open Elite FF Admin to review.";
+    } else {
+      if (!isAdmin) throw new Error("Admin access required");
+    }
 
     if (type === "room_released") {
       tournamentId = String(payload.tournament_id || "");
@@ -131,11 +152,12 @@ Deno.serve(async (req) => {
       const { data: users, error } = await adminClient.from("profiles").select("id");
       if (error) throw new Error("Unable to load users");
       recipients = [...new Set((users || []).map((u: any) => u.id).filter(Boolean))];
-    } else {
+    } else if (type !== "deposit_request" && type !== "withdrawal_request") {
       throw new Error("Unknown notification type");
     }
 
-    // Respect each recipient's saved notification preferences before creating inbox rows or sending push.
+    // Player request alerts are admin-only and must not be filtered by player preferences.
+    const isAdminRequest = type === "deposit_request" || type === "withdrawal_request";
     const category = type === "room_released"
       ? "room"
       : String(payload.category || "announcement").toLowerCase();
@@ -147,8 +169,8 @@ Deno.serve(async (req) => {
       announcement: "announcement_notifications",
     };
     const preferenceField = preferenceColumn[category];
-    if (!preferenceField) throw new Error("Invalid notification category");
-    if (recipients.length) {
+    if (!isAdminRequest && !preferenceField) throw new Error("Invalid notification category");
+    if (!isAdminRequest && recipients.length) {
       const { data: preferences, error: preferenceError } = await adminClient
         .from("user_notification_preferences")
         .select("user_id,enabled,match_notifications,tournament_notifications,room_notifications,wallet_notifications,announcement_notifications")
@@ -168,13 +190,15 @@ Deno.serve(async (req) => {
       });
     }
 
-    const rows = recipients.map((user_id) => ({
-      user_id, title, body,
-      notification_type: type === "room_released" ? "room_released" : "general",
-      tournament_id: tournamentId,
-    }));
-    const { error: insertError } = await adminClient.from("user_notifications").insert(rows);
-    if (insertError) throw new Error("Notification history save failed: " + insertError.message);
+    if (!isAdminRequest) {
+      const rows = recipients.map((user_id) => ({
+        user_id, title, body,
+        notification_type: type === "room_released" ? "room_released" : "general",
+        tournament_id: tournamentId,
+      }));
+      const { error: insertError } = await adminClient.from("user_notifications").insert(rows);
+      if (insertError) throw new Error("Notification history save failed: " + insertError.message);
+    }
 
     const { data: subscriptions, error: subError } = await adminClient
       .from("push_subscriptions").select("id,user_id,fcm_token").in("user_id", recipients);
@@ -203,9 +227,11 @@ Deno.serve(async (req) => {
               data: {
                 type,
                 tournamentId: tournamentId || "",
-                url: tournamentId
-                  ? "https://elite-ff-tournaments-nine.vercel.app/user.html?tournament=" + tournamentId
-                  : "https://elite-ff-tournaments-nine.vercel.app/user.html",
+                url: isAdminRequest
+                  ? "https://elite-ff-admin.vercel.app/"
+                  : (tournamentId
+                    ? "https://elite-ff-tournaments-nine.vercel.app/user.html?tournament=" + tournamentId
+                    : "https://elite-ff-tournaments-nine.vercel.app/user.html"),
               },
             },
           }),
