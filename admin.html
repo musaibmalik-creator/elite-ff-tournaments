@@ -1660,14 +1660,6 @@ button:focus-visible{
 
       <h2>👥 Player Registrations</h2>
 
-      <button
-        id="backPlayersButton"
-        class="secondary"
-        type="button"
-      >
-        Back
-      </button>
-
     </div>
 
     <h3 id="playerFormTitle">➕ Manual Player Entry</h3>
@@ -1721,12 +1713,22 @@ button:focus-visible{
 
       <h2>🏆 All Player Registrations</h2>
 
-      <button
-        type="button"
-        onclick="loadPlayers()"
-      >
-        🔄 Refresh
-      </button>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button
+          id="backPlayersButton"
+          class="secondary"
+          type="button"
+        >
+          ← Back
+        </button>
+
+        <button
+          type="button"
+          onclick="loadPlayers()"
+        >
+          🔄 Refresh
+        </button>
+      </div>
 
     </div>
 
