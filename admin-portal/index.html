@@ -3019,7 +3019,7 @@ async function sendAdminPasswordReset(){
   showMessage($("adminResetRequestMessage"), "Sending secure reset link...");
   try{
     const {error} = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: "https://elite-ff-tournaments-nine.vercel.app/index.html"
+      redirectTo: "https://elite-ff-admin.vercel.app/"
     });
     if(error) throw error;
     showMessage($("adminResetRequestMessage"), "Reset link sent. Check Inbox, Spam and Promotions.");
