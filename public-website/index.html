@@ -9,6 +9,11 @@
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://elite-ff-website.vercel.app/">
 <link rel="icon" href="/app-icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/app-icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Elite FF">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Elite FF Tournaments | Compete. Win. Rise.">
 <meta property="og:description" content="Your arena. Your squad. Your moment. Join the Elite FF player platform.">
@@ -35,6 +40,19 @@ header{height:82px;display:flex;align-items:center;justify-content:space-between
 .btn:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 12px 34px rgba(214,156,45,.2)}
 .btn.secondary{background:rgba(255,255,255,.035);color:#f2dfb2;border:1px solid rgba(233,185,73,.35);box-shadow:none}
 .btn.small{min-height:40px;padding:0 16px}
+.install-panel{display:none;position:fixed;z-index:30;inset:0;background:rgba(0,0,0,.78);backdrop-filter:blur(8px);padding:20px;align-items:center;justify-content:center}
+.install-panel.show{display:flex}
+.install-card{width:min(440px,100%);padding:25px;border:1px solid rgba(233,185,73,.4);border-radius:18px;background:#14130f;box-shadow:0 24px 90px #000}
+.install-card h3{margin:0 0 10px;font-size:21px}
+.install-card p,.install-card li{color:#b9b5aa;font-size:13px;line-height:1.7}
+.install-card ol{padding-left:21px}
+.install-card .btn{width:100%;margin-top:12px;cursor:pointer}
+.install-card .close{background:transparent;color:#e9d9b3;border:1px solid #51452b;box-shadow:none}
+.install-help{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+.install-help button{cursor:pointer}
+.install-banner{margin:0 auto 24px;max-width:740px;padding:12px 15px;border:1px solid rgba(233,185,73,.22);border-radius:12px;background:rgba(233,185,73,.045);color:#c9c2b1;font-size:12px;line-height:1.6}
+.install-banner strong{color:#f2d38b}
+
 .hero{position:relative;min-height:610px;display:grid;place-items:center;text-align:center;padding:88px 0 86px}
 .hero:before{content:"";position:absolute;width:min(720px,90vw);height:420px;top:62px;left:50%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(190,137,28,.13),transparent 68%);filter:blur(12px);pointer-events:none}
 .hero-inner{position:relative;max-width:850px}
@@ -90,7 +108,12 @@ footer{border-top:1px solid var(--line);padding:25px 0;color:#777;font-size:11px
 <p class="lead">Step into the competition. Discover Free Fire tournaments, find your game mode and take your place in the arena with Elite FF Tournaments.</p>
 <div class="hero-actions">
 <a class="btn" href="https://elite-ff-tournaments-nine.vercel.app/user.html">ENTER PLAYER APP <span aria-hidden="true">↗</span></a>
+<a class="btn secondary" href="https://github.com/musaibmalik-creator/elite-ff-tournaments/releases/download/android-latest/app-release.apk" download>DOWNLOAD ANDROID APK ↓</a>
 <a class="btn secondary" href="#modes">EXPLORE GAME MODES</a>
+</div>
+<div class="install-help">
+<button class="btn secondary small" id="installAppBtn" type="button">INSTALL WEBSITE APP</button>
+<button class="btn secondary small" id="iphoneHelpBtn" type="button">ADD TO IPHONE HOME SCREEN</button>
 </div>
 <div class="hero-note">BUILT FOR THE GRIND <b>•</b> MADE FOR THE ELITE</div>
 <div class="scroll-mark">Scroll to explore</div>
@@ -121,7 +144,33 @@ footer{border-top:1px solid var(--line);padding:25px 0;color:#777;font-size:11px
 <a class="btn" href="https://elite-ff-tournaments-nine.vercel.app/user.html">OPEN ELITE FF PLAYER APP ↗</a>
 </section>
 </main>
+<div class="install-panel" id="iphonePanel" role="dialog" aria-modal="true" aria-labelledby="iphoneTitle">
+<div class="install-card">
+<div class="overline">iPhone · Safari</div>
+<h3 id="iphoneTitle">Add Elite FF to your Home Screen</h3>
+<p>iPhone par website ko app icon ki tarah rakhne ke liye Safari mein ye steps follow karo:</p>
+<ol><li>Is website ko <strong>Safari</strong> mein open karo.</li><li>Bottom bar par <strong>Share</strong> icon (square with arrow ↑) tap karo.</li><li>Menu mein <strong>Add to Home Screen</strong> select karo.</li><li>Name “Elite FF” rehne do aur <strong>Add</strong> tap karo.</li></ol>
+<p>Ab Elite FF ka icon iPhone Home Screen par aa jayega.</p>
+<button class="btn close" id="closeIphonePanel" type="button">GOT IT</button>
+</div>
+</div>
 <footer><div class="wrap footer-inner"><span>© <span id="year"></span> Elite FF Tournaments. All rights reserved.</span><div class="footer-links"><a href="https://elite-ff-tournaments-nine.vercel.app/user.html">Player App</a><a href="https://elite-ff-admin.vercel.app/">Admin Portal</a></div></div></footer>
-<script>document.getElementById("year").textContent=new Date().getFullYear();</script>
+<script>
+document.getElementById("year").textContent=new Date().getFullYear();
+let installPrompt=null;
+const installBtn=document.getElementById("installAppBtn");
+window.addEventListener("beforeinstallprompt",event=>{
+ event.preventDefault();installPrompt=event;installBtn.textContent="INSTALL WEBSITE APP";
+});
+installBtn.addEventListener("click",async()=>{
+ if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;}
+ else {document.getElementById("iphonePanel").classList.add("show");document.getElementById("iphoneTitle").textContent="Install Elite FF";document.querySelector("#iphonePanel .install-card p").textContent="Android Chrome mein browser ke ⋮ menu ko kholo aur Install app ya Add to Home screen select karo. iPhone par Safari ke Share menu se Add to Home Screen choose karo.";}
+});
+const panel=document.getElementById("iphonePanel");
+document.getElementById("iphoneHelpBtn").addEventListener("click",()=>{document.getElementById("iphoneTitle").textContent="Add Elite FF to your Home Screen";document.querySelector("#iphonePanel .install-card p").textContent="iPhone par website ko app icon ki tarah rakhne ke liye Safari mein ye steps follow karo:";panel.classList.add("show");});
+document.getElementById("closeIphonePanel").addEventListener("click",()=>panel.classList.remove("show"));
+panel.addEventListener("click",event=>{if(event.target===panel)panel.classList.remove("show");});
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));}
+</script>
 </body>
 </html>
