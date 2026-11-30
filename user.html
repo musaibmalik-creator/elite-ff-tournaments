@@ -35,6 +35,10 @@ button{cursor:pointer}
 
 .loginSupport{display:block;margin:0 0 20px;padding:12px 14px;border:1px solid rgba(255,193,7,.45);border-radius:12px;background:linear-gradient(135deg,#211900,#15120a);color:#ffc107;text-decoration:none;font-size:14px;font-weight:900;box-shadow:0 6px 18px rgba(255,193,7,.08)}
 .loginSupport small{display:block;margin-top:4px;color:#c7c0aa;font-size:11px;font-weight:500;line-height:1.5}
+.androidAppLink{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 17px;padding:13px 14px;border:1px solid #9b7800;border-radius:12px;background:linear-gradient(135deg,#302400,#17130a);color:#ffcf32;text-decoration:none;font-size:14px;font-weight:900;box-shadow:0 7px 20px rgba(255,193,7,.1)}
+.androidAppLink small{display:block;margin-top:3px;color:#c7c0aa;font-size:10px;font-weight:500}
+.topAndroidLink{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 10px;margin-right:7px;border:1px solid #806300;border-radius:10px;background:#211900;color:#ffd54f;text-decoration:none;font-size:10px;font-weight:900;white-space:nowrap}
+.topbarActions{display:flex;align-items:center;gap:0}
 
 #appSection{min-height:100vh;padding-bottom:85px}
 .topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:15px;background:rgba(8,8,8,.96);border-bottom:1px solid #252525}
@@ -390,6 +394,7 @@ button:active{transform:scale(.985)}
 <div class="logo">ELITE FF</div>
 <div class="subLogo">Tournaments • Rewards • Competition</div>
 
+<a class="androidAppLink" href="https://github.com/musaibmalik-creator/elite-ff-tournaments/releases/download/android-latest/app-release.apk" download="Elite-FF-Tournaments.apk">⬇️ <span>DOWNLOAD ANDROID APP<small>Install the latest Elite FF app on Android</small></span></a>
 <a class="loginSupport" href="https://t.me/NocTyx001" target="_blank" rel="noopener noreferrer">✈️ CUSTOMER SUPPORT ON TELEGRAM<small>Ban ho ya unban, kisi bhi issue ke liye humse contact karein.</small></a>
 
 <input id="email" class="input" type="email" placeholder="Email" autocomplete="email">
@@ -451,9 +456,10 @@ button:active{transform:scale(.985)}
 
 <header class="topbar">
 <div><div class="topTitle">ELITE FF TOURNAMENTS</div><div class="founderCredit">FOUNDER · MALIK MUSAIB</div></div>
+<div class="topbarActions"><a class="topAndroidLink" href="https://github.com/musaibmalik-creator/elite-ff-tournaments/releases/download/android-latest/app-release.apk" download="Elite-FF-Tournaments.apk" aria-label="Download Android App">⬇️ ANDROID APP</a>
 <button class="notification" onclick="showOnly('notificationsSection');loadUserNotifications(false)" aria-label="Notifications">
   🔔<span id="notificationBadge" style="display:none;position:absolute;top:0;right:0;background:#e53935;color:#fff;border-radius:20px;font-size:10px;padding:2px 5px;">0</span>
-</button>
+</button></div>
 </header>
 
 <main class="container">
