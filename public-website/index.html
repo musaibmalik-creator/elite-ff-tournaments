@@ -3,78 +3,125 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080808">
-<meta name="description" content="Elite FF Tournaments is a Free Fire esports platform. Discover tournaments, compete with players, track match updates and manage your player wallet.">
+<meta name="theme-color" content="#090909">
+<meta name="description" content="Enter Elite FF Tournaments — discover Free Fire Solo, Duo, Squad, Clash Squad and Lone Wolf competitions. Compete. Win. Rise.">
 <meta name="keywords" content="Elite FF Tournaments, Free Fire tournaments, FF tournaments India, esports, Free Fire competition">
 <meta name="robots" content="index,follow,max-image-preview:large">
-<link rel="canonical" href="https://elite-ff-tournaments-nine.vercel.app/">
+<link rel="canonical" href="https://elite-ff-website.vercel.app/">
 <link rel="icon" href="/app-icon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Elite FF Tournaments | Compete. Win. Rise.">
-<meta property="og:description" content="Join Free Fire tournaments, compete with players and follow your match updates on Elite FF Tournaments.">
-<meta property="og:url" content="https://elite-ff-tournaments-nine.vercel.app/">
-<meta property="og:image" content="https://elite-ff-tournaments-nine.vercel.app/elite-logo.jpg">
+<meta property="og:description" content="Your arena. Your squad. Your moment. Join the Elite FF player platform.">
+<meta property="og:url" content="https://elite-ff-website.vercel.app/">
+<meta property="og:image" content="https://elite-ff-website.vercel.app/app-icon.svg">
 <meta name="twitter:card" content="summary_large_image">
-<title>Elite FF Tournaments | Free Fire Esports & Competitive Matches</title>
-<script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebSite","name":"Elite FF Tournaments","url":"https://elite-ff-tournaments-nine.vercel.app/","description":"A Free Fire tournament platform for competitive players."}
-</script>
+<title>Elite FF Tournaments — Compete. Win. Rise.</title>
 <style>
-:root{color-scheme:dark;--gold:#ffc107;--bg:#080808;--muted:#aaa}
+:root{color-scheme:dark;--gold:#e9b949;--gold2:#ffdf8a;--bg:#080808;--panel:#11110f;--muted:#a5a5a5;--line:rgba(255,255,255,.09)}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:radial-gradient(ellipse at 50% -10%,#493600 0,transparent 45%),#080808;color:#fff;font-family:Inter,Arial,sans-serif}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{margin:0;background:var(--bg);color:#f7f5ef;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% -20%,rgba(190,137,28,.19),transparent 52%),radial-gradient(ellipse at 100% 55%,rgba(120,83,14,.08),transparent 35%)}
 a{color:inherit;text-decoration:none}
-.wrap{width:min(1100px,92%);margin:auto}
-header{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #262626}
-.brand{display:flex;align-items:center;gap:11px;font-weight:900;letter-spacing:.5px;color:var(--gold)}
-.brand img{width:42px;height:42px;border-radius:12px}
-.nav{display:flex;align-items:center;gap:22px;color:#bbb;font-size:14px}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:12px;font-weight:900;background:var(--gold);color:#111;border:0}
-.btn.outline{background:#171717;border:1px solid #554400;color:var(--gold)}
-.hero{padding:88px 0 76px;text-align:center}
-.eyebrow{display:inline-block;border:1px solid #705600;background:#211900;color:#ffdc68;padding:8px 13px;border-radius:30px;font-size:12px;font-weight:800;letter-spacing:1px}
-h1{font-size:clamp(38px,7vw,70px);line-height:1.03;letter-spacing:-2px;margin:22px auto 16px;max-width:850px}
-h1 span{color:var(--gold)}
-.lead{max-width:650px;margin:0 auto 28px;color:#bdbdbd;line-height:1.7;font-size:17px}
-.actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
-.features{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;padding:10px 0 70px}
-.feature{padding:23px;border:1px solid #303030;border-radius:17px;background:linear-gradient(145deg,#171717,#0e0e0e)}
-.feature b{display:block;color:var(--gold);font-size:17px;margin:10px 0 7px}
-.feature p{color:#aaa;line-height:1.6;font-size:14px;margin:0}
-.cta{padding:34px 22px;text-align:center;border:1px solid #5b4600;border-radius:22px;background:linear-gradient(120deg,#241b00,#111 65%);margin-bottom:55px}
-.cta h2{margin:0 0 10px;font-size:28px}.cta p{color:#bbb;line-height:1.6}
-footer{border-top:1px solid #242424;padding:25px 0;color:#777;font-size:12px;text-align:center}
-#installPrompt{display:none;position:fixed;z-index:20;left:14px;right:14px;bottom:16px;max-width:480px;margin:auto;padding:17px;border:1px solid #715800;border-radius:18px;background:#15130d;box-shadow:0 12px 50px #000}
-#installPrompt strong{color:var(--gold);font-size:16px}
-#installPrompt p{color:#bbb;font-size:13px;line-height:1.5}
-.installActions{display:flex;gap:9px}.installActions button{flex:1;cursor:pointer}
-@media(max-width:650px){.nav a:not(.btn){display:none}.hero{padding:68px 0 55px}.features{grid-template-columns:1fr;padding-bottom:45px}.feature{padding:19px}.lead{font-size:15px}}
+button{font:inherit}
+.wrap{width:min(1160px,calc(100% - 44px));margin-inline:auto}
+header{height:82px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:950;letter-spacing:1.5px}
+.brand img{width:42px;height:42px;border-radius:13px;box-shadow:0 0 24px rgba(233,185,73,.15)}
+.brand span em{font-style:normal;color:var(--gold)}
+.nav{display:flex;align-items:center;gap:30px;color:#bdbbb5;font-size:13px;font-weight:650}
+.nav a:not(.btn):hover{color:var(--gold2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:49px;padding:0 21px;border-radius:10px;font-size:13px;font-weight:850;letter-spacing:.2px;background:linear-gradient(135deg,#f4d17c,#d69c2d);color:#17120a;border:1px solid #f5d98e;box-shadow:0 8px 30px rgba(214,156,45,.13);transition:transform .2s,filter .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 12px 34px rgba(214,156,45,.2)}
+.btn.secondary{background:rgba(255,255,255,.035);color:#f2dfb2;border:1px solid rgba(233,185,73,.35);box-shadow:none}
+.btn.small{min-height:40px;padding:0 16px}
+.hero{position:relative;min-height:610px;display:grid;place-items:center;text-align:center;padding:88px 0 86px}
+.hero:before{content:"";position:absolute;width:min(720px,90vw);height:420px;top:62px;left:50%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(190,137,28,.13),transparent 68%);filter:blur(12px);pointer-events:none}
+.hero-inner{position:relative;max-width:850px}
+.kicker{display:inline-flex;align-items:center;gap:9px;padding:9px 14px;border:1px solid rgba(233,185,73,.28);border-radius:99px;background:rgba(233,185,73,.06);color:#f2d38b;font-size:10px;font-weight:850;letter-spacing:2px;text-transform:uppercase}
+.kicker:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px var(--gold)}
+h1{margin:26px 0 19px;font-size:clamp(48px,8.4vw,94px);line-height:.98;letter-spacing:-5px;font-weight:950}
+h1 span{display:block;color:var(--gold);text-shadow:0 5px 45px rgba(233,185,73,.18)}
+.lead{max-width:630px;margin:0 auto;color:#aaa9a4;font-size:16px;line-height:1.8}
+.hero-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:32px}
+.hero-note{margin-top:22px;color:#77756f;font-size:11px;letter-spacing:.4px}
+.hero-note b{color:#c6a75f;font-weight:700}
+.scroll-mark{display:flex;justify-content:center;align-items:center;gap:9px;margin-top:47px;color:#777;font-size:9px;letter-spacing:2px;text-transform:uppercase}
+.scroll-mark:before,.scroll-mark:after{content:"";height:1px;width:35px;background:#39342a}
+.section{padding:60px 0}
+.section-head{text-align:center;margin:0 auto 32px;max-width:650px}
+.overline{color:var(--gold);font-size:10px;font-weight:900;letter-spacing:2.5px;text-transform:uppercase}
+h2{font-size:clamp(27px,4vw,39px);letter-spacing:-1.2px;margin:12px 0}
+.section-head p{color:var(--muted);font-size:14px;line-height:1.7;margin:0}
+.modes{display:grid;grid-template-columns:repeat(5,1fr);gap:13px}
+.mode{position:relative;overflow:hidden;min-height:166px;padding:22px 17px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#171612,#0d0d0c);transition:transform .22s,border-color .22s}
+.mode:hover{transform:translateY(-5px);border-color:rgba(233,185,73,.45)}
+.mode:after{content:"";position:absolute;width:100px;height:100px;right:-38px;bottom:-48px;border-radius:50%;background:rgba(233,185,73,.08);filter:blur(3px)}
+.mode-icon{font-size:25px}
+.mode h3{margin:18px 0 6px;font-size:14px}
+.mode p{margin:0;color:#898780;font-size:11px;line-height:1.5}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.step{padding:25px;border:1px solid var(--line);border-radius:15px;background:rgba(255,255,255,.025)}
+.step-no{font-size:11px;color:var(--gold);font-weight:900;letter-spacing:1.5px}
+.step h3{font-size:15px;margin:14px 0 8px}
+.step p{font-size:12px;line-height:1.7;color:#999;margin:0}
+.callout{position:relative;overflow:hidden;margin:50px auto 80px;padding:55px 28px;text-align:center;border:1px solid rgba(233,185,73,.27);border-radius:20px;background:radial-gradient(ellipse at 50% 0,rgba(195,139,28,.17),transparent 65%),linear-gradient(120deg,#17140d,#0d0d0c 70%)}
+.callout h2{margin:0 0 12px}
+.callout p{max-width:520px;margin:0 auto 24px;color:#aaa;font-size:13px;line-height:1.7}
+footer{border-top:1px solid var(--line);padding:25px 0;color:#777;font-size:11px}
+.footer-inner{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.footer-links{display:flex;gap:20px}
+.footer-links a:hover{color:var(--gold)}
+@media(max-width:900px){.modes{grid-template-columns:repeat(3,1fr)}.hero{min-height:560px}}
+@media(max-width:620px){.wrap{width:min(100% - 32px,1160px)}header{height:70px}.brand{font-size:11px;letter-spacing:1px}.brand img{width:37px;height:37px}.nav{gap:12px}.nav a:not(.btn){display:none}.nav .btn{min-height:40px;padding:0 13px;font-size:11px}.hero{min-height:550px;padding:76px 0 62px}h1{letter-spacing:-3px;font-size:clamp(46px,13vw,70px)}.lead{font-size:14px}.hero-actions{flex-direction:column;align-items:stretch;max-width:330px;margin:27px auto 0}.hero-actions .btn{width:100%}.scroll-mark{margin-top:36px}.section{padding:42px 0}.modes{grid-template-columns:repeat(2,1fr);gap:10px}.mode{min-height:145px;padding:17px 14px}.mode h3{margin-top:13px}.steps{grid-template-columns:1fr}.step{padding:21px}.callout{margin:35px auto 55px;padding:40px 20px}.footer-inner{justify-content:center;text-align:center}.footer-links{width:100%;justify-content:center}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header class="wrap">
-<a class="brand" href="/" aria-label="Elite FF Tournaments home"><img src="/app-icon.svg" alt=""><span>ELITE FF TOURNAMENTS</span></a>
-<nav class="nav"><a href="#features">Features</a><a href="https://elite-ff-tournaments-nine.vercel.app/user.html" class="btn">Open App</a></nav>
+<a class="brand" href="/" aria-label="Elite FF Tournaments home"><img src="/app-icon.svg" alt=""><span>ELITE <em>FF</em> TOURNAMENTS</span></a>
+<nav class="nav" aria-label="Main navigation"><a href="#modes">Game modes</a><a href="#how">How it works</a><a class="btn small" href="https://elite-ff-tournaments-nine.vercel.app/user.html">Open Player App ↗</a></nav>
 </header>
 <main>
 <section class="hero wrap">
-<div class="eyebrow">FREE FIRE • ESPORTS • COMPETITIVE PLAY</div>
-<h1>COMPETE WITH THE <span>ELITE.</span></h1>
-<p class="lead">Discover Free Fire tournaments, join competitive matches, follow room updates and manage your tournament wallet — all in one place.</p>
-<div class="actions"><a class="btn" href="https://elite-ff-tournaments-nine.vercel.app/user.html">Enter Elite FF</a><a class="btn outline" href="https://github.com/musaibmalik-creator/elite-ff-tournaments/releases/download/android-latest/app-release.apk">Download Android APK</a><a class="btn outline" href="https://elite-ff-admin.vercel.app/">Admin Portal</a></div>
+<div class="hero-inner">
+<div class="kicker">Free Fire · Esports · Competitive Play</div>
+<h1>YOUR ARENA.<span>YOUR LEGACY.</span></h1>
+<p class="lead">Step into the competition. Discover Free Fire tournaments, find your game mode and take your place in the arena with Elite FF Tournaments.</p>
+<div class="hero-actions">
+<a class="btn" href="https://elite-ff-tournaments-nine.vercel.app/user.html">ENTER PLAYER APP <span aria-hidden="true">↗</span></a>
+<a class="btn secondary" href="#modes">EXPLORE GAME MODES</a>
+</div>
+<div class="hero-note">BUILT FOR THE GRIND <b>•</b> MADE FOR THE ELITE</div>
+<div class="scroll-mark">Scroll to explore</div>
+</div>
 </section>
-<section class="features wrap" id="features">
-<article class="feature"><div>🏆</div><b>Competitive Tournaments</b><p>Explore available match formats and join tournaments that fit your play style.</p></article>
-<article class="feature"><div>🔔</div><b>Important Match Updates</b><p>Get tournament announcements, room details and important account alerts.</p></article>
-<article class="feature"><div>💰</div><b>Player Wallet</b><p>Keep track of deposits, entry fees, winnings and withdrawal requests.</p></article>
+<section class="section wrap" id="modes">
+<div class="section-head"><div class="overline">Choose your battlefield</div><h2>Find your game mode.</h2><p>Whether you play solo or with your squad, there’s a format for your style.</p></div>
+<div class="modes">
+<article class="mode"><div class="mode-icon">🎯</div><h3>BR Solo</h3><p>One player. One mission. Own the battlefield.</p></article>
+<article class="mode"><div class="mode-icon">⚡</div><h3>BR Duo</h3><p>Two players. One team. Fight together.</p></article>
+<article class="mode"><div class="mode-icon">🛡️</div><h3>BR Squad</h3><p>Build your squad and battle for the top.</p></article>
+<article class="mode"><div class="mode-icon">🥊</div><h3>Clash Squad</h3><p>Round-based action and close combat.</p></article>
+<article class="mode"><div class="mode-icon">🔥</div><h3>Lone Wolf</h3><p>Pure 1v1 skill. No squad to rely on.</p></article>
+</div>
 </section>
-<section class="cta wrap"><h2>Your next match starts here.</h2><p>Sign in or create your Elite FF player account to explore tournaments.</p><a class="btn" href="https://elite-ff-tournaments-nine.vercel.app/user.html">Open Player App</a></section>
+<section class="section wrap" id="how">
+<div class="section-head"><div class="overline">Start your journey</div><h2>Three steps. One arena.</h2><p>Get into the player platform and follow your tournament journey.</p></div>
+<div class="steps">
+<article class="step"><div class="step-no">01 / JOIN</div><h3>Create your player account</h3><p>Open the Player App and sign in or create your Elite FF account.</p></article>
+<article class="step"><div class="step-no">02 / COMPETE</div><h3>Explore available matches</h3><p>Check tournament details, entry requirements and available slots in the app.</p></article>
+<article class="step"><div class="step-no">03 / RISE</div><h3>Track your tournament</h3><p>Follow match updates and manage your player wallet from your account.</p></article>
+</div>
+</section>
+<section class="callout wrap">
+<div class="overline">The next match is calling</div>
+<h2>Ready to enter the arena?</h2>
+<p>Your next tournament journey starts inside the Elite FF Player App. Sign in, explore the matches and get ready to compete.</p>
+<a class="btn" href="https://elite-ff-tournaments-nine.vercel.app/user.html">OPEN ELITE FF PLAYER APP ↗</a>
+</section>
 </main>
-<footer><div class="wrap">© <span id="year"></span> Elite FF Tournaments. All rights reserved. <a href="https://elite-ff-tournaments-nine.vercel.app/user.html">Player App</a></div></footer>
-<script>
-document.getElementById("year").textContent=new Date().getFullYear();
-</script>
-
+<footer><div class="wrap footer-inner"><span>© <span id="year"></span> Elite FF Tournaments. All rights reserved.</span><div class="footer-links"><a href="https://elite-ff-tournaments-nine.vercel.app/user.html">Player App</a><a href="https://elite-ff-admin.vercel.app/">Admin Portal</a></div></div></footer>
+<script>document.getElementById("year").textContent=new Date().getFullYear();</script>
 </body>
 </html>
