@@ -1618,26 +1618,40 @@ async function loadWallet(){
     if(withdrawHistory) withdrawHistory.textContent = "Withdrawal history error: "+withdrawError.message;
   }
 
-  // Private player-uploaded proofs: create short-lived URLs for the signed-in player.
+  // Private proof links are optional. A storage failure must never block history rendering.
   if(deposits && deposits.length){
     await Promise.all(deposits.map(async item=>{
-      if(item.payment_proof_path){
+      if(!item.payment_proof_path) return;
+      try{
         const signed=await supabaseClient.storage.from("deposit-proofs").createSignedUrl(item.payment_proof_path,3600);
         if(!signed.error) item.payment_proof_url=signed.data.signedUrl;
+        else console.warn("Deposit proof link unavailable:",signed.error.message);
+      }catch(storageError){
+        console.warn("Deposit proof signing failed:",storageError);
       }
     }));
   }
   if(withdrawals && withdrawals.length){
     await Promise.all(withdrawals.map(async item=>{
       if(item.payment_proof_path){
-        const {data:proofData,error:proofError}=await supabaseClient
-          .storage.from("withdrawal-proofs")
-          .createSignedUrl(item.payment_proof_path,3600);
-        if(!proofError) item.payment_proof_url=proofData.signedUrl;
+        try{
+          const {data:proofData,error:proofError}=await supabaseClient
+            .storage.from("withdrawal-proofs")
+            .createSignedUrl(item.payment_proof_path,3600);
+          if(!proofError) item.payment_proof_url=proofData.signedUrl;
+          else console.warn("Withdrawal proof link unavailable:",proofError.message);
+        }catch(storageError){
+          console.warn("Withdrawal proof signing failed:",storageError);
+        }
       }
       if(item.user_bank_statement_path){
-        const statement=await supabaseClient.storage.from("withdrawal-bank-statements").createSignedUrl(item.user_bank_statement_path,3600);
-        if(!statement.error) item.user_bank_statement_url=statement.data.signedUrl;
+        try{
+          const statement=await supabaseClient.storage.from("withdrawal-bank-statements").createSignedUrl(item.user_bank_statement_path,3600);
+          if(!statement.error) item.user_bank_statement_url=statement.data.signedUrl;
+          else console.warn("Bank statement link unavailable:",statement.error.message);
+        }catch(storageError){
+          console.warn("Bank statement signing failed:",storageError);
+        }
       }
     }));
   }
