@@ -3226,15 +3226,48 @@ async function saveNotificationPreferences(){
   if(message)message.textContent="✅ Notification settings saved.";
 }
 
-/* Refresh when user returns after changing browser notification settings */
-window.addEventListener("focus",refreshNotificationPrompt);
+/* Refresh push permission and the in-app notification badge when the app returns. */
+window.addEventListener("focus",()=>{
+  refreshNotificationPrompt();
+  if(currentUser) void refreshUserNotificationBadge();
+});
 document.addEventListener("visibilitychange",()=>{
-  if(!document.hidden) refreshNotificationPrompt();
+  if(!document.hidden){
+    refreshNotificationPrompt();
+    if(currentUser) void refreshUserNotificationBadge();
+  }
 });
 
 /* USER NOTIFICATION INBOX */
 
 let userNotificationRealtimeChannel=null;
+
+async function refreshUserNotificationBadge(){
+  if(!currentUser)return;
+  try{
+    const {count,error}=await supabaseClient
+      .from("user_notifications")
+      .select("id",{count:"exact",head:true})
+      .eq("user_id",currentUser.id)
+      .is("read_at",null);
+    if(error)throw error;
+    let unread=Number(count||0);
+    try{
+      const {data:banRows,error:banError}=await supabaseClient.rpc("get_player_ban_announcements");
+      if(!banError)unread+=(banRows||[]).filter(row=>!row.is_read).length;
+    }catch(banError){
+      console.warn("Unread ban notification count:",banError);
+    }
+    ["notificationBadge","profileNotificationCount"].forEach(id=>{
+      const badge=document.getElementById(id);
+      if(!badge)return;
+      badge.textContent=unread>9?"9+":String(unread);
+      badge.style.display=unread?"inline-block":"none";
+    });
+  }catch(error){
+    console.warn("Notification badge refresh failed:",error);
+  }
+}
 
 function setupUserNotificationRealtime(){
   if(!currentUser||userNotificationRealtimeChannel)return;
@@ -3249,8 +3282,7 @@ function setupUserNotificationRealtime(){
       if(document.getElementById("notificationsSection")?.classList.contains("active")){
         void loadUserNotifications(false);
       }else{
-        // Keep the notification badge current even while the user is on another section.
-        void loadUserNotifications(false);
+        void refreshUserNotificationBadge();
       }
     })
     .subscribe(status=>{
@@ -3259,6 +3291,11 @@ function setupUserNotificationRealtime(){
       }
     });
 }
+
+/* Realtime may be unavailable on some mobile connections; poll the unread count as a fallback. */
+setInterval(()=>{
+  if(currentUser&&!document.hidden)void refreshUserNotificationBadge();
+},30000);
 
 async function loadUserNotifications(showBanWelcome=false){
   const list=document.getElementById("userNotificationsList");
