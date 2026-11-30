@@ -11,6 +11,17 @@ firebase.initializeApp({
   appId: "1:1024385083938:web:76cecdcd53fddc1689387b"
 });
 
+/* Activate new app versions immediately; keep the Firebase push worker in place. */
+self.addEventListener("install", (event) => {
+  event.waitUntil(self.skipWaiting());
+});
+self.addEventListener("activate", (event) => {
+  event.waitUntil(self.clients.claim());
+});
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
+});
+
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage((payload) => {
