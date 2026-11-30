@@ -2248,7 +2248,7 @@ async function openTournamentDashboard(id){
     p_tournament_id:tournament.id
   });
   const slotStatus=Array.isArray(slotSnapshot)?slotSnapshot[0]:slotSnapshot;
-  const occupiedSlots=slotStatusError?allPlayers.length:Number(slotStatus?.joined_players ?? allPlayers.length);
+  const occupiedSlots=slotSnapshotError?allPlayers.length:Number(slotStatus?.joined_players ?? allPlayers.length);
   const availableSlots=Math.max(0,totalSlots-occupiedSlots);
   const alreadyJoined=Boolean(slotStatus?.is_registered)||allPlayers.some(player=>player.user_id===currentUser?.id);
 
