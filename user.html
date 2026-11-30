@@ -39,6 +39,7 @@ button{cursor:pointer}
 #appSection{min-height:100vh;padding-bottom:85px}
 .topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:15px;background:rgba(8,8,8,.96);border-bottom:1px solid #252525}
 .topTitle{color:#ffc107;font-weight:900;font-size:19px}
+.founderCredit{margin-top:3px;color:#b9b9b9;font-size:10px;font-weight:800;letter-spacing:1.25px}
 .notification{position:relative;width:40px;height:40px;border-radius:50%;border:1px solid #444;background:#151515;color:#ffc107}
 .container{width:100%;max-width:760px;margin:auto;padding:15px}
 .section{display:none}
@@ -449,7 +450,7 @@ button:active{transform:scale(.985)}
 <section id="appSection" class="hidden">
 
 <header class="topbar">
-<div class="topTitle">ELITE FF TOURNAMENTS</div>
+<div><div class="topTitle">ELITE FF TOURNAMENTS</div><div class="founderCredit">FOUNDER · MALIK MUSAIB</div></div>
 <button class="notification" onclick="showOnly('notificationsSection');loadUserNotifications(false)" aria-label="Notifications">
   🔔<span id="notificationBadge" style="display:none;position:absolute;top:0;right:0;background:#e53935;color:#fff;border-radius:20px;font-size:10px;padding:2px 5px;">0</span>
 </button>
