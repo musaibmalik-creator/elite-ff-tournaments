@@ -4,12 +4,15 @@
   "short_name": "Elite FF",
   "description": "Join Free Fire tournaments, manage your wallet and compete with players.",
   "start_url": "/user.html",
-  "scope": "/",
+  "scope": "/user.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#080808",
   "theme_color": "#080808",
-  "categories": ["games", "entertainment"],
+  "categories": [
+    "games",
+    "entertainment"
+  ],
   "icons": [
     {
       "src": "/app-icon-192.png",
