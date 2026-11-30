@@ -450,7 +450,7 @@ button:active{transform:scale(.985)}
 
 <header class="topbar">
 <div class="topTitle">ELITE FF TOURNAMENTS</div>
-<button class="notification" onclick="showOnly('notificationsSection')" aria-label="Notifications">
+<button class="notification" onclick="showOnly('notificationsSection');loadUserNotifications(false)" aria-label="Notifications">
   🔔<span id="notificationBadge" style="display:none;position:absolute;top:0;right:0;background:#e53935;color:#fff;border-radius:20px;font-size:10px;padding:2px 5px;">0</span>
 </button>
 </header>
@@ -758,6 +758,7 @@ button:active{transform:scale(.985)}
 <div id="notificationsSection" class="section">
 <button class="btn btnDark" type="button" onclick="showOnly('profileSection')" style="margin-bottom:12px;">← BACK TO PROFILE</button>
 <h2 class="sectionTitle">🔔 Notifications</h2>
+<button class="btn btnDark" type="button" onclick="loadUserNotifications(false)" style="margin:0 0 12px;">↻ REFRESH NOTIFICATIONS</button>
 <p style="color:#999;font-size:12px;margin:-5px 0 14px;">Your latest account, tournament, wallet and important announcements.</p>
 <div id="notificationPagePrompt">
   <button class="btn btnGold" type="button" onclick="enablePushNotifications()">ENABLE PHONE NOTIFICATIONS</button>
@@ -3300,10 +3301,14 @@ setInterval(()=>{
 async function loadUserNotifications(showBanWelcome=false){
   const list=document.getElementById("userNotificationsList");
   if(!list)return;
-  if(!currentUser){
-    list.innerHTML='<div class="empty">Login session not ready. Please refresh and login again.</div>';
+  const {data:authData,error:authError}=await supabaseClient.auth.getUser();
+  if(authError||!authData?.user){
+    list.innerHTML='<div class="empty">Login session verify nahi ho saka. Please logout karke dobara login karo.</div>';
+    console.error("Notification auth identity error:",authError);
     return;
   }
+  currentUser=authData.user;
+  const notificationUserId=authData.user.id;
 
   setupUserNotificationRealtime();
   list.innerHTML='<div class="empty">Loading your notifications...</div>';
@@ -3312,7 +3317,7 @@ async function loadUserNotifications(showBanWelcome=false){
   try{
     const result=await supabaseClient.from("user_notifications")
       .select("id,title,body,notification_type,tournament_id,created_at,read_at")
-      .eq("user_id",currentUser.id)
+      .eq("user_id",notificationUserId)
       .order("created_at",{ascending:false})
       .limit(50);
 
@@ -3366,7 +3371,7 @@ async function loadUserNotifications(showBanWelcome=false){
         </div>
       </div>`).join("");
 
-    list.innerHTML=(banHtml+normalHtml)||'<div class="empty">Is account ke liye abhi koi notification nahi hai.</div>';
+    list.innerHTML=(banHtml+normalHtml)||'<div class="empty">Is logged-in account ke liye abhi koi notification nahi hai.<br><button class="btn btnDark" type="button" onclick="loadUserNotifications(false)" style="margin-top:10px;">REFRESH NOTIFICATIONS</button></div>';
   };
 
   renderInbox(playerBanAnnouncements);
