@@ -2122,7 +2122,7 @@ async function loadTournaments(filter=currentTournamentModeFilter){
 
   if(!filtered.length){
     const label=currentTournamentStatusFilter==="complete"?"completed":currentTournamentStatusFilter;
-    list.innerHTML='<div class="empty">No '+label+' tournaments available in this game mode.</div>';
+    list.innerHTML=currentTournamentStatusFilter==="upcoming"?'<div class="empty">No upcoming tournaments right now. Check the COMPLETE tab for previous matches.</div>':'<div class="empty">No '+label+' tournaments available in this game mode.</div>';
     return;
   }
 
