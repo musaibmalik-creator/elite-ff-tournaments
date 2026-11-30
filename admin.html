@@ -1440,6 +1440,12 @@ button:focus-visible{
       <h2>🔔 Send Notification</h2>
       <button id="backNotificationsButton" class="secondary" type="button">Back</button>
     </div>
+    <div style="margin:12px 0 18px;padding:15px;border:1px solid rgba(214,169,46,.35);border-radius:14px;background:linear-gradient(145deg,#211b0d,#111318)">
+      <h3 style="margin:0 0 7px;color:#f3cf6b">📲 Admin Mobile Alerts</h3>
+      <p class="info" style="margin:0 0 12px">Deposit ya withdrawal request aate hi is admin phone par push notification milegi, admin panel band hone par bhi.</p>
+      <button id="enableAdminPushButton" type="button" onclick="enableAdminPhoneAlerts()" style="width:100%">🔔 ENABLE ADMIN PHONE NOTIFICATIONS</button>
+      <div id="adminPushStatus" class="message" style="margin-top:8px">Is phone par alerts enable karne ke liye button tap karein.</div>
+    </div>
     <p class="info">Selected category ke mutabiq users ki notification settings respect hongi.</p>
     <label for="notificationCategory">Notification Category</label>
     <select id="notificationCategory">
@@ -1875,6 +1881,70 @@ createClient(
     }
   }
 );
+
+const ADMIN_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDH055Cqyc7dZtyxQ0DHRuXFlS-61FXjN4",
+  authDomain: "elite-ff-tournaments01.firebaseapp.com",
+  projectId: "elite-ff-tournaments01",
+  storageBucket: "elite-ff-tournaments01.firebasestorage.app",
+  messagingSenderId: "1024385083938",
+  appId: "1:1024385083938:web:76cecdcd53fddc1689387b",
+  measurementId: "G-0JGNL3JVQ8"
+};
+const ADMIN_FIREBASE_VAPID_KEY = "BGA82j_Z3KaljfnWWBD9memXaibpS8ksF0JYnujXaR1E8y3TuptBionBWUf9frwn4mQaKRxsr287M_wg1zK1rL4";
+
+window.enableAdminPhoneAlerts = async function(){
+  const button=$("enableAdminPushButton");
+  const status=$("adminPushStatus");
+  const say=(message)=>{if(status)status.textContent=message;};
+  if(!("serviceWorker" in navigator)||!("Notification" in window)||!window.isSecureContext){
+    say("Is browser mein secure push notifications supported nahi hain.");return;
+  }
+  if(button){button.disabled=true;button.textContent="SETTING UP...";}
+  try{
+    const permission=Notification.permission==="granted"
+      ?"granted":await Notification.requestPermission();
+    if(permission!=="granted"){
+      say("Notification permission allow nahi hui. Chrome site settings mein Notifications Allow karein.");
+      return;
+    }
+    const {data:{user},error:userError}=await supabase.auth.getUser();
+    if(userError||!user)throw new Error("Pehle admin panel mein login karein.");
+    const registration=await navigator.serviceWorker.register("/firebase-messaging-sw.js");
+    const [appModule,messagingModule]=await Promise.all([
+      import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js")
+    ]);
+    const app=appModule.getApps().length?appModule.getApp():appModule.initializeApp(ADMIN_FIREBASE_CONFIG);
+    const messaging=messagingModule.getMessaging(app);
+    const token=await messagingModule.getToken(messaging,{
+      vapidKey:ADMIN_FIREBASE_VAPID_KEY,
+      serviceWorkerRegistration:registration
+    });
+    if(!token)throw new Error("Firebase push token nahi mila.");
+    const {error:saveError}=await supabase.from("push_subscriptions").upsert({
+      user_id:user.id,fcm_token:token,updated_at:new Date().toISOString()
+    },{onConflict:"user_id,fcm_token"});
+    if(saveError)throw saveError;
+    if(!window.adminForegroundPushReady){
+      messagingModule.onMessage(messaging,payload=>{
+        const title=payload.notification?.title||"Elite FF Admin";
+        const body=payload.notification?.body||"New admin alert";
+        registration.showNotification(title,{
+          body,icon:"/app-icon.svg",badge:"/app-icon.svg",
+          data:payload.data||{}
+        }).catch(err=>console.warn("Admin foreground notification:",err));
+      });
+      window.adminForegroundPushReady=true;
+    }
+    say("✅ Admin phone alerts enabled. Deposit aur withdrawal request par notification aayegi.");
+  }catch(error){
+    console.error("Admin push setup failed:",error);
+    say("Setup failed: "+(error.message||error));
+  }finally{
+    if(button){button.disabled=false;button.textContent="🔔 ENABLE ADMIN PHONE NOTIFICATIONS";}
+  }
+};
 
 let adminPasswordRecoveryActive = window.location.hash.includes("type=recovery");
 
