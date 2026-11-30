@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "Elite FF Tournaments",
+  "short_name": "Elite FF",
+  "description": "Discover Free Fire tournaments and compete with Elite FF.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080808",
+  "theme_color": "#090909",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
