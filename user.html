@@ -670,7 +670,7 @@ button:active{transform:scale(.985)}
       <div style="color:#ffc107;font-weight:900;margin-bottom:10px">SCAN & PAY WITH ANY UPI APP</div>
       <canvas id="depositUPIQR" width="410" height="410" role="img" aria-label="UPI payment QR code" style="display:block;width:min(100%,300px);height:auto;aspect-ratio:1;margin:0 auto 12px;background:#fff;border:7px solid #08b6dc;border-radius:17px;padding:8px"></canvas>
       <div style="color:#aaa;font-size:13px">UPI ID</div>
-      <div class="upi">musaibmalik733-1@okhdfcbank</div>
+      <div class="upi">elightffarena@ptaxis</div>
       <button class="btn btnGold" type="button" style="width:100%;margin-top:12px" onclick="openUPIPayment()">⚡ PAY DIRECTLY WITH UPI APP</button>
       <button class="copyBtn" type="button" onclick="copyUPI()">📋 COPY UPI ID</button>
       <div style="color:#999;font-size:11px;margin-top:9px">QR scan karo ya button se installed UPI app kholo. Payment mein exact total amount pre-filled rahega.</div>
@@ -2788,7 +2788,7 @@ async function registerTeam(){
 
 function copyUPI(){
 
-const upi="musaibmalik733-1@okhdfcbank";
+const upi="elightffarena@ptaxis";
 
 if(navigator.clipboard && navigator.clipboard.writeText){
 navigator.clipboard.writeText(upi)
@@ -2811,7 +2811,7 @@ function openUPIPayment(){
   const fee=Math.round((pendingDepositAmount*0.10+Number.EPSILON)*100)/100;
   const total=Math.round((pendingDepositAmount+fee+Number.EPSILON)*100)/100;
   const params=new URLSearchParams({
-    pa:"musaibmalik733-1@okhdfcbank",
+    pa:"elightffarena@ptaxis",
     pn:"Elite FF Tournaments",
     am:total.toFixed(2),
     cu:"INR",
