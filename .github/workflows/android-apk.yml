@@ -8,7 +8,7 @@ on:
       - ".github/workflows/android-apk.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -52,6 +52,16 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish signed APK as a direct website download
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: Elite FF Tournaments Android APK
+          make_latest: true
+          overwrite_files: true
+          files: android/app/build/outputs/apk/release/app-release.apk
 
       - name: Restore permanent Android signing key
         if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' }}
