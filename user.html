@@ -6,11 +6,12 @@
 <meta name="theme-color" content="#080808">
 <meta name="robots" content="noindex,follow">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Elite FF">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/app-icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/app-icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/elite-logo.jpg">
 <title>Elite FF Tournaments</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -3490,6 +3491,48 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
+
+<!-- iPhone Add to Home Screen helper: Player App only -->
+<style>
+#eliteIosInstallBtn{display:none;position:fixed;z-index:8000;top:86px;right:12px;padding:10px 13px;border:1px solid #806000;border-radius:24px;background:#ffc107;color:#111;font-size:12px;font-weight:900;box-shadow:0 5px 18px #0008}
+#eliteIosInstallPanel{display:none;position:fixed;z-index:10000;inset:0;background:#000b;align-items:flex-end;justify-content:center;padding:14px}
+#eliteIosInstallPanel .ios-card{width:100%;max-width:430px;padding:22px;border:1px solid #806000;border-radius:22px;background:#15130d;box-shadow:0 15px 55px #000}
+#eliteIosInstallPanel h3{color:#ffc107;font-size:20px;margin:0 0 10px}
+#eliteIosInstallPanel p,#eliteIosInstallPanel li{color:#ddd;font-size:14px;line-height:1.65}
+#eliteIosInstallPanel ol{padding-left:22px;margin:12px 0}
+#eliteIosInstallPanel .ios-close{width:100%;padding:13px;border:0;border-radius:11px;background:#ffc107;color:#111;font-weight:900;margin-top:10px}
+</style>
+<button id="eliteIosInstallBtn" type="button" aria-label="Add Elite FF Player App to iPhone Home Screen">＋ Add App</button>
+<div id="eliteIosInstallPanel" role="dialog" aria-modal="true" aria-labelledby="eliteIosInstallTitle">
+ <div class="ios-card">
+  <h3 id="eliteIosInstallTitle">Install Elite FF Player App</h3>
+  <p>iPhone par Player App ko Home Screen par install karne ke liye Safari use karo:</p>
+  <ol>
+   <li>Safari ke neeche ya upar <b>Share</b> icon (square with arrow) tap karo.</li>
+   <li>Menu mein <b>Add to Home Screen</b> select karo.</li>
+   <li><b>Open as Web App</b> option aaye to ON rakho, phir <b>Add</b> tap karo.</li>
+  </ol>
+  <p>Icon se Elite FF seedha app-style standalone window mein khulega.</p>
+  <button class="ios-close" id="eliteIosInstallClose" type="button">Got it</button>
+ </div>
+</div>
+<script>
+(function(){
+ const ua=navigator.userAgent||"";
+ const isAppleMobile=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+ const isStandalone=window.navigator.standalone===true||window.matchMedia("(display-mode: standalone)").matches;
+ if(!isAppleMobile||isStandalone)return;
+ const btn=document.getElementById("eliteIosInstallBtn");
+ const panel=document.getElementById("eliteIosInstallPanel");
+ const close=document.getElementById("eliteIosInstallClose");
+ if(!btn||!panel||!close)return;
+ btn.style.display="block";
+ btn.addEventListener("click",()=>{panel.style.display="flex";});
+ close.addEventListener("click",()=>{panel.style.display="none";});
+ panel.addEventListener("click",e=>{if(e.target===panel)panel.style.display="none";});
+})();
+</script>
+
 </body>
 </html>
 
