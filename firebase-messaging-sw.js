@@ -48,5 +48,10 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const requestUrl = new URL(event.request.url);
   if (requestUrl.origin !== self.location.origin) return;
+  /* Always revalidate app-page navigations so deployed HTML is fresh on next open. */
+  if (event.request.mode === "navigate") {
+    event.respondWith(fetch(new Request(event.request, { cache: "no-store" })));
+    return;
+  }
   event.respondWith(fetch(event.request));
 });
