@@ -1316,6 +1316,13 @@ return;
 target.classList.add("active");
 target.style.display="block";
 
+// Remember the exact player-app section so backgrounding or a page restore
+// never sends the player back to Home unexpectedly.
+try{
+  sessionStorage.setItem("eliteLastSection",sectionId);
+  sessionStorage.setItem("eliteLastScroll",String(window.scrollY||0));
+}catch(e){}
+
 document.querySelectorAll(".navBtn").forEach(btn=>{
 btn.classList.remove("active");
 });
@@ -1522,6 +1529,7 @@ return;
 }
 
 currentUser=null;
+try{sessionStorage.removeItem("eliteLastSection");sessionStorage.removeItem("eliteLastScroll");}catch(e){}
 banAnnouncementShownThisVisit=false;
 if(banAnnouncementHideTimer){clearTimeout(banAnnouncementHideTimer);banAnnouncementHideTimer=null;}
 
@@ -1550,10 +1558,21 @@ startElitePresenceTracking(false);
 document.getElementById("loginSection").style.display="none";
 document.getElementById("appSection").classList.remove("hidden");
 
-showOnly("homeSection");
+let resumeSection="homeSection";
+try{
+  const savedSection=sessionStorage.getItem("eliteLastSection");
+  if(savedSection && document.getElementById(savedSection)) resumeSection=savedSection;
+}catch(e){}
+showOnly(resumeSection);
 await loadWallet();
 await loadProfile();
 await loadUserNotifications(true);
+
+// Restore the previous scroll position after the section is visible.
+try{
+  const savedScroll=Number(sessionStorage.getItem("eliteLastScroll")||0);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0,savedScroll)));
+}catch(e){}
 
 const targetTournament=new URLSearchParams(window.location.search).get("tournament");
 if(targetTournament) await openTournamentDashboard(targetTournament);
@@ -3558,41 +3577,42 @@ window.addEventListener("load",()=>setTimeout(showEliteFirstOpenNotification,650
 </script>
 
 <script>
-/* Elite FF automatic PWA updates: check on every app open and activate new versions. */
+/* Player PWA service worker: register/update silently.
+   Never force-reload the app when it returns from the background; that
+   would reset the current section and interrupt deposits or other tasks. */
 if ("serviceWorker" in navigator) {
-  try { sessionStorage.removeItem("eliteSwReloading"); } catch (e) {}
-  const hadServiceWorkerController = Boolean(navigator.serviceWorker.controller);
   window.addEventListener("load", async () => {
     try {
       const registration = await navigator.serviceWorker.register("/firebase-messaging-sw.js", { scope: "/" });
+      // Check for updates without forcing a page reload or interrupting the player.
       await registration.update();
-
-      const activateUpdate = () => {
-        if (registration.waiting) registration.waiting.postMessage({ type: "SKIP_WAITING" });
-      };
-      activateUpdate();
-
-      registration.addEventListener("updatefound", () => {
-        const installing = registration.installing;
-        if (!installing) return;
-        installing.addEventListener("statechange", () => {
-          if (installing.state === "installed" && navigator.serviceWorker.controller) activateUpdate();
-        });
-      });
-
-      navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (!hadServiceWorkerController) return;
-        let alreadyReloading = false;
-        try { alreadyReloading = sessionStorage.getItem("eliteSwReloading") === "1"; } catch (e) {}
-        if (alreadyReloading) return;
-        try { sessionStorage.setItem("eliteSwReloading", "1"); } catch (e) {}
-        window.location.reload();
-      });
     } catch (error) {
-      console.warn("Elite FF automatic update check failed:", error);
+      console.warn("Elite FF service worker update check failed:", error);
     }
   });
 }
+
+// Persist section and scroll while the app is backgrounded or enters bfcache.
+function saveEliteAppPosition(){
+  try{
+    const active=document.querySelector("#appSection .section.active");
+    if(active)sessionStorage.setItem("eliteLastSection",active.id);
+    sessionStorage.setItem("eliteLastScroll",String(window.scrollY||0));
+  }catch(e){}
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)saveEliteAppPosition();});
+window.addEventListener("pagehide",saveEliteAppPosition);
+window.addEventListener("beforeunload",saveEliteAppPosition);
+window.addEventListener("pageshow",()=>{
+  try{
+    const section=sessionStorage.getItem("eliteLastSection");
+    const scroll=Number(sessionStorage.getItem("eliteLastScroll")||0);
+    if(section && document.getElementById(section) && !document.getElementById("appSection").classList.contains("hidden")){
+      showOnly(section);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0,scroll)));
+    }
+  }catch(e){}
+});
 </script>
 
 <!-- iPhone Add to Home Screen helper: Player App only -->
