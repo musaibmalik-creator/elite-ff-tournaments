@@ -3371,7 +3371,8 @@ async function loadUserNotifications(showBanWelcome=false){
         </div>
       </div>`).join("");
 
-    list.innerHTML=(banHtml+normalHtml)||'<div class="empty">Is logged-in account ke liye abhi koi notification nahi hai.<br><small style="color:#aaa;">Session account ID: '+escapeHTML(notificationUserId.slice(-8))+' | Inbox rows loaded: '+normalData.length+'</small><br><button class="btn btnDark" type="button" onclick="loadUserNotifications(false)" style="margin-top:10px;">REFRESH NOTIFICATIONS</button></div>';
+    const inboxDiagnostic=normalData.length===0?'<div style="font-size:11px;color:#999;text-align:center;padding:8px 4px;">Inbox check: account …'+escapeHTML(notificationUserId.slice(-8))+' · normal messages loaded: 0</div>':'';
+    list.innerHTML=inboxDiagnostic+banHtml+normalHtml||'<div class="empty">Is logged-in account ke liye abhi koi notification nahi hai.<br><button class="btn btnDark" type="button" onclick="loadUserNotifications(false)" style="margin-top:10px;">REFRESH NOTIFICATIONS</button></div>';
   };
 
   renderInbox(playerBanAnnouncements);
