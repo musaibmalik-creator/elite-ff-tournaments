@@ -1578,294 +1578,147 @@ document.getElementById("resetPasswordSection").style.display="flex";
 });
 
 /* WALLET + TRANSACTION HISTORY */
+let walletHistoryRequestId = 0;
 
 async function loadWallet(){
-
   if(!currentUser) return;
-
+  const requestId = ++walletHistoryRequestId;
   const depositHistory = document.getElementById("depositHistory");
   const withdrawHistory = document.getElementById("withdrawHistory");
-
-  if(depositHistory)
-    depositHistory.textContent = "Loading...";
-
-  if(withdrawHistory)
-    withdrawHistory.textContent = "Loading...";
-
-  const {data:deposits,error:depositError} =
-    await supabaseClient
-    .from("deposits")
-    .select("*")
-    .eq("user_id",currentUser.id)
-    .order("created_at",{ascending:false});
-
-  const depositLoadFailed=!!depositError;
-  if(depositError){
-    console.error("Deposit History Error:",depositError);
-    if(depositHistory) depositHistory.textContent = "Deposit history error: "+depositError.message;
-  }
-
-  const {data:withdrawals,error:withdrawError} =
-    await supabaseClient
-    .from("withdrawals")
-    .select("*")
-    .eq("user_id",currentUser.id)
-    .order("created_at",{ascending:false});
-
-  const withdrawalLoadFailed=!!withdrawError;
-  if(withdrawError){
-    console.error("Withdrawal History Error:",withdrawError);
-    if(withdrawHistory) withdrawHistory.textContent = "Withdrawal history error: "+withdrawError.message;
-  }
-
-  // Private proof links are optional. A storage failure must never block history rendering.
-  if(deposits && deposits.length){
-    await Promise.all(deposits.map(async item=>{
-      if(!item.payment_proof_path) return;
-      try{
-        const signed=await supabaseClient.storage.from("deposit-proofs").createSignedUrl(item.payment_proof_path,3600);
-        if(!signed.error) item.payment_proof_url=signed.data.signedUrl;
-        else console.warn("Deposit proof link unavailable:",signed.error.message);
-      }catch(storageError){
-        console.warn("Deposit proof signing failed:",storageError);
-      }
-    }));
-  }
-  if(withdrawals && withdrawals.length){
-    await Promise.all(withdrawals.map(async item=>{
-      if(item.payment_proof_path){
-        try{
-          const {data:proofData,error:proofError}=await supabaseClient
-            .storage.from("withdrawal-proofs")
-            .createSignedUrl(item.payment_proof_path,3600);
-          if(!proofError) item.payment_proof_url=proofData.signedUrl;
-          else console.warn("Withdrawal proof link unavailable:",proofError.message);
-        }catch(storageError){
-          console.warn("Withdrawal proof signing failed:",storageError);
-        }
-      }
-      if(item.user_bank_statement_path){
-        try{
-          const statement=await supabaseClient.storage.from("withdrawal-bank-statements").createSignedUrl(item.user_bank_statement_path,3600);
-          if(!statement.error) item.user_bank_statement_url=statement.data.signedUrl;
-          else console.warn("Bank statement link unavailable:",statement.error.message);
-        }catch(storageError){
-          console.warn("Bank statement signing failed:",storageError);
-        }
-      }
-    }));
-  }
-
-  const {data:withdrawalLedger,error:withdrawalLedgerError} =
-    await supabaseClient
-    .from("wallet_transactions")
-    .select("reference_id,status")
-    .eq("user_id",currentUser.id)
-    .eq("type","withdrawal");
-
-  const {data:wallet,error:walletError} =
-    await supabaseClient
-    .from("wallets")
-    .select("balance")
-    .eq("user_id",currentUser.id)
-    .maybeSingle();
-
   const walletBalance = document.getElementById("walletBalance");
   const profileBalance = document.getElementById("profileBalance");
 
-  if(walletError || withdrawalLedgerError){
-    const readError = walletError || withdrawalLedgerError;
-    console.error("Wallet Balance / Ledger Error:",readError);
-    const walletReadMessage = "Wallet temporarily unavailable";
-    if(walletBalance) walletBalance.textContent = walletReadMessage;
-    if(profileBalance) profileBalance.textContent = walletReadMessage;
-  } else if(!wallet){
-    console.error("Wallet Balance Error: No wallet row returned for user",currentUser.id);
-    if(walletBalance) walletBalance.textContent = "Wallet record not found";
-    if(profileBalance) profileBalance.textContent = "Wallet record not found";
-  } else {
-    // New requests are already debited and have a withdrawal ledger row.
-    // Only legacy pending requests without a ledger row need a temporary reserve.
-    const reservedWithdrawalIds = new Set((withdrawalLedger || [])
-      .filter(item=>item.reference_id && ["pending","completed"].includes(item.status))
-      .map(item=>item.reference_id));
-    const legacyPending = (withdrawals || []).reduce((total,item)=>{
-      return total + (
-        item.status === "pending" && !reservedWithdrawalIds.has(item.id)
-          ? Number(item.amount || 0)
-          : 0
-      );
-    },0);
-    const availableBalance = Math.max(0,Number(wallet.balance || 0) - legacyPending);
-
-    if(walletBalance) walletBalance.textContent = "₹" + availableBalance.toFixed(2);
-    if(profileBalance) profileBalance.textContent = "₹" + availableBalance.toFixed(2);
-  }
-
-  /* SAFE TEXT */
+  if(depositHistory) depositHistory.textContent = "Loading deposit history...";
+  if(withdrawHistory) withdrawHistory.textContent = "Loading withdrawal history...";
 
   const safe = value => String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#39;"
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
   })[char]);
-
   const dateFormat = value => {
     if(!value) return "Date unavailable";
-
     const date = new Date(value);
-
-    if(Number.isNaN(date.getTime()))
-      return "Date unavailable";
-
-    return date.toLocaleString("en-IN");
+    return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString("en-IN");
   };
+  const statusColor = status => status === "approved" || status === "completed"
+    ? "#20c997" : status === "rejected" ? "#ff5252" : "#ffc107";
 
-  const statusColor = status => {
-    if(status === "approved") return "#20c997";
-    if(status === "rejected") return "#ff5252";
-    return "#ffc107";
-  };
+  try {
+    // Fetch both histories independently of wallet balance and optional file storage.
+    const [depositResult, withdrawalResult] = await Promise.all([
+      supabaseClient.from("deposits").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false}),
+      supabaseClient.from("withdrawals").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false})
+    ]);
+    if(requestId !== walletHistoryRequestId) return;
 
-  const depositStatusLabel = status =>
-    status === "approved" ? "COMPLETE" : (status || "pending").toUpperCase();
+    const deposits = depositResult.data || [];
+    const withdrawals = withdrawalResult.data || [];
 
-/* DEPOSIT HISTORY */
+    if(depositHistory){
+      if(depositResult.error){
+        console.error("Deposit history load failed:",depositResult.error);
+        depositHistory.innerHTML = '<p style="color:#ff7777">Could not load deposit history: '+safe(depositResult.error.message)+'</p>';
+      }else if(!deposits.length){
+        depositHistory.innerHTML = '<p style="color:#aaa">No deposit history yet.</p>';
+      }else{
+        depositHistory.innerHTML = deposits.map(item=>`
+          <div style="padding:12px;margin-bottom:10px;background:#171717;border:1px solid #333;border-radius:10px">
+            <div style="display:flex;justify-content:space-between;gap:10px">
+              <strong style="color:#20c997">+ ₹${safe(Number(item.amount||0).toFixed(2))}</strong>
+              <strong style="color:${statusColor(item.status)}">${safe((item.status==="approved"?"COMPLETE":item.status||"pending").toUpperCase())}</strong>
+            </div>
+            <div style="color:#aaa;font-size:12px;margin-top:7px">Platform fee: ₹${safe(Number(item.fee_amount??0).toFixed(2))} · Total paid: ₹${safe(Number(item.paid_amount??item.amount??0).toFixed(2))}</div>
+            <div style="color:#aaa;font-size:12px;margin-top:7px">UTR: ${safe(item.utr||item.transaction_id||"Not available")}</div>
+            ${item.status==="rejected"?'<div style="color:#ff6b6b;font-size:13px;margin-top:10px;padding:8px;background:#2a1717;border-radius:7px"><strong>Rejection Reason:</strong> '+safe(item.rejection_reason||"Reason not provided")+'</div>':""}
+            <div style="color:#9ca3af;font-size:12px;margin-top:8px">UTR submitted. Admin verification is required before wallet credit.</div>
+            <div style="color:#888;font-size:11px;margin-top:5px">${safe(dateFormat(item.created_at))}</div>
+          </div>`).join("");
+      }
+    }
 
-if(depositHistory){
+    if(withdrawHistory){
+      if(withdrawalResult.error){
+        console.error("Withdrawal history load failed:",withdrawalResult.error);
+        withdrawHistory.innerHTML = '<p style="color:#ff7777">Could not load withdrawal history: '+safe(withdrawalResult.error.message)+'</p>';
+      }else if(!withdrawals.length){
+        withdrawHistory.innerHTML = '<p style="color:#aaa">No withdrawal history yet.</p>';
+      }else{
+        withdrawHistory.innerHTML = withdrawals.map(item=>`
+          <div style="padding:12px;margin-bottom:10px;background:#171717;border:1px solid #333;border-radius:10px">
+            <div style="display:flex;justify-content:space-between;gap:10px">
+              <strong style="color:#ffb74d">- ₹${safe(Number(item.amount||0).toFixed(2))}</strong>
+              <strong style="color:${statusColor(item.status)}">${safe((item.status||"pending").toUpperCase())}</strong>
+            </div>
+            <div style="color:#aaa;font-size:12px;margin-top:7px">Platform fee (4%): ₹${safe(Number(item.fee_amount??0).toFixed(2))} · You receive: ₹${safe(Number(item.payout_amount??item.amount??0).toFixed(2))}</div>
+            <div style="color:#aaa;font-size:12px;margin-top:7px">UPI: ${safe(item.upi_id||"Not available")}</div>
+            <div style="color:#aaa;font-size:12px;margin-top:7px">UTR / Bank reference: ${safe(item.payment_details||"Not available")}</div>
+            <div style="color:#aaa;font-size:12px;margin-top:7px">Paid at: ${safe(item.paid_at?dateFormat(item.paid_at):"Not paid / time unavailable")}</div>
+            ${item.status==="rejected"?'<div style="color:#ff6b6b;font-size:13px;margin-top:10px;padding:8px;background:#2a1717;border-radius:7px"><strong>Rejection Reason:</strong> '+safe(item.rejection_reason||"Reason not provided")+'</div>':""}
+            <div style="color:#888;font-size:11px;margin-top:5px">${safe(dateFormat(item.created_at))}</div>
+            <div id="withdrawProofLink_${safe(item.id)}"></div>
+            <div id="withdrawStatementLink_${safe(item.id)}"></div>
+            ${item.status==="approved"&&item.created_at&&(Date.now()-new Date(item.created_at).getTime())>=3*24*60*60*1000&&!item.user_bank_statement_path?'<div style="margin-top:12px;padding:10px;border:1px solid #665000;border-radius:9px"><label style="display:block;color:#ffd76a;font-size:12px;margin-bottom:7px">Payment receive nahi hui? Sirf tab bank statement PDF upload karein (max 5 MB)</label><input id="bankStatement_'+safe(item.id)+'" type="file" accept="application/pdf,.pdf" style="width:100%;color:#ddd;font-size:12px"><button type="button" onclick="uploadWithdrawalBankStatement(\''+safe(item.id)+'\')" style="width:100%;margin-top:8px;padding:10px;background:#ffc107;border:0;border-radius:8px;font-weight:900">REPORT NOT RECEIVED + UPLOAD PDF</button></div>':""}
+          </div>`).join("");
+      }
+    }
 
-  if(depositLoadFailed){
-    depositHistory.innerHTML = '<p style="color:#ff7777">Could not load deposit history: '+safe(depositError.message)+'</p>';
-  }else if(!deposits || deposits.length === 0){
-
-    depositHistory.innerHTML =
-      '<p style="color:#aaa">No deposit history yet.</p>';
-
-  }else{
-
-    depositHistory.innerHTML = deposits.map(item=>`
-
-      <div style="padding:12px;margin-bottom:10px;background:#171717;border:1px solid #333;border-radius:10px">
-
-        <div style="display:flex;justify-content:space-between;gap:10px">
-
-          <strong style="color:#20c997">
-            + ₹${safe(Number(item.amount || 0).toFixed(2))}
-          </strong>
-
-          <strong style="color:${statusColor(item.status)}">
-            ${safe(depositStatusLabel(item.status))}
-          </strong>
-
-        </div>
-
-        <div style="color:#aaa;font-size:12px;margin-top:7px">
-          Platform fee: ₹${safe(Number(item.fee_amount ?? 0).toFixed(2))}
-          · Total paid: ₹${safe(Number(item.paid_amount ?? item.amount ?? 0).toFixed(2))}
-        </div>
-        <div style="color:#aaa;font-size:12px;margin-top:7px">
-          UTR: ${safe(item.utr || item.transaction_id || "Not available")}
-        </div>
-
-        ${
-          item.status === "rejected"
-            ? `
-              <div style="color:#ff6b6b;font-size:13px;margin-top:10px;padding:8px;background:#2a1717;border-radius:7px">
-                <strong>Rejection Reason:</strong>
-                ${safe(item.rejection_reason || "Reason not provided")}
-              </div>
-            `
-            : ""
-        }
-
-        <div style="color:#9ca3af;font-size:12px;margin-top:8px">UTR submitted. Admin verification is required before wallet credit.</div>
-        <div style="color:#888;font-size:11px;margin-top:5px">
-          ${safe(dateFormat(item.created_at))}
-        </div>
-
-      </div>
-
-    `).join("");
-
-  }
-}
-  
-
-
-  /* WITHDRAWAL HISTORY */
-
-  if(withdrawHistory){
-
-    if(withdrawalLoadFailed){
-      withdrawHistory.innerHTML = '<p style="color:#ff7777">Could not load withdrawal history: '+safe(withdrawError.message)+'</p>';
-    }else if(!withdrawals || withdrawals.length === 0){
-
-      withdrawHistory.innerHTML =
-        '<p style="color:#aaa">No withdrawal history yet.</p>';
-
-    }else{
-
-      withdrawHistory.innerHTML = withdrawals.map(item=>`
-
-        <div style="padding:12px;margin-bottom:10px;background:#171717;border:1px solid #333;border-radius:10px">
-
-          <div style="display:flex;justify-content:space-between;gap:10px">
-
-            <strong style="color:#ffb74d">
-              - ₹${safe(Number(item.amount || 0).toFixed(2))}
-            </strong>
-
-            <strong style="color:${statusColor(item.status)}">
-              ${safe((item.status || "pending").toUpperCase())}
-            </strong>
-
-          </div>
-
-          <div style="color:#aaa;font-size:12px;margin-top:7px">
-            Platform fee (4%): ₹${safe(Number(item.fee_amount ?? 0).toFixed(2))}
-            · You receive: ₹${safe(Number(item.payout_amount ?? item.amount ?? 0).toFixed(2))}
-          </div>
-          <div style="color:#aaa;font-size:12px;margin-top:7px">
-            UPI: ${safe(item.upi_id || "Not available")}
-          </div>
-          <div style="color:#aaa;font-size:12px;margin-top:7px">
-            UTR / Bank reference: ${safe(item.payment_details || "Not available")}
-          </div>
-          <div style="color:#aaa;font-size:12px;margin-top:7px">
-            Paid at: ${safe(item.paid_at ? dateFormat(item.paid_at) : "Not paid / time unavailable")}
-          </div>
-          ${item.status === "approved" && item.payment_proof_url ? `
-            <a href="${item.payment_proof_url}" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:10px;padding:10px;border-radius:9px;background:#174b39;color:#a7f3d0;text-decoration:none;font-weight:800;font-size:12px">VIEW OFFICIAL PAYMENT PROOF</a>
-          ` : ""}
-          ${item.user_bank_statement_url ? '<a href="'+item.user_bank_statement_url+'" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px;padding:10px;border-radius:9px;background:#26364d;color:#bfdbfe;text-decoration:none;font-weight:800;font-size:12px">VIEW YOUR BANK STATEMENT PDF</a>' : ""}
-          ${item.status === "approved" && item.created_at && (Date.now()-new Date(item.created_at).getTime()) >= 3*24*60*60*1000 && !item.user_bank_statement_path ? '<div style="margin-top:12px;padding:10px;border:1px solid #665000;border-radius:9px"><label style="display:block;color:#ffd76a;font-size:12px;margin-bottom:7px">Payment receive nahi hui? Sirf tab bank statement PDF upload karein (max 5 MB)</label><input id="bankStatement_'+safe(item.id)+'" type="file" accept="application/pdf,.pdf" style="width:100%;color:#ddd;font-size:12px"><button type="button" onclick="uploadWithdrawalBankStatement(\''+safe(item.id)+'\')" style="width:100%;margin-top:8px;padding:10px;background:#ffc107;border:0;border-radius:8px;font-weight:900">REPORT NOT RECEIVED + UPLOAD PDF</button></div>' : ""}
-
-          ${
-            item.status === "rejected"
-              ? `
-                <div style="color:#ff6b6b;font-size:13px;margin-top:10px;padding:8px;background:#2a1717;border-radius:7px">
-                  <strong>Rejection Reason:</strong>
-                  ${safe(item.rejection_reason || "Reason not provided")}
-                </div>
-              `
-              : ""
+    // Optional proof links are generated after history is already visible.
+    await Promise.all([
+      ...deposits.map(async item=>{
+        if(!item.payment_proof_path) return;
+        try{
+          const {data,error}=await supabaseClient.storage.from("deposit-proofs").createSignedUrl(item.payment_proof_path,3600);
+          if(!error&&data?.signedUrl&&requestId===walletHistoryRequestId){
+            const row=[...depositHistory.querySelectorAll("div")].find(el=>el.textContent.includes(item.utr||item.transaction_id||"__no_utr__"));
+            if(row){const link=document.createElement("a");link.href=data.signedUrl;link.target="_blank";link.rel="noopener";link.textContent="VIEW PAYMENT PROOF";link.style.cssText="display:block;text-align:center;margin-top:8px;padding:9px;background:#174b39;color:#a7f3d0;border-radius:8px;text-decoration:none;font-weight:800";row.appendChild(link);}
           }
+        }catch(error){console.warn("Deposit proof link unavailable:",error);}
+      }),
+      ...withdrawals.map(async item=>{
+        if(item.payment_proof_path){
+          try{
+            const {data,error}=await supabaseClient.storage.from("withdrawal-proofs").createSignedUrl(item.payment_proof_path,3600);
+            const target=document.getElementById("withdrawProofLink_"+item.id);
+            if(!error&&target&&requestId===walletHistoryRequestId) target.innerHTML='<a href="'+safe(data.signedUrl)+'" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:10px;padding:10px;border-radius:9px;background:#174b39;color:#a7f3d0;text-decoration:none;font-weight:800;font-size:12px">VIEW OFFICIAL PAYMENT PROOF</a>';
+          }catch(error){console.warn("Withdrawal proof link unavailable:",error);}
+        }
+        if(item.user_bank_statement_path){
+          try{
+            const {data,error}=await supabaseClient.storage.from("withdrawal-bank-statements").createSignedUrl(item.user_bank_statement_path,3600);
+            const target=document.getElementById("withdrawStatementLink_"+item.id);
+            if(!error&&target&&requestId===walletHistoryRequestId) target.innerHTML='<a href="'+safe(data.signedUrl)+'" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px;padding:10px;border-radius:9px;background:#26364d;color:#bfdbfe;text-decoration:none;font-weight:800;font-size:12px">VIEW YOUR BANK STATEMENT PDF</a>';
+          }catch(error){console.warn("Bank statement link unavailable:",error);}
+        }
+      })
+    ]);
 
-          <div style="color:#888;font-size:11px;margin-top:5px">
-            ${safe(dateFormat(item.created_at))}
-          </div>
-
-        </div>
-
-      `).join("");
-
+    // Wallet balance is separate: a balance/ledger error must not hide transaction histories.
+    const [ledgerResult,walletResult] = await Promise.all([
+      supabaseClient.from("wallet_transactions").select("reference_id,status").eq("user_id",currentUser.id).eq("type","withdrawal"),
+      supabaseClient.from("wallets").select("balance").eq("user_id",currentUser.id).maybeSingle()
+    ]);
+    if(requestId !== walletHistoryRequestId) return;
+    if(ledgerResult.error||walletResult.error||!walletResult.data){
+      const error=ledgerResult.error||walletResult.error;
+      console.error("Wallet balance load failed:",error||"Wallet record not found");
+      if(walletBalance) walletBalance.textContent=error?"Wallet temporarily unavailable":"Wallet record not found";
+      if(profileBalance) profileBalance.textContent=error?"Wallet temporarily unavailable":"Wallet record not found";
+      return;
+    }
+    const reservedIds=new Set((ledgerResult.data||[])
+      .filter(item=>item.reference_id&&["pending","completed"].includes(item.status))
+      .map(item=>item.reference_id));
+    const legacyPending=withdrawals.reduce((total,item)=>total+(item.status==="pending"&&!reservedIds.has(item.id)?Number(item.amount||0):0),0);
+    const available=Math.max(0,Number(walletResult.data.balance||0)-legacyPending);
+    if(walletBalance) walletBalance.textContent="₹"+available.toFixed(2);
+    if(profileBalance) profileBalance.textContent="₹"+available.toFixed(2);
+  }catch(error){
+    console.error("Wallet history unexpected error:",error);
+    if(requestId===walletHistoryRequestId){
+      if(depositHistory) depositHistory.textContent="History load failed. Please refresh and try again.";
+      if(withdrawHistory) withdrawHistory.textContent="History load failed. Please refresh and try again.";
     }
   }
-
 }
-
 
 /* PROFILE */
 
