@@ -1,0 +1,5921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+
+<meta
+  name="viewport"
+  content="width=device-width, initial-scale=1.0"
+>
+
+<meta name="theme-color" content="#08090d">
+<meta name="description" content="Elite FF Tournaments secure admin workspace.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="application-name" content="Elite FF Admin">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/app-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/app-icon.svg">
+<title>Elite FF Admin</title>
+
+<style>
+
+*{
+  box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent;
+}
+
+:root{
+  --bg:#060914;
+  --bg2:#0b1020;
+  --card:#11182d;
+  --card2:#18223b;
+  --border:rgba(255,255,255,.08);
+  --text:#f8fafc;
+  --muted:#94a3b8;
+  --primary:#6366f1;
+  --primary2:#8b5cf6;
+  --green:#22c55e;
+  --red:#ef4444;
+  --blue:#38bdf8;
+  --yellow:#f59e0b;
+}
+
+html{
+  scroll-behavior:smooth;
+}
+
+body{
+  margin:0;
+  min-height:100vh;
+  font-family:
+    Inter,
+    Arial,
+    Helvetica,
+    sans-serif;
+
+  background:
+    radial-gradient(
+      circle at 10% 0%,
+      rgba(99,102,241,.20),
+      transparent 30%
+    ),
+    radial-gradient(
+      circle at 90% 10%,
+      rgba(139,92,246,.18),
+      transparent 28%
+    ),
+    linear-gradient(
+      135deg,
+      #050712,
+      #0b1020 50%,
+      #080d1b
+    );
+
+  background-attachment:fixed;
+  color:var(--text);
+}
+
+
+/* =========================
+   SCROLLBAR
+========================= */
+
+::-webkit-scrollbar{
+  width:7px;
+}
+
+::-webkit-scrollbar-track{
+  background:#060914;
+}
+
+::-webkit-scrollbar-thumb{
+  background:#303957;
+  border-radius:20px;
+}
+
+::-webkit-scrollbar-thumb:hover{
+  background:#4f5b82;
+}
+
+
+/* =========================
+   CONTAINER
+========================= */
+
+.container{
+  width:92%;
+  max-width:1000px;
+  margin:0 auto;
+  padding:30px 0 60px;
+}
+
+
+/* =========================
+   CARD
+========================= */
+
+.card{
+  position:relative;
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(21,29,51,.96),
+      rgba(10,16,32,.96)
+    );
+
+  border:1px solid var(--border);
+
+  padding:24px;
+
+  border-radius:22px;
+
+  margin-bottom:20px;
+
+  box-shadow:
+    0 20px 60px rgba(0,0,0,.35);
+
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+
+  overflow:hidden;
+}
+
+.card::before{
+  content:"";
+
+  position:absolute;
+
+  top:0;
+  left:0;
+  right:0;
+
+  height:1px;
+
+  background:
+    linear-gradient(
+      90deg,
+      transparent,
+      rgba(129,140,248,.8),
+      transparent
+    );
+}
+
+.card:hover{
+  border-color:
+    rgba(129,140,248,.18);
+}
+
+
+/* =========================
+   HEADINGS
+========================= */
+
+h1,
+h2,
+h3{
+  margin-top:0;
+  letter-spacing:-.3px;
+}
+
+h1{
+  font-size:28px;
+  font-weight:800;
+}
+
+h2{
+  font-size:21px;
+  font-weight:750;
+}
+
+h3{
+  font-size:17px;
+  font-weight:700;
+}
+
+
+/* =========================
+   LOGIN CARD
+========================= */
+
+#loginCard{
+  max-width:500px;
+  margin:8vh auto 0;
+  padding:32px;
+}
+
+#loginCard h1{
+  text-align:center;
+
+  background:
+    linear-gradient(
+      90deg,
+      #ffffff,
+      #a5b4fc,
+      #c4b5fd
+    );
+
+  -webkit-background-clip:text;
+  background-clip:text;
+
+  color:transparent;
+}
+
+#loginCard h2{
+  text-align:center;
+
+  color:var(--muted);
+
+  font-size:15px;
+  font-weight:500;
+
+  margin-bottom:25px;
+}
+
+
+/* =========================
+   INPUTS
+========================= */
+
+input,
+select,
+textarea{
+
+  width:100%;
+
+  padding:14px 15px;
+
+  margin:7px 0;
+
+  border:
+    1px solid
+    rgba(148,163,184,.18);
+
+  border-radius:13px;
+
+  background:
+    rgba(5,10,24,.78);
+
+  color:var(--text);
+
+  font-size:15px;
+
+  outline:none;
+
+  transition:
+    border-color .2s,
+    box-shadow .2s;
+}
+
+input::placeholder,
+textarea::placeholder{
+  color:#64748b;
+}
+
+input:focus,
+select:focus,
+textarea:focus{
+
+  border-color:
+    rgba(99,102,241,.85);
+
+  box-shadow:
+    0 0 0 3px
+    rgba(99,102,241,.12),
+
+    0 0 25px
+    rgba(99,102,241,.08);
+}
+
+textarea{
+  min-height:100px;
+  resize:vertical;
+}
+
+select option{
+  background:#111827;
+  color:white;
+}
+
+
+/* =========================
+   BUTTONS
+========================= */
+
+button{
+
+  width:100%;
+
+  padding:14px 16px;
+
+  margin-top:10px;
+
+  border:1px solid
+    rgba(255,255,255,.06);
+
+  border-radius:13px;
+
+  background:
+    linear-gradient(
+      135deg,
+      var(--primary),
+      var(--primary2)
+    );
+
+  color:white;
+
+  font-size:14px;
+
+  font-weight:750;
+
+  cursor:pointer;
+
+  transition:
+    transform .18s ease,
+    box-shadow .18s ease,
+    opacity .18s ease;
+
+  box-shadow:
+    0 8px 22px
+    rgba(99,102,241,.18);
+}
+
+button:hover{
+
+  opacity:1;
+
+  transform:
+    translateY(-1px);
+
+  box-shadow:
+    0 12px 28px
+    rgba(99,102,241,.25);
+}
+
+button:active{
+  transform:translateY(0);
+}
+
+button:disabled{
+
+  opacity:.45;
+
+  cursor:not-allowed;
+
+  transform:none;
+
+  box-shadow:none;
+}
+
+
+/* =========================
+   BUTTON COLORS
+========================= */
+
+.danger{
+
+  background:
+    linear-gradient(
+      135deg,
+      #ef4444,
+      #b91c1c
+    );
+
+  box-shadow:
+    0 8px 22px
+    rgba(239,68,68,.16);
+}
+
+.danger:hover{
+
+  box-shadow:
+    0 12px 28px
+    rgba(239,68,68,.24);
+}
+
+.secondary{
+
+  background:
+    linear-gradient(
+      135deg,
+      #26324f,
+      #182139
+    );
+
+  color:#dbeafe;
+
+  box-shadow:none;
+}
+
+.secondary:hover{
+
+  box-shadow:
+    0 8px 20px
+    rgba(0,0,0,.25);
+}
+
+.successButton{
+
+  background:
+    linear-gradient(
+      135deg,
+      #22c55e,
+      #15803d
+    );
+
+  box-shadow:
+    0 8px 22px
+    rgba(34,197,94,.16);
+}
+
+
+/* =========================
+   TOP BAR
+========================= */
+
+.top{
+
+  display:flex;
+
+  justify-content:space-between;
+
+  align-items:center;
+
+  gap:15px;
+
+  margin-bottom:5px;
+}
+
+.top h1,
+.top h2,
+.top h3{
+  margin-bottom:0;
+}
+
+.top button{
+
+  width:auto;
+
+  min-width:85px;
+
+  padding:10px 16px;
+
+  margin:0;
+}
+
+
+/* =========================
+   DASHBOARD STATS
+========================= */
+
+.stats{
+
+  display:grid;
+
+  grid-template-columns:
+    repeat(2,1fr);
+
+  gap:14px;
+
+  margin:22px 0;
+}
+
+.stat{
+
+  position:relative;
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(30,41,72,.92),
+      rgba(15,23,42,.92)
+    );
+
+  border:
+    1px solid
+    var(--border);
+
+  padding:22px 15px;
+
+  border-radius:17px;
+
+  text-align:center;
+
+  overflow:hidden;
+}
+
+.stat::after{
+
+  content:"";
+
+  position:absolute;
+
+  width:80px;
+  height:80px;
+
+  right:-35px;
+  top:-35px;
+
+  border-radius:50%;
+
+  background:
+    rgba(99,102,241,.12);
+}
+
+.stat-number{
+
+  font-size:34px;
+
+  line-height:1;
+
+  font-weight:850;
+
+  margin-bottom:8px;
+
+  background:
+    linear-gradient(
+      135deg,
+      #ffffff,
+      #a5b4fc
+    );
+
+  -webkit-background-clip:text;
+  background-clip:text;
+
+  color:transparent;
+}
+
+.stat div:last-child{
+
+  color:var(--muted);
+
+  font-size:13px;
+}
+
+
+/* =========================
+   TOURNAMENT / LIST CARDS
+========================= */
+
+.tournament-card{
+
+  position:relative;
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(30,41,72,.80),
+      rgba(15,23,42,.80)
+    );
+
+  border:
+    1px solid
+    rgba(255,255,255,.07);
+
+  padding:19px;
+
+  margin-top:14px;
+
+  border-radius:17px;
+
+  transition:
+    transform .2s,
+    border-color .2s,
+    box-shadow .2s;
+}
+
+.tournament-card:hover{
+
+  transform:
+    translateY(-2px);
+
+  border-color:
+    rgba(99,102,241,.25);
+
+  box-shadow:
+    0 12px 35px
+    rgba(0,0,0,.22);
+}
+
+.tournament-card h3{
+  margin:12px 0 8px;
+}
+
+
+/* =========================
+   BADGE
+========================= */
+
+.badge{
+
+  display:inline-flex;
+
+  align-items:center;
+
+  padding:6px 10px;
+
+  border-radius:999px;
+
+  background:
+    rgba(99,102,241,.16);
+
+  border:
+    1px solid
+    rgba(129,140,248,.22);
+
+  color:#c7d2fe;
+
+  font-size:11px;
+
+  font-weight:700;
+
+  text-transform:uppercase;
+
+  letter-spacing:.4px;
+}
+
+
+/* =========================
+   INFO
+========================= */
+
+.info{
+
+  line-height:1.9;
+
+  margin-top:10px;
+
+  color:#cbd5e1;
+
+  font-size:14px;
+}
+
+
+/* =========================
+   DEPOSIT STATUS
+========================= */
+
+.deposit-status{
+
+  padding:6px 11px;
+
+  border-radius:999px;
+
+  display:inline-block;
+
+  background:#202b45;
+
+  border:
+    1px solid
+    rgba(255,255,255,.07);
+}
+
+
+/* =========================
+   ACTION ROW
+========================= */
+
+.action-row{
+
+  display:flex;
+
+  gap:9px;
+}
+
+.action-row button{
+  flex:1;
+}
+
+
+/* =========================
+   MESSAGE
+========================= */
+
+.message{
+
+  margin-top:13px;
+
+  padding:12px 14px;
+
+  border-radius:12px;
+
+  background:
+    rgba(30,41,72,.75);
+
+  border:
+    1px solid
+    rgba(255,255,255,.06);
+
+  color:#cbd5e1;
+
+  font-size:13px;
+
+  line-height:1.5;
+}
+
+.success{
+
+  color:#86efac;
+
+  border-color:
+    rgba(34,197,94,.18);
+
+  background:
+    rgba(20,83,45,.18);
+}
+
+.error{
+
+  color:#fca5a5;
+
+  border-color:
+    rgba(239,68,68,.18);
+
+  background:
+    rgba(127,29,29,.18);
+}
+
+
+/* =========================
+   USER EMAIL
+========================= */
+
+#userEmail{
+
+  color:var(--muted);
+
+  font-size:13px;
+
+  margin-top:-8px;
+
+  margin-bottom:5px;
+}
+
+
+/* =========================
+   HIDDEN
+========================= */
+
+.hidden{
+  display:none!important;
+}
+
+
+/* =========================
+   SECTION ANIMATION
+========================= */
+
+#dashboard,
+#tournamentsSection,
+#playersSection,
+#teamsSection,
+#paymentsSection,
+#depositsSection{
+
+  animation:
+    sectionIn .25s ease;
+}
+
+@keyframes sectionIn{
+
+  from{
+    opacity:0;
+    transform:translateY(8px);
+  }
+
+  to{
+    opacity:1;
+    transform:translateY(0);
+  }
+
+}
+
+
+/* =========================
+   MOBILE
+========================= */
+
+@media(max-width:600px){
+
+  .container{
+
+    width:94%;
+
+    padding:
+      16px 0 40px;
+  }
+
+  .card{
+
+    padding:18px;
+
+    border-radius:18px;
+
+    margin-bottom:15px;
+  }
+
+  #loginCard{
+
+    margin-top:5vh;
+
+    padding:
+      24px 18px;
+  }
+
+  h1{
+    font-size:24px;
+  }
+
+  h2{
+    font-size:19px;
+  }
+
+  .stats{
+
+    grid-template-columns:
+      1fr 1fr;
+
+    gap:9px;
+  }
+
+  .stat{
+
+    padding:
+      17px 8px;
+  }
+
+  .stat-number{
+    font-size:28px;
+  }
+
+  .top{
+
+    align-items:flex-start;
+  }
+
+  .top button{
+
+    min-width:70px;
+
+    padding:
+      9px 12px;
+  }
+
+  .action-row{
+
+    flex-direction:column;
+  }
+
+  input,
+  select,
+  textarea{
+
+    font-size:16px;
+  }
+
+}
+
+
+/* =========================
+   SMALL PHONES
+========================= */
+
+@media(max-width:380px){
+
+  .container{
+    width:95%;
+  }
+
+  .stats{
+    grid-template-columns:1fr;
+  }
+
+  .top{
+    flex-direction:column;
+  }
+
+  .top button{
+    width:100%;
+  }
+
+}
+
+/* =========================
+   WITHDRAWAL MOBILE FIX
+========================= */
+
+.withdrawal-card {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 15px;
+  margin-bottom: 15px;
+  border-radius: 12px;
+}
+
+.withdrawal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.withdrawal-row {
+  display: grid;
+  grid-template-columns: 85px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.12);
+}
+
+.withdrawal-row span:first-child {
+  font-weight: 600;
+}
+
+.withdrawal-row span:last-child {
+  min-width: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+}
+
+.withdrawal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.withdrawal-actions button {
+  flex: 1;
+  min-width: 100px;
+}
+  
+
+/* =========================
+   ELITE ADMIN PRO WORKSPACE
+========================= */
+:root{
+  --bg:#08090d;
+  --bg2:#101116;
+  --card:#15171e;
+  --card2:#1c1f28;
+  --border:rgba(255,255,255,.085);
+  --text:#f7f7f5;
+  --muted:#9b9da7;
+  --primary:#d6a92e;
+  --primary2:#f4d477;
+}
+body{
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(214,169,46,.12),transparent 34%),
+    radial-gradient(ellipse at 92% 12%,rgba(214,169,46,.055),transparent 30%),
+    #08090d;
+}
+.container{max-width:1120px}
+button:focus-visible{
+  outline:2px solid #f4d477;
+  outline-offset:3px;
+}
+.admin-hero{
+  position:relative;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:18px;
+  padding:26px;
+  margin-bottom:18px;
+  border:1px solid rgba(214,169,46,.2);
+  border-radius:22px;
+  background:linear-gradient(130deg,rgba(35,30,19,.98),rgba(20,21,26,.98) 58%,rgba(17,18,23,.98));
+  box-shadow:0 18px 50px rgba(0,0,0,.25);
+}
+.admin-brand{display:flex;align-items:center;gap:16px;min-width:0}
+.admin-brand-mark{
+  width:58px;height:58px;flex:0 0 58px;
+  display:grid;place-items:center;border-radius:17px;
+  color:#17130a;font-size:15px;font-weight:1000;letter-spacing:1px;
+  background:linear-gradient(145deg,#ffe59a,#c18b16);
+  box-shadow:0 8px 24px rgba(214,169,46,.2);
+}
+.admin-eyebrow{
+  color:#d7b75e;font-size:10px;font-weight:850;
+  letter-spacing:1.8px;text-transform:uppercase;margin-bottom:6px;
+}
+.admin-brand h1{font-size:clamp(21px,4vw,30px);margin:0 0 5px;letter-spacing:-.8px}
+.admin-brand p,.admin-section-heading p{margin:0;color:#a4a5ad;font-size:13px;line-height:1.5}
+.admin-logout{
+  width:auto;margin:0;padding:11px 16px;border-radius:12px;
+  color:#ffd8d8;background:rgba(180,55,55,.13);
+  border:1px solid rgba(239,68,68,.25);box-shadow:none;
+}
+.admin-logout:hover{background:rgba(180,55,55,.22);box-shadow:none}
+.admin-account{
+  grid-column:1/-1;display:flex;align-items:center;gap:9px;
+  padding-top:14px;border-top:1px solid rgba(255,255,255,.08);
+  color:#a8a9b0;font-size:11px;letter-spacing:.5px;min-width:0;
+}
+.admin-account #userEmail{margin:0;color:#e5e5e7;font-size:12px;overflow-wrap:anywhere}
+.online-dot{width:7px;height:7px;border-radius:50%;background:#35cf83;box-shadow:0 0 10px rgba(53,207,131,.55)}
+.account-divider{color:#666}
+.admin-stats{margin:0 0 30px;gap:14px}
+.admin-stats .stat{
+  text-align:left;padding:19px 21px;border-radius:17px;
+  background:linear-gradient(145deg,#1b1c21,#121318);
+  border-color:rgba(255,255,255,.08);
+}
+.admin-stats .stat::after{background:rgba(214,169,46,.09)}
+.stat-topline{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}
+.stat-icon{font-size:20px}
+.stat-caption{color:#777a84;font-size:9px;font-weight:800;letter-spacing:1.3px}
+.admin-stats .stat-number{
+  color:#f3cf6b;background:none;-webkit-text-fill-color:initial;
+  font-size:34px;margin-bottom:5px;
+}
+.admin-stats .stat-label{color:#a4a5ad;font-size:12px}
+.admin-section-heading{
+  display:flex;align-items:flex-end;justify-content:space-between;
+  gap:12px;margin:0 0 15px;
+}
+.admin-section-heading h2{font-size:22px;margin:0 0 5px}
+.workspace-badge{
+  padding:7px 10px;border-radius:999px;
+  color:#d8bd71;background:rgba(214,169,46,.09);
+  border:1px solid rgba(214,169,46,.2);
+  font-size:9px;font-weight:850;letter-spacing:1px;white-space:nowrap;
+}
+.admin-action-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
+}
+.admin-action{
+  display:flex;align-items:center;gap:13px;
+  width:100%;min-width:0;min-height:84px;margin:0;padding:15px;
+  text-align:left;border-radius:16px;
+  color:#f4f4f5;background:linear-gradient(145deg,#1a1c23,#13151b);
+  border:1px solid rgba(255,255,255,.08);
+  box-shadow:0 8px 22px rgba(0,0,0,.16);
+}
+.admin-action:hover{
+  transform:translateY(-2px);border-color:rgba(214,169,46,.38);
+  background:linear-gradient(145deg,#24231d,#17181d);
+  box-shadow:0 12px 26px rgba(0,0,0,.25);
+}
+.admin-action.action-gold{
+  border-color:rgba(214,169,46,.3);
+  background:linear-gradient(120deg,rgba(91,68,18,.34),#191a1f 75%);
+}
+.action-icon{
+  width:45px;height:45px;flex:0 0 45px;display:grid;place-items:center;
+  border-radius:13px;background:rgba(214,169,46,.1);font-size:21px;
+}
+.action-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.action-copy strong{font-size:14px;font-weight:800;letter-spacing:.1px}
+.action-copy small{color:#999ba5;font-size:11px;font-weight:500;line-height:1.35}
+.action-arrow{color:#c9a94e;font-size:25px;font-weight:400}
+.admin-footer-note{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  margin:24px 0 8px;color:#73757e;font-size:11px;
+}
+.admin-footer-note span:first-child{color:#d6ad45}
+.footer-separator{color:#454750}
+#dashboard .card{background:transparent;border:0;box-shadow:none;padding:0;backdrop-filter:none}
+#dashboard .card::before{display:none}
+@media(max-width:600px){
+  .admin-hero{padding:19px 16px;border-radius:18px;gap:13px}
+  .admin-brand{gap:11px}
+  .admin-brand-mark{width:48px;height:48px;flex-basis:48px;border-radius:14px;font-size:13px}
+  .admin-brand h1{font-size:21px}
+  .admin-brand p{font-size:11px}
+  .admin-logout{padding:9px 11px;font-size:11px;min-width:0}
+  .admin-stats{margin-bottom:25px}
+  .admin-stats .stat{padding:15px 13px}
+  .admin-action-grid{grid-template-columns:1fr;gap:9px}
+  .admin-action{min-height:76px;padding:13px}
+  .admin-section-heading h2{font-size:20px}
+}
+@media(max-width:360px){
+  .admin-hero{grid-template-columns:1fr}
+  .admin-logout{justify-self:start}
+  .admin-account{grid-column:1}
+  .workspace-badge{font-size:8px}
+}
+
+/* PROFESSIONAL PAYMENT HISTORY */
+.payment-history-intro{color:#9ca3af;font-size:13px;line-height:1.6;margin:0 0 16px}
+.payment-history-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.payment-history-stat{background:linear-gradient(145deg,#171b20,#101216);border:1px solid #303741;border-radius:13px;padding:13px;min-width:0}
+.payment-history-stat small{display:block;color:#9ca3af;font-size:11px;margin-bottom:7px}
+.payment-history-stat strong{display:block;color:#f8fafc;font-size:19px;overflow-wrap:anywhere}
+.payment-history-tools{display:grid;grid-template-columns:1fr 150px;gap:9px;margin:14px 0}
+.payment-history-tools input,.payment-history-tools select{width:100%;min-width:0;box-sizing:border-box}
+.payment-history-card{background:linear-gradient(145deg,#171b20,#101216);border:1px solid #303741;border-radius:15px;padding:15px;margin:12px 0;overflow:hidden}
+.payment-history-card h3{margin:0 0 12px;color:#f8fafc;font-size:15px}
+.payment-history-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:8px 0;border-bottom:1px solid #262d35;font-size:12px}
+.payment-history-row span:first-child{color:#9ca3af;flex:0 0 38%}
+.payment-history-row span:last-child{color:#f3f4f6;text-align:right;overflow-wrap:anywhere}
+.payment-status-pill{display:inline-block;padding:5px 9px;border-radius:30px;font-size:10px;font-weight:800;letter-spacing:.4px;background:#242a32;color:#d1d5db}
+.payment-proof-tools{display:grid;gap:8px;margin-top:12px;padding:12px;border:1px dashed #48515d;border-radius:11px;background:#12161b}
+.payment-proof-tools input{width:100%;font-size:12px}
+.payment-proof-tools button,.payment-proof-link{display:inline-block;text-decoration:none;text-align:center;padding:10px 12px;border-radius:9px;background:#c99718;color:#111;font-weight:800;border:0}
+.payment-proof-link{background:#1b4d3d;color:#a7f3d0}
+@media(max-width:480px){.payment-history-stats{grid-template-columns:1fr 1fr}.payment-history-tools{grid-template-columns:1fr}.payment-history-stat strong{font-size:16px}}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+
+
+
+<!-- =====================================================
+     LOGIN
+===================================================== -->
+
+<div id="loginCard" class="card">
+
+  <h1>⚡ Elite FF Tournaments</h1>
+
+  <h2>Admin Login</h2>
+
+  <input
+    id="email"
+    type="email"
+    placeholder="Admin Email"
+  >
+
+  <input
+    id="password"
+    type="password"
+    placeholder="Password"
+  >
+
+  <button
+    id="loginButton"
+    type="button"
+  >
+    Login
+  </button>
+
+  <button
+    id="adminForgotPasswordButton"
+    type="button"
+    style="display:block;width:100%;margin-top:14px;padding:10px;background:transparent;border:0;color:#d4af37;text-decoration:underline;"
+  >
+    Forgot Password?
+  </button>
+
+  <div id="message"></div>
+
+</div>
+
+
+<div id="adminResetRequestCard" class="card hidden">
+  <h1>⚡ Elite FF Tournaments</h1>
+  <h2>Reset Admin Password</h2>
+  <p style="color:#aaa;margin:10px 0 18px;">Enter your registered Admin email. We will send a secure reset link.</p>
+  <input id="adminResetEmail" type="email" placeholder="Admin Email">
+  <button id="adminSendResetButton" type="button">Send Reset Link</button>
+  <div id="adminResetRequestMessage"></div>
+  <button id="adminBackToLoginButton" type="button" style="margin-top:14px;">Back to Login</button>
+</div>
+
+<div id="adminSetPasswordCard" class="card hidden">
+  <h1>⚡ Elite FF Tournaments</h1>
+  <h2>Set New Password</h2>
+  <p style="color:#aaa;margin:10px 0 18px;">Create a new password for your Admin account.</p>
+  <input id="adminNewPassword" type="password" placeholder="New Password" autocomplete="new-password">
+  <input id="adminConfirmPassword" type="password" placeholder="Confirm New Password" autocomplete="new-password">
+  <button id="adminUpdatePasswordButton" type="button">Update Password</button>
+  <div id="adminSetPasswordMessage"></div>
+</div>
+
+<!-- =====================================================
+     DASHBOARD
+===================================================== -->
+
+<div id="dashboard" class="hidden">
+
+  <div class="admin-hero">
+    <div class="admin-brand">
+      <div class="admin-brand-mark">ELITE</div>
+      <div>
+        <div class="admin-eyebrow">ELITE FF TOURNAMENTS</div>
+        <h1>Admin Control Center</h1>
+        <p>Manage your tournaments, players and payments</p>
+      </div>
+    </div>
+    <button id="logoutButton" class="admin-logout" type="button">
+      <span>↗</span> Logout
+    </button>
+    <div class="admin-account">
+      <span class="online-dot"></span>
+      <span>ADMIN SESSION</span>
+      <span class="account-divider">•</span>
+      <span id="userEmail"></span>
+    </div>
+  </div>
+
+  <div class="stats admin-stats">
+    <div class="stat">
+      <div class="stat-topline"><span class="stat-icon">🏆</span><span class="stat-caption">OVERVIEW</span></div>
+      <div class="stat-number" id="tournamentCount">0</div>
+      <div class="stat-label">Total Tournaments</div>
+    </div>
+    <div class="stat">
+      <div class="stat-topline"><span class="stat-icon">👥</span><span class="stat-caption">COMMUNITY</span></div>
+      <div class="stat-number" id="playerCount">0</div>
+      <div class="stat-label">Registered Players</div>
+    </div>
+  </div>
+
+  <div class="admin-section-heading">
+    <div>
+      <div class="admin-eyebrow">WORKSPACE</div>
+      <h2>Management</h2>
+      <p>Choose a section to manage your platform</p>
+    </div>
+    <span class="workspace-badge">● LIVE PANEL</span>
+  </div>
+
+  <div class="admin-action-grid">
+    <button id="openTournamentsButton" class="admin-action action-gold" type="button">
+      <span class="action-icon">🏆</span><span class="action-copy"><strong>Tournaments</strong><small>Create, edit and manage matches</small></span><span class="action-arrow">›</span>
+    </button>
+    <button id="openPlayersButton" class="admin-action" type="button">
+      <span class="action-icon">👤</span><span class="action-copy"><strong>Players</strong><small>View automatic player registrations</small></span><span class="action-arrow">›</span>
+    </button>
+    <button id="openTeamsButton" class="admin-action" type="button">
+      <span class="action-icon">🛡️</span><span class="action-copy"><strong>Match Slots</strong><small>View automatic match slots</small></span><span class="action-arrow">›</span>
+    </button>
+    <button id="openPaymentsButton" class="admin-action" type="button">
+      <span class="action-icon">💳</span><span class="action-copy"><strong>Tournament Payments</strong><small>Individual player slot payments from wallet</small></span><span class="action-arrow">›</span>
+    </button>
+    <button id="openDepositsButton" class="admin-action" type="button">
+      <span class="action-icon">💰</span><span class="action-copy"><strong>Deposit Requests</strong><small>Pending <b id="pendingDepositBadge">0</b> · full deposit history</small></span><span class="action-arrow">›</span>
+    </button>
+    <button id="openWithdrawalsButton" class="admin-action" type="button">
+      <span class="action-icon">💸</span><span class="action-copy"><strong>Withdrawal History</strong><small>12-month payouts, UPI, UTR and proof</small></span><span class="action-arrow">›</span>
+    </button>
+    <button id="openWalletManageButton" class="admin-action" type="button">
+      <span class="action-icon">💳</span><span class="action-copy"><strong>Manage Player Wallets</strong><small>Add or deduct balance with audit history</small></span><span class="action-arrow">›</span>
+    </button>
+    <button id="openPlayerBanButton" class="admin-action" type="button">
+      <span class="action-icon">🚫</span><span class="action-copy"><strong>Players Ban</strong><small>Ban or restore player app access</small></span><span class="action-arrow">›</span>
+    </button>
+    <button id="openResultsButton" class="admin-action" type="button">
+      <span class="action-icon">🥇</span><span class="action-copy"><strong>Match Results</strong><small>Publish kills, ranks and prizes</small></span><span class="action-arrow">›</span>
+    </button>
+    <button id="openLeaderboardButton" class="admin-action" type="button">
+      <span class="action-icon">🏅</span><span class="action-copy"><strong>Leaderboard</strong><small>View all-time player rankings and stats</small></span><span class="action-arrow">›</span>
+    </button>
+    <button id="openNotificationsButton" class="admin-action" type="button">
+      <span class="action-icon">🔔</span><span class="action-copy"><strong>Notifications</strong><small>Send announcements to users</small></span><span class="action-arrow">›</span>
+    </button>
+  </div>
+
+  <div class="admin-footer-note">
+    <span>⚡</span> Elite FF Tournaments <span class="footer-separator">•</span> Admin Workspace
+  </div>
+
+</div>
+  
+
+  
+<!-- =====================================================
+     ADMIN WALLET MANAGEMENT
+===================================================== -->
+<div id="walletManageSection" class="hidden">
+  <div class="card">
+    <div class="top">
+      <h1>💳 Manage Player Wallets</h1>
+      <button id="backWalletManageButton" type="button">← Back</button>
+    </div>
+    <p class="info">All registered accounts, player details, live activity aur wallet balances. Har player ke card se direct balance Add / Deduct kar sakte hain.</p>
+    <div id="adminUserStats" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0">
+      <div class="card"><small>Total Users</small><h2 id="adminTotalUsers">0</h2></div>
+      <div class="card"><small>Online</small><h2 id="adminOnlineUsers" style="color:#22c55e">0</h2></div>
+      <div class="card"><small>Offline</small><h2 id="adminOfflineUsers" style="color:#f87171">0</h2></div>
+    </div>
+    <div id="adminAllUsersList" style="display:grid;gap:12px;margin:14px 0">Loading all registered players...</div>
+    <div id="walletAdjustMessage" class="message"></div>
+    <h3 style="margin-top:22px">Recent Admin Adjustments</h3>
+    <div id="walletAdjustmentHistory">Loading history...</div>
+  </div>
+</div>
+
+<!-- =====================================================
+     PLAYERS BAN MANAGEMENT
+===================================================== -->
+<div id="playerBanSection" class="hidden">
+  <div class="card">
+    <div class="top">
+      <h1>🚫 Players Ban</h1>
+      <button id="backPlayerBanButton" type="button">← Back</button>
+    </div>
+    <p class="info">Hack, cheating ya rule violation par player ko user app se block karein. UNBAN se access wapas mil jayega. Wallet aur tournament records delete nahi honge.</p>
+    <div id="playerBanStats" class="message">Loading player accounts...</div>
+    <div id="playerBanList" style="display:grid;gap:12px;margin-top:14px">Loading players...</div>
+    <div id="playerBanMessage" class="message"></div>
+  </div>
+</div>
+
+<!-- =====================================================
+     WITHDRAWALS
+===================================================== -->
+
+<div id="withdrawalsSection" class="hidden">
+
+  <div class="card">
+
+    <div class="top">
+
+      <h1>💸 Withdrawal History · 12 Months</h1>
+
+      <button
+        id="backWithdrawalsButton"
+        type="button"
+      >
+        ← Back
+      </button>
+
+    </div>
+
+    <p class="payment-history-intro">Full payout audit: requested amount, actual amount sent, recipient UPI, UTR, exact payout time and transfer proof. Private proof files are visible only to the player and admins.</p>
+    <div id="withdrawalHistoryStats" class="payment-history-stats"></div>
+    <div class="payment-history-tools">
+      <input id="withdrawalHistorySearch" type="search" placeholder="Search player, UPI or UTR" oninput="filterAdminWithdrawals()">
+      <select id="withdrawalHistoryStatus" onchange="filterAdminWithdrawals()"><option value="all">All statuses</option><option value="pending">Pending</option><option value="approved">Successful</option><option value="rejected">Rejected</option></select>
+    </div>
+    <div id="withdrawalsList">
+      Loading withdrawals...
+    </div>
+
+  </div>
+
+</div>
+
+
+<!-- =====================================================
+     MATCH RESULTS
+===================================================== -->
+
+<div id="resultsSection" class="hidden">
+
+  <div class="card">
+
+    <div class="top">
+
+      <h1>🏆 Manage Match Results</h1>
+
+      <button
+        id="backResultsButton"
+        type="button"
+      >
+        ← Back
+      </button>
+
+    </div>
+
+    <h3>📋 Enter All Players' Match Results</h3>
+    <p class="info">Tournament select karein. Saare confirmed players ek hi list mein aayenge. Har player ke kills, winner status aur winning amount bharein, phir ek baar submit karein.</p>
+
+    <label>Select Tournament</label>
+    <select id="resultTournament">
+      <option value="">Loading tournaments...</option>
+    </select>
+
+    <div id="resultPlayerCount" class="message">Pehle tournament select karein.</div>
+    <div id="bulkResultsPlayers"></div>
+
+    <button id="saveResultButton" type="button" disabled>✅ SUBMIT ALL RESULTS</button>
+    <div id="resultMessage" class="message"></div>
+
+    <h3>Recent Winning Entries</h3>
+    <div id="resultsList">Loading winning history...</div>
+
+  </div>
+
+</div>
+  
+  
+    
+    <!-- =====================================================
+     ADMIN LEADERBOARD
+===================================================== -->
+
+<div id="leaderboardSection" class="hidden">
+  <div class="card">
+    <div class="top">
+      <h2>🏅 Player Leaderboard</h2>
+      <button id="backLeaderboardButton" class="secondary" type="button">← Back</button>
+    </div>
+    <p class="info">Players ki ranking submitted match results ke basis par hai. Ranking: total winnings, phir wins, phir kills.</p>
+    <label for="leaderboardTournament">Tournament Filter</label>
+    <select id="leaderboardTournament">
+      <option value="">All Tournaments</option>
+    </select>
+    <div id="leaderboardSummary" class="message">Loading leaderboard...</div>
+    <div id="adminLeaderboardList"></div>
+    <button id="refreshLeaderboardButton" class="secondary" type="button">↻ Refresh Leaderboard</button>
+  </div>
+</div>
+
+<!-- =====================================================
+     SEND NOTIFICATION
+===================================================== -->
+
+<div id="notificationsSection" class="hidden">
+  <div class="card">
+    <div class="top">
+      <h2>🔔 Send Notification</h2>
+      <button id="backNotificationsButton" class="secondary" type="button">Back</button>
+    </div>
+    <p class="info">Selected category ke mutabiq users ki notification settings respect hongi.</p>
+    <label for="notificationCategory">Notification Category</label>
+    <select id="notificationCategory">
+      <option value="announcement">📢 Important Announcement</option>
+      <option value="match">🎯 Match Update</option>
+      <option value="tournament">🏆 Tournament Update</option>
+      <option value="wallet">💰 Wallet / Entry Fee Update</option>
+    </select>
+    <input id="notificationTitle" maxlength="100" placeholder="Notification Title">
+    <textarea id="notificationBody" maxlength="500" placeholder="Write announcement message"></textarea>
+    <button id="sendNotificationButton" type="button">📣 SEND TO ALL USERS</button>
+    <div id="notificationMessage"></div>
+  </div>
+
+  <div class="card" style="margin-top:16px;">
+    <h3>🎮 Release Room Details Notification</h3>
+    <p class="info">Ye notification sirf selected tournament ke confirmed players ko jayegi. Release match start se aakhri 7 minutes mein allowed hai.</p>
+    <label for="roomReleaseTournament">Select Tournament</label>
+    <select id="roomReleaseTournament">
+      <option value="">Loading tournaments...</option>
+    </select>
+    <button id="sendRoomReleaseButton" type="button">🔐 NOTIFY CONFIRMED PLAYERS</button>
+    <div id="roomReleaseMessage" class="message"></div>
+  </div>
+</div>
+
+<!-- =====================================================
+     TOURNAMENTS
+===================================================== -->
+
+<div
+  id="tournamentsSection"
+  class="hidden"
+>
+
+  <div class="card">
+
+    <div class="top">
+
+      <h2>🏆 Tournaments</h2>
+
+      <button
+        id="backButton"
+        class="secondary"
+        type="button"
+      >
+        Back
+      </button>
+
+    </div>
+
+    <h3 id="formTitle">
+      ➕ Create Tournament
+    </h3>
+
+    <input
+      id="tournamentName"
+      placeholder="Tournament Name"
+    >
+
+    <select id="tournamentSport">
+
+      <option value="cs_1v1">CS 1v1</option>
+      <option value="cs_2v2">CS 2v2</option>
+      <option value="cs_4v4">CS 4v4</option>
+
+      <option value="br_solo">BR Solo</option>
+      <option value="br_duo">BR Duo</option>
+      <option value="br_squad">BR Squad</option>
+
+      <option value="lone_wolf">Lone Wolf</option>
+
+    </select>
+
+    <textarea
+      id="tournamentDescription"
+      placeholder="Description"
+    ></textarea>
+
+    <input
+      id="entryFee"
+      type="number"
+      min="0"
+      placeholder="Entry Fee"
+      value="0"
+    >
+
+    <input
+      id="prizePool"
+      type="number"
+      min="0"
+      placeholder="Prize Pool"
+      value="0"
+    >
+
+    <input
+      id="maxTeams"
+      type="number"
+      min="1"
+      placeholder="Max Teams"
+      value="8"
+    >
+
+    <input
+      id="perKill"
+      type="number"
+      min="0"
+      placeholder="Per Kill Reward (₹)"
+      value="0"
+    >
+
+    <input
+      id="booyahReward"
+      type="number"
+      min="0"
+      step="0.01"
+      placeholder="BR Booyah Reward (₹)"
+      value="0"
+    >
+
+    <input
+      id="mapName"
+      type="text"
+      placeholder="Map Name (e.g. Bermuda)"
+    >
+
+    <label for="tournamentStatus">Tournament Status</label>
+    <select id="tournamentStatus">
+      <option value="upcoming">Upcoming</option>
+      <option value="ongoing">Ongoing</option>
+      <option value="complete">Complete</option>
+    </select>
+
+    <input
+      id="startsAt"
+      type="datetime-local"
+    >
+
+<h3>🎮 Custom Room Details</h3>
+
+<input
+  id="roomId"
+  type="text"
+  placeholder="Room ID"
+>
+
+<input
+  id="roomPassword"
+  type="text"
+  placeholder="Room Password"
+>
+
+<input
+  id="customId"
+  type="text"
+  placeholder="Custom ID (Optional)"
+>
+
+<input
+  id="customPassword"
+  type="text"
+  placeholder="Custom Password (Optional)"
+>
+    
+    <button
+      id="saveTournamentButton"
+      type="button"
+    >
+      Create Tournament
+    </button>
+
+    <button
+      id="cancelEditButton"
+      class="secondary hidden"
+      type="button"
+    >
+      Cancel Edit
+    </button>
+
+    <div id="tournamentMessage"></div>
+
+  </div>
+
+
+  <div class="card">
+
+    <h2>
+      All Tournaments
+    </h2>
+
+    <div id="tournamentList">
+      Loading...
+    </div>
+
+  </div>
+
+</div>
+
+<!-- =====================================================
+     PLAYERS / TEAM REGISTRATIONS
+===================================================== -->
+
+<div
+  id="playersSection"
+  class="hidden"
+>
+
+  <div class="card" style="display:none">
+
+    <div class="top">
+
+      <h2>👥 Player Registrations</h2>
+
+      <button
+        id="backPlayersButton"
+        class="secondary"
+        type="button"
+      >
+        Back
+      </button>
+
+    </div>
+
+    <h3 id="playerFormTitle">➕ Manual Player Entry</h3>
+
+    <input
+      id="playerName"
+      placeholder="Player Name"
+    >
+
+    <input
+      id="playerUid"
+      placeholder="Free Fire UID"
+    >
+
+    <input
+      id="playerTeam"
+      placeholder="Team Name"
+    >
+
+    <select id="playerTournament">
+
+      <option value="">
+        Select Tournament
+      </option>
+
+    </select>
+
+    <button
+      id="savePlayerButton"
+      type="button"
+    >
+      Add Player
+    </button>
+
+    <button
+      id="cancelPlayerEditButton"
+      class="secondary hidden"
+      type="button"
+    >
+      Cancel Edit
+    </button>
+
+    <div id="playerMessage"></div>
+
+  </div>
+
+
+  <div class="card">
+
+    <div class="top">
+
+      <h2>🏆 All Player Registrations</h2>
+
+      <button
+        type="button"
+        onclick="loadPlayers()"
+      >
+        🔄 Refresh
+      </button>
+
+    </div>
+
+    <p>
+      Yahan har player ki individual paid slot registration aur current team status show hota hai.
+    </p>
+
+    <div id="playerList">
+      Loading team registrations...
+    </div>
+
+  </div>
+
+</div>
+
+
+
+<!-- =====================================================
+     TEAMS
+===================================================== -->
+
+<div
+  id="teamsSection"
+  class="hidden"
+>
+  <div class="card">
+    <div class="top">
+      <h2>🎮 Match Slots & Team Overview</h2>
+      <button id="backTeamsButton" class="secondary" type="button">Back</button>
+    </div>
+    <p>Har player apni entry fee apne wallet se pay karta hai. Slot aur team placement automatic hai; admin approval ya manual team generation ki zaroorat nahi.</p>
+    <select id="teamTournament">
+      <option value="">Select Tournament</option>
+    </select>
+    <button id="generateTeamsButton" type="button">🔄 REFRESH SLOT OVERVIEW</button>
+    <div id="teamMessage"></div>
+  </div>
+  <div class="card">
+    <h2>REGISTERED SLOTS</h2>
+    <div id="teamOverviewList">Select a tournament to view its slots.</div>
+  </div>
+</div>
+
+
+<!-- =====================================================
+     PAYMENTS
+===================================================== -->
+
+<div
+  id="paymentsSection"
+  class="hidden"
+>
+
+  <div class="card">
+
+    <div class="top">
+
+      <h2>🎟 Tournament Entry Fee Ledger</h2>
+
+      <button
+        id="backPaymentsButton"
+        class="secondary"
+        type="button"
+      >
+        Back
+      </button>
+
+    </div>
+
+    <div id="paymentsList">
+      Loading payments...
+    </div>
+
+  </div>
+
+</div>
+
+
+<!-- =====================================================
+     DEPOSITS
+===================================================== -->
+
+<div
+  id="depositsSection"
+  class="hidden"
+>
+
+  <div class="card">
+
+    <div class="top">
+
+      <h2>💰 Deposit Requests & History</h2>
+
+      <button id="refreshDepositsButton" class="secondary" type="button">↻ Refresh requests</button>
+      <button
+        id="backDepositsButton"
+        class="secondary"
+        type="button"
+      >
+        Back
+      </button>
+
+    </div>
+
+    <p class="payment-history-intro">New deposit requests appear here automatically. Verify the UTR and actual payment before approving. Wallet credit happens only after admin approval.</p>
+    <div id="depositHistoryStats" class="payment-history-stats"></div>
+    <div class="payment-history-tools">
+      <input id="depositHistorySearch" type="search" placeholder="Search player or UTR" oninput="filterAdminDeposits()">
+      <select id="depositHistoryStatus" onchange="filterAdminDeposits()"><option value="pending" selected>Pending requests</option><option value="all">All statuses</option><option value="approved">Successful</option><option value="rejected">Rejected</option></select>
+    </div>
+    <div id="depositsList">
+      Loading deposits...
+    </div>
+
+  </div>
+
+</div>
+
+
+</div>
+
+
+<!-- =====================================================
+     JAVASCRIPT
+===================================================== -->
+
+<script type="module">
+
+import {
+  createClient
+}
+from
+"https://esm.sh/@supabase/supabase-js@2";
+
+
+/* =====================================================
+   SUPABASE
+===================================================== */
+
+const SUPABASE_URL =
+"https://yenhkcditizmcekjeswy.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_W5nO87IBUz1ic5Z0G1ZVPw_3KY8U1qD";
+
+const supabase =
+createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY,
+  {
+    auth: {
+      storageKey: "elite_ff_admin_auth"
+    }
+  }
+);
+
+let adminPasswordRecoveryActive = window.location.hash.includes("type=recovery");
+
+
+/* =====================================================
+   ELEMENT HELPER
+===================================================== */
+
+const $ = id =>
+document.getElementById(id);
+
+
+/* =====================================================
+   STATE
+===================================================== */
+
+let editingTournamentId = null;
+let editingPlayerId = null;
+
+let adminDepositRealtimeChannel = null;
+
+async function updatePendingDepositBadge(){
+  const badge=$("pendingDepositBadge");
+  if(!badge) return;
+  const {count,error}=await supabase.from("deposits")
+    .select("id",{count:"exact",head:true}).eq("status","pending");
+  badge.textContent=error?"!":String(count||0);
+}
+
+function startAdminDepositRealtime(){
+  if(adminDepositRealtimeChannel) return;
+  adminDepositRealtimeChannel=supabase.channel("elite-admin-deposit-requests")
+    .on("postgres_changes",{event:"*",schema:"public",table:"deposits"},()=>{
+      updatePendingDepositBadge();
+      const section=$("depositsSection");
+      if(section && !section.classList.contains("hidden")) loadDeposits();
+    }).subscribe();
+  updatePendingDepositBadge();
+}
+
+
+
+/* =========================================
+   LOAD WITHDRAWALS
+========================================= */
+
+let adminWithdrawalRows = [];
+
+async function renderAdminWithdrawals(rows){
+  const list=$("withdrawalsList");
+  if(!rows.length){list.innerHTML='<div class="payment-history-card">No withdrawal records match this filter.</div>';return;}
+  const cards=await Promise.all(rows.map(async withdrawal=>{
+    let proofUrl="";
+    if(withdrawal.payment_proof_path){
+      const signed=await supabase.storage.from("withdrawal-proofs").createSignedUrl(withdrawal.payment_proof_path,3600);
+      if(!signed.error) proofUrl=signed.data.signedUrl;
+    }
+    let bankStatementUrl="";
+    if(withdrawal.user_bank_statement_path){
+      const signedStatement=await supabase.storage.from("withdrawal-bank-statements").createSignedUrl(withdrawal.user_bank_statement_path,3600);
+      if(!signedStatement.error) bankStatementUrl=signedStatement.data.signedUrl;
+    }
+    const state=String(withdrawal.status||"pending").toLowerCase();
+    const color=state==="approved"?"#34d399":state==="rejected"?"#fb7185":"#fbbf24";
+    const id=escapeHtml(withdrawal.id);
+    return `
+      <article class="payment-history-card">
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">
+          <h3>💸 Withdrawal · ₹${Number(withdrawal.amount||0).toFixed(2)}</h3>
+          <span class="payment-status-pill" style="color:${color}">${escapeHtml(state==="approved"?"SUCCESSFUL":state.toUpperCase())}</span>
+        </div>
+        <div class="payment-history-row"><span>Requested</span><span>₹${Number(withdrawal.amount||0).toFixed(2)}</span></div>
+        <div class="payment-history-row"><span>Platform fee</span><span>₹${Number(withdrawal.fee_amount||0).toFixed(2)}</span></div>
+        <div class="payment-history-row"><span>Actually sent</span><strong style="color:#34d399">₹${Number(withdrawal.payout_amount??withdrawal.amount??0).toFixed(2)}</strong></div>
+        <div class="payment-history-row"><span>Recipient UPI</span><span>${escapeHtml(withdrawal.upi_id||"-")}</span></div>
+        <div class="payment-history-row"><span>UTR / Bank reference</span><span>${escapeHtml(withdrawal.payment_details||"-")}</span></div>
+        <div class="payment-history-row"><span>Player</span><span>${escapeHtml(withdrawal.player_profile?.display_name||withdrawal.player_profile?.ff_name||"Player")}${withdrawal.player_profile?.ff_uid?" · UID "+escapeHtml(withdrawal.player_profile.ff_uid):""}</span></div>
+        <div class="payment-history-row"><span>Requested at</span><span>${withdrawal.created_at?new Date(withdrawal.created_at).toLocaleString("en-IN"):"-"}</span></div>
+        <div class="payment-history-row"><span>Paid at</span><strong>${withdrawal.paid_at?new Date(withdrawal.paid_at).toLocaleString("en-IN"):(state==="approved"?"Time not recorded":"Not paid")}</strong></div>
+        ${withdrawal.rejection_reason?'<p style="color:#fda4af;font-size:12px">Rejection reason: '+escapeHtml(withdrawal.rejection_reason)+'</p>':""}
+        ${bankStatementUrl?'<a class="payment-proof-link" href="'+bankStatementUrl+'" target="_blank" rel="noopener" style="display:block;margin-top:8px">View PLAYER bank statement PDF</a>':""}
+        ${proofUrl?'<a class="payment-proof-link" href="'+proofUrl+'" target="_blank" rel="noopener">View ADMIN payout proof</a>':""}
+        ${state!=="rejected"?`
+          <div class="payment-proof-tools">
+            <strong style="font-size:12px;color:#e5e7eb">${proofUrl?"Replace transfer proof":"Attach transfer screenshot / PDF"}</strong>
+            <input type="file" id="proofFile_${id}" accept="image/jpeg,image/png,image/webp,application/pdf">
+            <button type="button" class="save-withdrawal-proof" data-id="${id}" data-user="${escapeHtml(withdrawal.user_id)}" data-input="proofFile_${id}">⬆ SAVE TRANSFER PROOF</button>
+            <small style="color:#9ca3af">Send the UPI transfer first, then attach its receipt. Proof is required before marking this payout successful.</small>
+          </div>`:""}
+        ${state==="pending"?`
+          <div class="withdrawal-actions" style="margin-top:12px">
+            <button class="approve-withdrawal" data-id="${id}" type="button">✓ Mark paid / approve</button>
+            <button class="reject-withdrawal" data-id="${id}" type="button">Reject</button>
+          </div>`:""}
+      </article>`;
+  }));
+  list.innerHTML=cards.join("");
+  bindWithdrawalButtons();
+  document.querySelectorAll(".save-withdrawal-proof").forEach(button=>{
+    button.addEventListener("click",()=>uploadWithdrawalProof(button.dataset.id,button.dataset.user,button.dataset.input));
+  });
+}
+
+function filterAdminWithdrawals(){
+  const term=String($("withdrawalHistorySearch")?.value||"").trim().toLowerCase();
+  const status=$("withdrawalHistoryStatus")?.value||"all";
+  const rows=adminWithdrawalRows.filter(row=>{
+    const matchesStatus=status==="all"||String(row.status||"pending").toLowerCase()===status;
+    const hay=[row.id,row.user_id,row.upi_id,row.payment_details].join(" ").toLowerCase();
+    return matchesStatus&&hay.includes(term);
+  });
+  renderAdminWithdrawals(rows);
+}
+window.filterAdminWithdrawals=filterAdminWithdrawals;
+
+window.uploadWithdrawalProof=async function(withdrawalId,userId,inputId){
+  const input=$(inputId),file=input?.files?.[0];
+  if(!file){alert("Pehle payment screenshot ya PDF select karein.");return;}
+  const allowed=["image/jpeg","image/png","image/webp","application/pdf"];
+  if(!allowed.includes(file.type)||file.size>5*1024*1024){alert("JPG, PNG, WEBP ya PDF select karein (max 5 MB).");return;}
+  const ext=file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+  const path=userId+"/"+withdrawalId+"/"+Date.now()+"."+ext;
+  const {error:uploadError}=await supabase.storage.from("withdrawal-proofs").upload(path,file,{upsert:true,contentType:file.type});
+  if(uploadError){alert("Proof upload failed: "+uploadError.message);return;}
+  const {error:updateError}=await supabase.from("withdrawals").update({payment_proof_path:path}).eq("id",withdrawalId);
+  if(updateError){alert("File uploaded but record update failed: "+updateError.message);return;}
+  alert("Payment proof saved. Player can now view it in Withdrawal History.");
+  await loadWithdrawals();
+};
+
+async function loadWithdrawals(){
+  const list=$("withdrawalsList");
+  if(!list)return;
+  list.innerHTML="Loading last 12 months of withdrawals...";
+  const since=new Date();since.setFullYear(since.getFullYear()-1);
+  const {data,error}=await supabase.from("withdrawals")
+    .select("id,user_id,amount,fee_amount,payout_amount,upi_id,status,created_at,paid_at,payment_details,payment_proof_path,user_bank_statement_path,rejection_reason")
+    .gte("created_at",since.toISOString())
+    .order("created_at",{ascending:false});
+  if(error){list.innerHTML="Withdrawal history error: "+escapeHtml(error.message);return;}
+  adminWithdrawalRows=data||[];
+  const withdrawalUserIds=[...new Set(adminWithdrawalRows.map(x=>x.user_id).filter(Boolean))];
+  if(withdrawalUserIds.length){
+    const {data:profiles}=await supabase.from("profiles").select("id,display_name,ff_name,ff_uid").in("id",withdrawalUserIds);
+    const profileMap=new Map((profiles||[]).map(p=>[p.id,p]));
+    adminWithdrawalRows=adminWithdrawalRows.map(row=>({...row,player_profile:profileMap.get(row.user_id)}));
+  }
+  const paid=adminWithdrawalRows.filter(x=>x.status==="approved");
+  const sent=paid.reduce((n,x)=>n+Number(x.payout_amount??x.amount??0),0);
+  const pending=adminWithdrawalRows.filter(x=>x.status==="pending").length;
+  $("withdrawalHistoryStats").innerHTML=`
+    <div class="payment-history-stat"><small>Successfully sent</small><strong>₹${sent.toFixed(2)}</strong></div>
+    <div class="payment-history-stat"><small>Successful payouts</small><strong>${paid.length}</strong></div>
+    <div class="payment-history-stat"><small>Pending requests</small><strong>${pending}</strong></div>`;
+  filterAdminWithdrawals();
+}
+/* =========================================
+   OPEN WITHDRAWALS
+========================================= */
+
+const openWithdrawalsButton =
+  $("openWithdrawalsButton");
+
+if (openWithdrawalsButton) {
+
+  openWithdrawalsButton.addEventListener(
+    "click",
+    async function() {
+
+      $("dashboard")
+        .classList
+        .add("hidden");
+
+      $("withdrawalsSection")
+        .classList
+        .remove("hidden");
+
+      await loadWithdrawals();
+
+    }
+  );
+
+}
+  
+  /* =========================================
+   BACK FROM WITHDRAWALS
+========================================= */
+
+const backWithdrawalsButton =
+  $("backWithdrawalsButton");
+
+if (backWithdrawalsButton) {
+
+  backWithdrawalsButton.addEventListener(
+    "click",
+    function() {
+
+      $("withdrawalsSection")
+        .classList
+        .add("hidden");
+
+      $("dashboard")
+        .classList
+        .remove("hidden");
+
+    }
+  );
+
+}
+  
+/* =========================================
+   ADMIN WALLET MANAGEMENT
+========================================= */
+let adminWalletProfiles = [];
+let adminWalletBalances = new Map();
+
+function adminUserOnline(p){
+  if(!p.is_online||!p.last_seen_at)return false;
+  return Date.now()-new Date(p.last_seen_at).getTime()<120000;
+}
+function adminDate(value){
+  return value?new Date(value).toLocaleString("en-IN"):"Not recorded";
+}
+function renderAdminAllUsers(){
+  const box=$("adminAllUsersList");
+  if(!box)return;
+  const online=adminWalletProfiles.filter(adminUserOnline).length;
+  $("adminTotalUsers").textContent=adminWalletProfiles.length;
+  $("adminOnlineUsers").textContent=online;
+  $("adminOfflineUsers").textContent=adminWalletProfiles.length-online;
+  if(!adminWalletProfiles.length){
+    box.innerHTML='<div class="message">Abhi koi registered player account nahi mila.</div>';
+    return;
+  }
+  box.innerHTML=adminWalletProfiles.map(p=>{
+    const balance=adminWalletBalances.get(p.id)||0;
+    const isOnline=adminUserOnline(p);
+    const activityDates=[p.last_seen_at,p.last_login_at,p.created_at].filter(Boolean).map(value=>new Date(value).getTime()).filter(Number.isFinite);
+    const lastActivity=activityDates.length?Math.max(...activityDates):Date.now();
+    const inactiveDays=Math.max(0,Math.floor((Date.now()-lastActivity)/86400000));
+    const canDelete=inactiveDays>=60 && p.role!=="admin";
+    return '<div class="card" style="padding:15px;border:1px solid '+(isOnline?'#166534':'#374151')+';background:#111827">'
+      +'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">'
+      +'<strong style="font-size:17px">'+escapeHtml(p.display_name||p.ff_name||"Player")+'</strong>'
+      +'<span style="color:'+(isOnline?'#4ade80':'#f87171')+';font-size:12px;font-weight:800">'+(isOnline?'● ONLINE':'● OFFLINE')+'</span></div>'
+      +'<div style="color:#cbd5e1;font-size:13px;overflow-wrap:anywhere;margin-top:8px">✉ '+escapeHtml(p.email||"Email unavailable")+'</div>'
+      +'<div style="color:#cbd5e1;font-size:13px;margin-top:5px">🎮 Game Name: '+escapeHtml(p.ff_name||"Not added")+'</div>'
+      +'<div style="color:#cbd5e1;font-size:13px;margin-top:5px">🆔 FF UID: '+escapeHtml(p.ff_uid||"Not added")+'</div>'
+      +'<div style="color:#94a3b8;font-size:12px;margin-top:9px">Registered: '+escapeHtml(adminDate(p.created_at))+'</div>'
+      +'<div style="color:#94a3b8;font-size:12px;margin-top:4px">Last login: '+escapeHtml(adminDate(p.last_login_at))+'</div>'
+      +'<div style="color:#94a3b8;font-size:12px;margin-top:4px">Last active: '+escapeHtml(adminDate(p.last_seen_at))+'</div>'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:13px;padding:12px;border-radius:10px;background:#0b1220">'
+      +'<span style="color:#cbd5e1;font-size:13px">Wallet Balance</span><strong style="font-size:22px;color:#fbbf24">₹'+balance.toFixed(2)+'</strong></div>'
+      +'<input type="number" min="0.01" max="1000000" step="0.01" placeholder="Amount to add / deduct (₹)" data-user-amount="'+escapeHtml(p.id)+'" style="margin-top:12px">'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:7px">'
+      +'<button type="button" class="successButton" data-user-wallet-action="add" data-user-id="'+escapeHtml(p.id)+'">＋ ADD</button>'
+      +'<button type="button" class="danger" data-user-wallet-action="deduct" data-user-id="'+escapeHtml(p.id)+'">− DEDUCT</button>'
+      +'</div>'
+      +'<button type="button" class="danger" data-user-delete-account="'+escapeHtml(p.id)+'" '+(canDelete?'':'disabled')+' style="width:100%;margin-top:12px;border:1px solid rgba(239,68,68,.45);'+(canDelete?'':'opacity:.45;cursor:not-allowed')+'">'+(canDelete?'🗑️ PERMANENTLY DELETE ACCOUNT':'🔒 DELETE LOCKED · '+Math.max(0,60-inactiveDays)+' DAYS LEFT')+'</button>'
+      +'<div style="color:#fca5a5;font-size:11px;line-height:1.5;margin-top:7px">Account deletion unlocks only after 60 days without activity. Permanent: login, wallet, deposits, withdrawals and linked tournament records will be deleted.</div>'
+      +'</div>';
+  }).join("");
+}
+async function adjustWalletFromUserCard(userId,direction,button){
+  const amount=Number(document.querySelector('[data-user-amount="'+userId+'"]')?.value);
+  const player=adminWalletProfiles.find(p=>p.id===userId);
+  if(!player)return;
+  if(!Number.isFinite(amount)||amount<=0||amount>1000000){alert("Valid amount enter karein.");return;}
+  const action=direction>0?"ADD":"DEDUCT";
+  const playerName=player.display_name||player.ff_name||player.email||"Player";
+  if(!confirm(action+" ₹"+amount.toFixed(2)+" "+playerName+" ke wallet mein?"))return;
+  button.disabled=true;
+  const {data,error}=await supabase.rpc("admin_adjust_wallet",{
+    p_user_id:userId,
+    p_amount:direction*amount,
+    p_reason:direction>0?"Admin manual wallet credit":"Admin manual wallet deduction"
+  });
+  button.disabled=false;
+  if(error){alert("Wallet update failed: "+error.message);return;}
+  const row=Array.isArray(data)?data[0]:data;
+  const newBalance=Number(row?.new_balance);
+  await loadAdminWalletPlayers();
+  await loadAdminWalletAdjustments();
+  $("walletAdjustMessage").textContent="✅ "+playerName+" ka wallet update ho gaya. New balance: ₹"+newBalance.toFixed(2);
+  const amountInput=document.querySelector('[data-user-amount="'+userId+'"]');
+  if(amountInput)amountInput.value="";
+}
+
+$("openWalletManageButton").addEventListener("click",async()=>{
+  $("dashboard").classList.add("hidden");
+  $("walletManageSection").classList.remove("hidden");
+  await loadAdminWalletPlayers();
+  await loadAdminWalletAdjustments();
+});
+$("backWalletManageButton").addEventListener("click",()=>{
+  $("walletManageSection").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+});
+$("adminAllUsersList").addEventListener("click",event=>{
+  const deleteButton=event.target.closest("[data-user-delete-account]");
+  if(deleteButton){
+    deleteAdminPlayerAccount(deleteButton.dataset.userDeleteAccount,deleteButton);
+    return;
+  }
+  const button=event.target.closest("[data-user-wallet-action]");
+  if(!button)return;
+  adjustWalletFromUserCard(button.dataset.userId,button.dataset.userWalletAction==="add"?1:-1,button);
+});
+
+async function deleteAdminPlayerAccount(userId,button){
+  const player=adminWalletProfiles.find(p=>p.id===userId);
+  if(!player)return;
+  if(!player.email){alert("Is account ka email record nahi mila. Safety ke liye delete cancel kar diya.");return;}
+  const playerName=player.display_name||player.ff_name||player.email;
+  const typedEmail=prompt(
+    "PERMANENT ACCOUNT DELETION\n\nPlayer: "+playerName+
+    "\nEmail: "+player.email+
+    "\n\nSirf 60+ din inactive accounts delete ho sakte hain. Login, wallet, deposits, withdrawals aur linked tournament records permanently delete honge. Ye undo nahi ho sakta.\n\nConfirm karne ke liye player ka exact email type karein:"
+  );
+  if(typedEmail===null)return;
+  if(typedEmail.trim().toLowerCase()!==player.email.trim().toLowerCase()){
+    alert("Email match nahi hua. Account delete nahi kiya gaya.");
+    return;
+  }
+  if(!confirm("FINAL CONFIRMATION\n\nKya aap waqai "+player.email+" ka account permanently delete karna chahte hain?"))return;
+  button.disabled=true;
+  button.textContent="DELETING ACCOUNT...";
+  const {data,error}=await supabase.functions.invoke("admin-delete-player",{
+    body:{user_id:userId,confirm_email:typedEmail.trim()}
+  });
+  if(error||!data?.success){
+    button.disabled=false;
+    button.textContent="🗑️ PERMANENTLY DELETE ACCOUNT";
+    let detail=data?.error||error?.message||"Unknown error";
+    try{
+      if(error?.context && typeof error.context.json==="function"){
+        const response=await error.context.json();
+        detail=response.error||response.message||detail;
+      }
+    }catch(e){}
+    alert("Account deletion failed: "+detail);
+    await loadAdminWalletPlayers();
+    return;
+  }
+  adminWalletProfiles=adminWalletProfiles.filter(p=>p.id!==userId);
+  adminWalletBalances.delete(userId);
+  renderAdminAllUsers();
+  $("walletAdjustMessage").textContent="✅ "+playerName+" ka account permanently delete ho gaya.";
+  await loadAdminWalletPlayers();
+}
+
+async function loadAdminWalletPlayers(){
+  const box=$("adminAllUsersList");
+  if(box)box.innerHTML='<div class="message">Loading all registered players...</div>';
+  $("walletAdjustMessage").textContent="";
+  const {data,error}=await supabase.rpc("admin_list_player_wallets");
+  if(error){
+    if(box)box.innerHTML='<div class="message error">Player list load error: '+escapeHtml(error.message)+'</div>';
+    $("walletAdjustMessage").textContent="Load error: "+error.message;
+    return;
+  }
+  adminWalletProfiles=data||[];
+  adminWalletBalances=new Map(adminWalletProfiles.map(p=>[p.id,Number(p.balance||0)]));
+  renderAdminAllUsers();
+}
+
+async function loadAdminWalletAdjustments(){
+  const box=$("walletAdjustmentHistory");
+  const {data,error}=await supabase.from("wallet_transactions")
+    .select("id,user_id,amount,type,status,description,created_at")
+    .eq("type","admin_adjustment").order("created_at",{ascending:false}).limit(30);
+  if(error){box.textContent="History error: "+error.message;return;}
+  if(!data||!data.length){box.textContent="No manual wallet adjustments yet.";return;}
+  const ids=[...new Set(data.map(x=>x.user_id))];
+  const {data:profiles}=await supabase.from("profiles").select("id,display_name,ff_name,ff_uid,email").in("id",ids);
+  const map=new Map((profiles||[]).map(p=>[p.id,p]));
+  box.innerHTML=data.map(tx=>{
+    const p=map.get(tx.user_id)||{},amount=Number(tx.amount||0);
+    return '<div class="payment-history-card" style="margin:9px 0;padding:12px"><strong>'+escapeHtml(p.display_name||p.ff_name||"Player")+'</strong><div style="font-size:12px;color:#a1a1aa;overflow-wrap:anywhere">'+escapeHtml(p.email||"Email unavailable")+'</div><div style="font-size:18px;color:'+(amount>=0?'#34d399':'#fda4af')+'">'+(amount>=0?'+':'−')+'₹'+Math.abs(amount).toFixed(2)+'</div><div>'+escapeHtml(tx.description||"Admin wallet adjustment")+'</div><small>'+new Date(tx.created_at).toLocaleString("en-IN")+'</small></div>';
+  }).join("");
+}
+
+/* =========================================
+   PLAYERS BAN MANAGEMENT
+========================================= */
+function renderPlayerBanList(){
+  const box=$("playerBanList");
+  if(!box)return;
+  const banned=adminWalletProfiles.filter(p=>p.is_banned).length;
+  $("playerBanStats").textContent="Total players: "+adminWalletProfiles.length+" · Banned: "+banned+" · Active: "+(adminWalletProfiles.length-banned);
+  if(!adminWalletProfiles.length){
+    box.innerHTML='<div class="message">No registered players found.</div>';
+    return;
+  }
+  box.innerHTML=adminWalletProfiles.map(p=>{
+    const isBanned=!!p.is_banned;
+    const label=p.display_name||p.ff_name||"Player";
+    return '<div class="card" style="padding:15px;border:1px solid '+(isBanned?'#7f1d1d':'#374151')+';background:#111827">'
+      +'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">'
+      +'<strong style="font-size:17px">'+escapeHtml(label)+'</strong>'
+      +'<span style="font-size:12px;font-weight:800;color:'+(isBanned?'#f87171':'#4ade80')+'">'+(isBanned?'● BANNED':'● ACTIVE')+'</span></div>'
+      +'<div style="color:#cbd5e1;font-size:13px;overflow-wrap:anywhere;margin-top:8px">✉ '+escapeHtml(p.email||"Email unavailable")+'</div>'
+      +'<div style="color:#cbd5e1;font-size:13px;margin-top:5px">🎮 Game Name: '+escapeHtml(p.ff_name||"Not added")+'</div>'
+      +'<div style="color:#cbd5e1;font-size:13px;margin-top:5px">🆔 FF UID: '+escapeHtml(p.ff_uid||"Not added")+'</div>'
+      +'<div style="color:#94a3b8;font-size:12px;margin-top:8px">Registered: '+escapeHtml(adminDate(p.created_at))+'</div>'
+      +(isBanned?'<div style="color:#fca5a5;font-size:12px;margin-top:8px">Reason: '+escapeHtml(p.ban_reason||"Not recorded")+'</div><div style="color:#94a3b8;font-size:11px;margin-top:4px">Banned: '+escapeHtml(adminDate(p.banned_at))+'</div>':'<textarea rows="2" maxlength="500" placeholder="Ban reason (e.g. Hack / cheating)" data-ban-reason="'+escapeHtml(p.id)+'" style="min-height:65px;margin-top:12px"></textarea>')
+      +'<button type="button" class="'+(isBanned?'successButton':'danger')+'" data-player-ban-action="'+(isBanned?'unban':'ban')+'" data-player-id="'+escapeHtml(p.id)+'">'+(isBanned?'✓ UNBAN PLAYER':'🚫 BAN PLAYER')+'</button>'
+      +'</div>';
+  }).join("");
+}
+async function loadPlayerBanList(){
+  const box=$("playerBanList");
+  box.innerHTML='<div class="message">Loading all player accounts...</div>';
+  $("playerBanMessage").textContent="";
+  const {data,error}=await supabase.rpc("admin_list_player_wallets");
+  if(error){
+    box.innerHTML='<div class="message error">Player list error: '+escapeHtml(error.message)+'</div>';
+    return;
+  }
+  adminWalletProfiles=data||[];
+  renderPlayerBanList();
+}
+async function changePlayerBan(userId,shouldBan,button){
+  const player=adminWalletProfiles.find(p=>p.id===userId);
+  if(!player)return;
+  const reasonInput=document.querySelector('[data-ban-reason="'+userId+'"]');
+  const reason=shouldBan?(reasonInput?.value||"").trim():"";
+  if(shouldBan&&!reason){alert("Ban reason likhna zaroori hai.");reasonInput?.focus();return;}
+  const playerName=player.display_name||player.ff_name||player.email||"Player";
+  if(!confirm((shouldBan?"BAN ":"UNBAN ")+playerName+"?"))return;
+  button.disabled=true;
+  const {error}=await supabase.rpc("admin_set_player_ban",{
+    p_user_id:userId,p_ban:shouldBan,p_reason:reason||null
+  });
+  button.disabled=false;
+  if(error){alert("Action failed: "+error.message);return;}
+  $("playerBanMessage").textContent=shouldBan?"🚫 "+playerName+" banned successfully.":"✅ "+playerName+" unbanned successfully.";
+  await loadPlayerBanList();
+}
+$("openPlayerBanButton").addEventListener("click",async()=>{
+  $("dashboard").classList.add("hidden");
+  $("playerBanSection").classList.remove("hidden");
+  await loadPlayerBanList();
+});
+$("backPlayerBanButton").addEventListener("click",()=>{
+  $("playerBanSection").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+});
+$("playerBanList").addEventListener("click",event=>{
+  const button=event.target.closest("[data-player-ban-action]");
+  if(!button)return;
+  changePlayerBan(button.dataset.playerId,button.dataset.playerBanAction==="ban",button);
+});
+
+/* =========================================
+   OPEN MATCH RESULTS
+========================================= */
+
+const openResultsButton =
+  $("openResultsButton");
+
+if (openResultsButton) {
+
+  openResultsButton.addEventListener(
+    "click",
+    async function() {
+
+      $("dashboard")
+        .classList
+        .add("hidden");
+
+      $("resultsSection")
+        .classList
+        .remove("hidden");
+
+      await loadWinningForm();
+
+    }
+  );
+
+}
+
+/* =========================================
+   LEADERBOARD WINNINGS
+========================================= */
+
+async function loadWinningForm(){
+  const tournamentSelect=$("resultTournament");
+  if(!tournamentSelect) return;
+
+  tournamentSelect.innerHTML='<option value="">Loading tournaments...</option>';
+  $("bulkResultsPlayers").innerHTML="";
+  $("saveResultButton").disabled=true;
+  $("resultPlayerCount").textContent="Pehle tournament select karein.";
+
+  const {data:tournaments,error}=await supabase
+    .from("tournaments")
+    .select("id,name,starts_at")
+    .order("starts_at",{ascending:false});
+
+  if(error){
+    tournamentSelect.innerHTML='<option value="">Tournament load error</option>';
+    showMessage($("resultMessage"),"Tournament load error: "+error.message);
+    return;
+  }
+
+  tournamentSelect.innerHTML='<option value="">Select Tournament</option>'+
+    (tournaments||[]).map(t=>'<option value="'+escapeHtml(t.id)+'">'+escapeHtml(t.name||"Tournament")+'</option>').join("");
+
+  tournamentSelect.onchange=loadWinningPlayers;
+  await loadMatchResults();
+}
+
+function updateBulkPrizeRow(row){
+  const kills=Number(row.querySelector(".bulk-kills")?.value||0);
+  const isWinner=row.querySelector(".bulk-winner")?.value==="true";
+  const perKill=Number(row.dataset.perKill||0);
+  const booyahReward=row.dataset.brMode==="true" && isWinner?Number(row.dataset.booyahReward||0):0;
+  const killReward=kills*perKill;
+  const total=Math.round((killReward+booyahReward+Number.EPSILON)*100)/100;
+  const prizeInput=row.querySelector(".bulk-prize");
+  if(prizeInput)prizeInput.value=total.toFixed(2);
+  const breakdown=row.querySelector(".bulk-prize-breakdown");
+  if(breakdown){
+    breakdown.textContent="Kills: "+kills+" × ₹"+perKill.toFixed(2)+" = ₹"+killReward.toFixed(2)+
+      (row.dataset.brMode==="true"?" · Booyah: ₹"+booyahReward.toFixed(2):" · Booyah bonus: Not applicable")+
+      " · Total: ₹"+total.toFixed(2);
+  }
+}
+
+async function loadWinningPlayers(){
+  const tournamentId=$("resultTournament").value;
+  const container=$("bulkResultsPlayers");
+  const submitButton=$("saveResultButton");
+  container.innerHTML="";
+  submitButton.disabled=true;
+
+  if(!tournamentId){
+    $("resultPlayerCount").textContent="Pehle tournament select karein.";
+    return;
+  }
+
+  $("resultPlayerCount").textContent="Players load ho rahe hain...";
+  const {data:tournament,error:tournamentError}=await supabase
+    .from("tournaments")
+    .select("id,status,sport,per_kill,booyah_reward")
+    .eq("id",tournamentId)
+    .maybeSingle();
+
+  if(tournamentError||!tournament){
+    $("resultPlayerCount").textContent="Tournament status load nahi hua.";
+    showMessage($("resultMessage"),"Tournament load error: "+(tournamentError?.message||"Not found"));
+    return;
+  }
+
+  const isComplete=String(tournament.status||"").toLowerCase()==="complete";
+  const {data,error}=await supabase
+    .from("players")
+    .select("id,name,uid,user_id,status,tournament_id")
+    .eq("tournament_id",tournamentId)
+    .in("status",["confirmed","pending","played"])
+    .not("user_id","is",null)
+    .order("name",{ascending:true});
+
+  if(error){
+    $("resultPlayerCount").textContent="Players load error.";
+    showMessage($("resultMessage"),"Players load error: "+error.message);
+    return;
+  }
+
+  const eligible=(data||[]).filter(player=>
+    player.status==="confirmed" || player.status==="played" ||
+    (isComplete && player.status==="pending")
+  );
+
+  const unique=new Map();
+  eligible.forEach(player=>{
+    const key=String(player.user_id);
+    if(!unique.has(key)) unique.set(key,player);
+  });
+  const players=Array.from(unique.values());
+
+  if(!players.length){
+    $("resultPlayerCount").textContent=isComplete?"Completed match mein paid registrations nahi mile.":"Is tournament mein confirmed players nahi mile.";
+    return;
+  }
+
+  const {data:existing,error:existingError}=await supabase
+    .from("player_match_results")
+    .select("user_id,kills,is_winner,prize_amount")
+    .eq("tournament_id",tournamentId);
+
+  if(existingError){
+    $("resultPlayerCount").textContent="Match result table ready nahi hai.";
+    showMessage($("resultMessage"),"Pehle player_match_results SQL run karein: "+existingError.message);
+    return;
+  }
+
+  const saved=new Map((existing||[]).map(row=>[String(row.user_id),row]));
+
+  $("resultPlayerCount").textContent="👥 "+players.length+" eligible paid players — sabka actual result yahan bharein.";
+  container.innerHTML=players.map((player,index)=>{
+    const old=saved.get(String(player.user_id))||{};
+    return `
+      <div class="tournament-card bulk-result-row"
+        data-user-id="${escapeHtml(player.user_id)}"
+        data-player-name="${escapeHtml(player.name||"Player")}"
+        data-player-uid="${escapeHtml(player.uid||"")}"
+        data-per-kill="${Number(tournament.per_kill||0)}"
+        data-booyah-reward="${Number(tournament.booyah_reward||0)}"
+        data-br-mode="${String(tournament.sport||"").toLowerCase().startsWith("br_")?"true":"false"}">
+        <h3>${index+1}. ${escapeHtml(player.name||"Player")}</h3>
+        <p>🆔 UID: ${escapeHtml(player.uid||"-")}</p>
+        <label>Total Kills</label>
+        <input class="bulk-kills" type="number" min="0" step="1" inputmode="numeric" value="${Number(old.kills||0)}" placeholder="Kills">
+        <label>Match Won?</label>
+        <select class="bulk-winner">
+          <option value="false" ${old.is_winner?"":"selected"}>No</option>
+          <option value="true" ${old.is_winner?"selected":""}>Yes</option>
+        </select>
+        <label>Auto Calculated Winning (₹)</label>
+        <input class="bulk-prize" type="number" min="0" step="0.01" value="0.00" readonly>
+        <p class="bulk-prize-breakdown" style="color:#aaa;font-size:12px;margin-top:6px;">Kill reward + BR Booyah reward (if winner)</p>
+      </div>
+    `;
+  }).join("");
+
+  container.querySelectorAll(".bulk-result-row").forEach(row=>{
+    row.querySelector(".bulk-kills")?.addEventListener("input",()=>updateBulkPrizeRow(row));
+    row.querySelector(".bulk-winner")?.addEventListener("change",()=>updateBulkPrizeRow(row));
+    updateBulkPrizeRow(row);
+  });
+
+  submitButton.disabled=false;
+}
+
+async function loadMatchResults(){
+  const list=$("resultsList");
+  if(!list) return;
+  list.innerHTML="Loading winning history...";
+
+  const {data,error}=await supabase
+    .from("leaderboard_winnings")
+    .select("id,player_name,player_uid,amount,created_at,tournament_id")
+    .order("created_at",{ascending:false})
+    .limit(50);
+
+  if(error){
+    list.innerHTML="Winning history error: "+escapeHtml(error.message);
+    return;
+  }
+  if(!data || !data.length){
+    list.innerHTML="No winning entries yet.";
+    return;
+  }
+
+  const tournamentIds=[...new Set(data.map(row=>row.tournament_id).filter(Boolean))];
+  let tournamentNames={};
+  if(tournamentIds.length){
+    const {data:tournaments}=await supabase.from("tournaments").select("id,name").in("id",tournamentIds);
+    (tournaments||[]).forEach(t=>tournamentNames[t.id]=t.name);
+  }
+
+  list.innerHTML=data.map(row=>`
+    <div class="tournament-card">
+      <h3>🏆 ${escapeHtml(row.player_name||"Player")}</h3>
+      <p>🎮 UID: ${escapeHtml(row.player_uid||"-")}</p>
+      <p>🏅 Tournament: ${escapeHtml(tournamentNames[row.tournament_id]||"Tournament")}</p>
+      <p>💰 Winning Added: <strong>₹${Number(row.amount||0).toFixed(2)}</strong></p>
+      <p>📅 ${row.created_at?new Date(row.created_at).toLocaleString():"-"}</p>
+    </div>
+  `).join("");
+}
+
+const saveResultButton=$("saveResultButton");
+if(saveResultButton){
+  saveResultButton.addEventListener("click",async()=>{
+    const tournamentId=$("resultTournament").value;
+    const message=$("resultMessage");
+    const rows=Array.from(document.querySelectorAll("#bulkResultsPlayers .bulk-result-row"));
+
+    if(!tournamentId || !rows.length){
+      showMessage(message,"Pehle tournament select karein aur players load hone dein.");
+      return;
+    }
+
+    const results=[];
+    for(const row of rows){
+      const kills=Number(row.querySelector(".bulk-kills").value);
+      const prize=Number(row.querySelector(".bulk-prize").value);
+      if(!Number.isInteger(kills)||kills<0||!Number.isFinite(prize)||prize<0){
+        showMessage(message,"Har player ke kills aur winning amount valid (0 ya usse zyada) hone chahiye.");
+        return;
+      }
+      results.push({
+        user_id:row.dataset.userId,
+        player_name:row.dataset.playerName,
+        player_uid:row.dataset.playerUid,
+        kills,
+        is_winner:row.querySelector(".bulk-winner").value==="true",
+        prize_amount:prize
+      });
+    }
+
+    if(!confirm("Is tournament ke "+results.length+" players ke saare results ek saath submit karein?")) return;
+
+    saveResultButton.disabled=true;
+    saveResultButton.textContent="Submitting All Results...";
+
+    const {data,error}=await supabase.rpc("admin_save_tournament_results",{
+      p_tournament_id:tournamentId,
+      p_results:results
+    });
+
+    saveResultButton.disabled=false;
+    saveResultButton.textContent="✅ SUBMIT ALL RESULTS";
+
+    if(error){
+      showMessage(message,"Submit failed: "+error.message);
+      return;
+    }
+
+    showMessage(message,"✅ "+results.length+" players ke results ek saath save ho gaye. Leaderboard bhi update ho gaya.",true);
+    await loadWinningPlayers();
+    await loadMatchResults();
+  });
+}
+
+/* =========================================
+   BACK FROM MATCH RESULTS
+========================================= */
+
+const backResultsButton =
+  $("backResultsButton");
+
+if (backResultsButton) {
+
+  backResultsButton.addEventListener(
+    "click",
+    function() {
+
+      $("resultsSection")
+        .classList
+        .add("hidden");
+
+      $("dashboard")
+        .classList
+        .remove("hidden");
+
+    }
+  );
+
+}
+  
+
+/* =========================================
+   ADMIN LEADERBOARD
+========================================= */
+
+const openLeaderboardButton=$("openLeaderboardButton");
+if(openLeaderboardButton){
+  openLeaderboardButton.addEventListener("click",async()=>{
+    $("dashboard").classList.add("hidden");
+    $("leaderboardSection").classList.remove("hidden");
+    await loadAdminLeaderboardTournaments();
+    await loadAdminLeaderboard();
+  });
+}
+
+$("backLeaderboardButton").addEventListener("click",()=>{
+  $("leaderboardSection").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+});
+
+$("refreshLeaderboardButton").addEventListener("click",loadAdminLeaderboard);
+$("leaderboardTournament").addEventListener("change",loadAdminLeaderboard);
+
+async function loadAdminLeaderboardTournaments(){
+  const select=$("leaderboardTournament");
+  const {data,error}=await supabase.from("tournaments")
+    .select("id,name").order("starts_at",{ascending:false});
+  if(error){
+    select.innerHTML='<option value="">All Tournaments</option>';
+    $("leaderboardSummary").textContent="Tournament filter load error: "+error.message;
+    return;
+  }
+  select.innerHTML='<option value="">All Tournaments</option>'+
+    (data||[]).map(t=>'<option value="'+escapeHtml(t.id)+'">'+escapeHtml(t.name||"Tournament")+'</option>').join("");
+}
+
+async function loadAdminLeaderboard(){
+  const list=$("adminLeaderboardList");
+  const summary=$("leaderboardSummary");
+  list.innerHTML="Loading leaderboard...";
+  summary.textContent="Submitted match results load ho rahe hain...";
+  let query=supabase.from("player_match_results")
+    .select("user_id,player_name,player_uid,kills,is_winner,prize_amount,results_submitted")
+    .eq("results_submitted",true);
+  const tournamentId=$("leaderboardTournament").value;
+  if(tournamentId) query=query.eq("tournament_id",tournamentId);
+  const {data,error}=await query;
+  if(error){
+    summary.textContent="Leaderboard error: "+error.message;
+    list.innerHTML="";
+    return;
+  }
+  const ranking=new Map();
+  (data||[]).forEach(row=>{
+    const key=String(row.user_id||row.player_uid||row.player_name);
+    if(!ranking.has(key)){
+      ranking.set(key,{name:row.player_name||"Player",uid:row.player_uid||"-",
+        matches:0,wins:0,kills:0,winnings:0});
+    }
+    const player=ranking.get(key);
+    player.matches+=1;
+    player.wins+=row.is_winner?1:0;
+    player.kills+=Number(row.kills||0);
+    player.winnings+=Number(row.prize_amount||0);
+  });
+  const players=Array.from(ranking.values()).sort((a,b)=>
+    b.winnings-a.winnings || b.wins-a.wins || b.kills-a.kills || a.name.localeCompare(b.name)
+  );
+  summary.textContent=players.length+" ranked players • "+(data||[]).length+" submitted match results";
+  if(!players.length){
+    list.innerHTML='<div class="message">Abhi leaderboard ke liye submitted results available nahi hain.</div>';
+    return;
+  }
+  list.innerHTML=players.map((p,index)=>`
+    <div class="tournament-card">
+      <div style="display:flex;justify-content:space-between;gap:12px;align-items:center">
+        <h3 style="margin:0">${index===0?"🥇":index===1?"🥈":index===2?"🥉":"#"+(index+1)} ${escapeHtml(p.name)}</h3>
+        <span class="badge">Rank ${index+1}</span>
+      </div>
+      <p>🆔 UID: ${escapeHtml(p.uid)}</p>
+      <p>🎮 Matches: <b>${p.matches}</b> &nbsp; • &nbsp; 🏆 Wins: <b>${p.wins}</b></p>
+      <p>💀 Total Kills: <b>${p.kills}</b></p>
+      <p>💰 Total Winnings: <strong>₹${p.winnings.toFixed(2)}</strong></p>
+    </div>
+  `).join("");
+}
+
+/* =========================================
+   APPROVE / REJECT BUTTONS
+========================================= */
+
+function bindWithdrawalButtons() {
+
+  document
+    .querySelectorAll(".approve-withdrawal")
+    .forEach(function(button) {
+
+      button.addEventListener(
+        "click",
+        function() {
+
+          updateWithdrawalStatus(
+            button.dataset.id,
+            "approved"
+          );
+
+        }
+      );
+
+    });
+
+
+  document
+    .querySelectorAll(".reject-withdrawal")
+    .forEach(function(button) {
+
+      button.addEventListener(
+        "click",
+        function() {
+
+          updateWithdrawalStatus(
+            button.dataset.id,
+            "rejected"
+          );
+
+        }
+      );
+
+    });
+
+}
+
+
+/* =========================================
+   UPDATE WITHDRAWAL STATUS
+========================================= */
+
+async function updateWithdrawalStatus(
+  withdrawalId,
+  newStatus
+) {
+  let paymentDetails = "";
+  let rejectionReason = "";
+
+  if (newStatus === "approved") {
+    const {data: withdrawalInfo,error: withdrawalInfoError} = await supabase
+      .from("withdrawals")
+      .select("amount,fee_amount,payout_amount,upi_id")
+      .eq("id",withdrawalId)
+      .maybeSingle();
+
+    if(withdrawalInfoError || !withdrawalInfo){
+      alert("Withdrawal details load nahi ho sake. Please refresh.");
+      return;
+    }
+    const requested=Number(withdrawalInfo.amount||0);
+    const fee=Number(withdrawalInfo.fee_amount||0);
+    const payout=Number(withdrawalInfo.payout_amount ?? requested);
+
+    if(!confirm(
+      "Player ko UPI par ₹"+payout.toFixed(2)+" bhejein.\n"+
+      "Requested: ₹"+requested.toFixed(2)+"\n"+
+      "Platform fee: ₹"+fee.toFixed(2)+"\n"+
+      "UPI: "+(withdrawalInfo.upi_id||"-")+"\n\n"+
+      "Payment bhejne ke baad UTR enter karein."
+    )) return;
+
+    paymentDetails = prompt(
+      "₹"+payout.toFixed(2)+" transfer karne ke baad UTR number enter karein:"
+    );
+    if (paymentDetails === null) return;
+    paymentDetails = paymentDetails.trim();
+    if (!paymentDetails) {
+      alert("UTR number zaroor enter karein.");
+      return;
+    }
+  } else if (newStatus === "rejected") {
+    rejectionReason = prompt("Withdrawal reject karne ki wajah likhein:");
+    if (rejectionReason === null) return;
+    rejectionReason = rejectionReason.trim();
+    if (!rejectionReason) {
+      alert("Rejection reason likhna zaroori hai.");
+      return;
+    }
+  } else {
+    alert("Invalid withdrawal action.");
+    return;
+  }
+
+  if (!confirm(`Are you sure you want to ${newStatus} this withdrawal?`)) return;
+
+  let result;
+  if (newStatus === "approved") {
+    result = await supabase.rpc("approve_withdrawal_and_debit_wallet", {
+      p_withdrawal_id: withdrawalId,
+      p_payment_details: paymentDetails
+    });
+  } else {
+    result = await supabase.rpc("admin_reject_withdrawal", {
+      p_withdrawal_id: withdrawalId,
+      p_rejection_reason: rejectionReason
+    });
+  }
+
+  const { error } = result;
+  if (error) {
+    alert("Withdrawal failed: " + error.message);
+    return;
+  }
+
+  alert(`Withdrawal ${newStatus} successfully.`);
+  await loadWithdrawals();
+}
+
+
+/* =====================================================
+   COMMON MESSAGE
+===================================================== */
+
+function showMessage(
+  element,
+  text,
+  success = false
+){
+
+  if(!element){
+    return;
+  }
+
+  element.textContent =
+    text;
+
+  element.className =
+    success
+      ? "message success"
+      : "message";
+
+  const lower =
+    String(text).toLowerCase();
+
+  if(
+    lower.includes("error") ||
+    lower.includes("failed") ||
+    lower.includes("❌")
+  ){
+
+    element.className =
+      "message error";
+
+  }
+
+}
+
+
+/* =====================================================
+   ESCAPE HTML
+===================================================== */
+
+function escapeHtml(value){
+
+  return String(
+    value ?? ""
+  )
+  .replaceAll(
+    "&",
+    "&amp;"
+  )
+  .replaceAll(
+    "<",
+    "&lt;"
+  )
+  .replaceAll(
+    ">",
+    "&gt;"
+  )
+  .replaceAll(
+    '"',
+    "&quot;"
+  )
+  .replaceAll(
+    "'",
+    "&#039;"
+  );
+
+}
+
+
+/* =====================================================
+   SHOW ONLY
+===================================================== */
+
+function hideSections(){
+
+  $("dashboard")
+    .classList.add("hidden");
+
+  $("tournamentsSection")
+    .classList.add("hidden");
+
+  $("playersSection")
+    .classList.add("hidden");
+
+  $("teamsSection")
+    .classList.add("hidden");
+
+  $("paymentsSection")
+    .classList.add("hidden");
+
+  $("depositsSection")
+    .classList.add("hidden");
+
+  if($("playerBanSection")) $("playerBanSection").classList.add("hidden");
+
+}
+
+ 
+/* =====================================================
+   LOGIN
+===================================================== */
+
+const loginButton =
+  $("loginButton");
+
+const passwordInput =
+  $("password");
+
+
+if (loginButton) {
+
+  loginButton.addEventListener(
+    "click",
+    async function () {
+
+      await login();
+
+    }
+  );
+
+}
+
+
+if (passwordInput) {
+
+  passwordInput.addEventListener(
+    "keydown",
+    async function (event) {
+
+      if (event.key === "Enter") {
+
+        await login();
+
+      }
+
+    }
+  );
+
+}
+
+
+/* =====================================================
+   ADMIN PASSWORD RECOVERY
+===================================================== */
+
+function showAdminResetRequest(){
+  $("loginCard").classList.add("hidden");
+  $("adminSetPasswordCard").classList.add("hidden");
+  $("adminResetRequestCard").classList.remove("hidden");
+  $("adminResetEmail").value = $("email").value.trim();
+  showMessage($("adminResetRequestMessage"), "");
+}
+
+function showAdminLogin(){
+  $("adminResetRequestCard").classList.add("hidden");
+  $("adminSetPasswordCard").classList.add("hidden");
+  $("loginCard").classList.remove("hidden");
+  showMessage($("message"), "");
+}
+
+async function sendAdminPasswordReset(){
+  const email = $("adminResetEmail").value.trim();
+  const button = $("adminSendResetButton");
+  if(!email){
+    showMessage($("adminResetRequestMessage"), "Please enter your registered Admin email.");
+    return;
+  }
+  button.disabled = true;
+  button.textContent = "Sending...";
+  showMessage($("adminResetRequestMessage"), "Sending secure reset link...");
+  try{
+    const {error} = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: "https://elite-ff-tournaments-nine.vercel.app/index.html"
+    });
+    if(error) throw error;
+    showMessage($("adminResetRequestMessage"), "Reset link sent. Check Inbox, Spam and Promotions.");
+  }catch(error){
+    console.error("Admin password reset request failed:", error);
+    showMessage($("adminResetRequestMessage"), "Reset failed: " + (error.message || "Please try again."));
+  }finally{
+    button.disabled = false;
+    button.textContent = "Send Reset Link";
+  }
+}
+
+async function updateAdminPassword(){
+  const password = $("adminNewPassword").value;
+  const confirm = $("adminConfirmPassword").value;
+  const button = $("adminUpdatePasswordButton");
+  if(!password || !confirm){
+    showMessage($("adminSetPasswordMessage"), "Please fill both password fields.");
+    return;
+  }
+  if(password.length < 10 || password.length > 72){
+    showMessage($("adminSetPasswordMessage"), "Password must be 10–72 characters.");
+    return;
+  }
+  if(password !== confirm){
+    showMessage($("adminSetPasswordMessage"), "Passwords do not match.");
+    return;
+  }
+  button.disabled = true;
+  button.textContent = "Updating...";
+  showMessage($("adminSetPasswordMessage"), "Updating password...");
+  try{
+    const {error} = await supabase.auth.updateUser({password});
+    if(error) throw error;
+    showMessage($("adminSetPasswordMessage"), "Password updated successfully. Returning to Admin Login...");
+    await supabase.auth.signOut();
+    adminPasswordRecoveryActive = false;
+    window.history.replaceState({}, document.title, window.location.pathname);
+    $("adminNewPassword").value = "";
+    $("adminConfirmPassword").value = "";
+    setTimeout(showAdminLogin, 1200);
+  }catch(error){
+    console.error("Admin password update failed:", error);
+    showMessage($("adminSetPasswordMessage"), "Update failed: " + (error.message || "Please try again."));
+  }finally{
+    button.disabled = false;
+    button.textContent = "Update Password";
+  }
+}
+
+$("adminForgotPasswordButton").addEventListener("click", showAdminResetRequest);
+$("adminBackToLoginButton").addEventListener("click", showAdminLogin);
+$("adminSendResetButton").addEventListener("click", sendAdminPasswordReset);
+$("adminUpdatePasswordButton").addEventListener("click", updateAdminPassword);
+
+supabase.auth.onAuthStateChange((event) => {
+  if(event === "PASSWORD_RECOVERY"){
+    adminPasswordRecoveryActive = true;
+    $("loginCard").classList.add("hidden");
+    $("adminResetRequestCard").classList.add("hidden");
+    $("dashboard").classList.add("hidden");
+    $("adminSetPasswordCard").classList.remove("hidden");
+  }
+});
+
+
+/* =====================================================
+   LOGIN FUNCTION
+===================================================== */
+
+async function login() {
+
+  const emailInput =
+    $("email");
+
+  const passwordInput =
+    $("password");
+
+  const message =
+    $("message");
+
+  if (
+    !emailInput ||
+    !passwordInput
+  ) {
+
+    console.error(
+      "Login inputs not found."
+    );
+
+    return;
+
+  }
+
+
+  const email =
+    emailInput.value.trim();
+
+  const password =
+    passwordInput.value;
+
+
+  if (!email || !password) {
+
+    showMessage(
+      message,
+      "Please enter email and password."
+    );
+
+    return;
+
+  }
+
+
+  if (loginButton) {
+
+    loginButton.disabled =
+      true;
+
+    loginButton.textContent =
+      "Logging in...";
+
+  }
+
+
+  showMessage(
+    message,
+    "Logging in..."
+  );
+
+
+  try {
+
+    const {
+      data,
+      error
+    } =
+      await supabase.auth
+        .signInWithPassword({
+
+          email: email,
+
+          password: password
+
+        });
+
+
+    if (error) {
+
+      console.error(
+        "Login Error:",
+        error
+      );
+
+      showMessage(
+        message,
+        "Login Error: " +
+        error.message
+      );
+
+      return;
+
+    }
+
+
+    if (
+      data &&
+      data.user
+    ) {
+
+      showMessage(
+        message,
+        "Password accepted. Complete authenticator verification.",
+        true
+      );
+
+
+      await showDashboard(
+        data.user
+      );
+
+    }
+
+
+  } catch (error) {
+
+    console.error(
+      "Login Exception:",
+      error
+    );
+
+    showMessage(
+      message,
+      "Login Error: " +
+      error.message
+    );
+
+  } finally {
+
+    if (loginButton) {
+
+      loginButton.disabled =
+        false;
+
+      loginButton.textContent =
+        "Login";
+
+    }
+
+  }
+
+}
+
+
+
+    
+
+
+
+/* =====================================================
+   ADMIN MFA - TOTP AUTHENTICATOR
+===================================================== */
+
+async function showAdminMfaGate({ title, description, factorId, challengeId, qrCode = null, secret = null, user }) {
+  let gate = $("adminMfaGate");
+  if (!gate) {
+    gate = document.createElement("div");
+    gate.id = "adminMfaGate";
+    gate.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto;";
+    document.body.appendChild(gate);
+  }
+
+  gate.innerHTML = `
+    <div style="width:100%;max-width:430px;background:#111;color:#fff;border:1px solid #b88a28;border-radius:18px;padding:22px;box-sizing:border-box;text-align:center;">
+      <div style="font-size:25px;font-weight:800;color:#e8bd55;margin-bottom:8px;">Elite FF Admin Security</div>
+      <h2 id="adminMfaTitle" style="font-size:19px;margin:8px 0 10px;"></h2>
+      <p id="adminMfaDescription" style="color:#ccc;font-size:14px;line-height:1.5;margin:0 0 14px;"></p>
+      <div id="adminMfaQrWrap" style="display:none;margin:12px auto;padding:12px;background:#fff;border-radius:12px;width:max-content;max-width:100%;">
+        <img id="adminMfaQr" alt="Google Authenticator setup QR code" style="width:210px;height:210px;max-width:100%;display:block;" />
+      </div>
+      <div id="adminMfaSecretWrap" style="display:none;background:#242424;border-radius:9px;padding:10px;margin:10px 0;text-align:left;">
+        <div style="font-size:12px;color:#bbb;margin-bottom:5px;">Manual setup key (keep private)</div>
+        <code id="adminMfaSecret" style="font-size:13px;word-break:break-all;color:#f4d27b;"></code>
+      </div>
+      <input id="adminMfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter 6-digit code" style="width:100%;box-sizing:border-box;padding:14px;border-radius:9px;border:1px solid #777;background:#090909;color:#fff;font-size:20px;text-align:center;letter-spacing:7px;margin:12px 0;" />
+      <div id="adminMfaError" style="min-height:20px;color:#ff7777;font-size:13px;margin:4px 0 10px;"></div>
+      <button id="adminMfaVerify" style="width:100%;padding:14px;border:0;border-radius:9px;background:#d6a83d;color:#111;font-weight:800;font-size:15px;">Verify code</button>
+      <button id="adminMfaCancel" style="width:100%;padding:11px;border:1px solid #555;border-radius:9px;background:transparent;color:#ddd;margin-top:9px;">Sign out</button>
+      <p style="font-size:11px;color:#999;line-height:1.45;margin:14px 0 0;">Never share your QR code, setup key, or authenticator code with anyone.</p>
+    </div>`;
+
+  $("adminMfaTitle").textContent = title;
+  $("adminMfaDescription").textContent = description;
+
+  if (qrCode) {
+    $("adminMfaQrWrap").style.display = "block";
+    $("adminMfaQr").src = qrCode;
+  }
+  if (secret) {
+    $("adminMfaSecretWrap").style.display = "block";
+    $("adminMfaSecret").textContent = secret;
+  }
+
+  $("adminMfaVerify").onclick = async () => {
+    const code = $("adminMfaCode").value.trim();
+    const errorBox = $("adminMfaError");
+    if (!/^\d{6}$/.test(code)) {
+      errorBox.textContent = "Enter the current 6-digit code from Google Authenticator.";
+      return;
+    }
+    $("adminMfaVerify").disabled = true;
+    $("adminMfaVerify").textContent = "Verifying...";
+    errorBox.textContent = "";
+    try {
+      const { error } = await supabase.auth.mfa.verify({ factorId, challengeId, code });
+      if (error) throw error;
+      gate.remove();
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (sessionData?.session?.user) {
+        await showDashboard(sessionData.session.user);
+      } else {
+        throw new Error("Session not found. Please sign in again.");
+      }
+    } catch (err) {
+      errorBox.textContent = err.message || "Verification failed. Try the latest code.";
+      $("adminMfaVerify").disabled = false;
+      $("adminMfaVerify").textContent = "Verify code";
+      $("adminMfaCode").value = "";
+      $("adminMfaCode").focus();
+    }
+  };
+
+  $("adminMfaCancel").onclick = async () => {
+    await supabase.auth.signOut();
+    gate.remove();
+    hideSections();
+    $("loginCard")?.classList.remove("hidden");
+    showMessage($("message"), "Signed out. Admin verification is required to continue.");
+  };
+
+  $("adminMfaCode").focus();
+}
+
+async function startAdminMfaEnrollment(user) {
+  const { data, error } = await supabase.auth.mfa.enroll({
+    factorType: "totp",
+    friendlyName: "Elite FF Admin Authenticator"
+  });
+  if (error) {
+    showMessage($("message"), "Could not start authenticator setup: " + error.message);
+    return false;
+  }
+
+  const factorId = data.id;
+  const { data: challengeData, error: challengeError } = await supabase.auth.mfa.challenge({ factorId });
+  if (challengeError) {
+    await supabase.auth.mfa.unenroll({ factorId });
+    showMessage($("message"), "Could not create authenticator challenge: " + challengeError.message);
+    return false;
+  }
+
+  await showAdminMfaGate({
+    title: "Set up Google Authenticator",
+    description: "Scan this QR code with Google Authenticator. Then enter the 6-digit code shown in the app to activate Admin protection.",
+    factorId,
+    challengeId: challengeData.id,
+    qrCode: data.totp?.qr_code,
+    secret: data.totp?.secret,
+    user
+  });
+  return false;
+}
+
+async function startAdminMfaChallenge(factor) {
+  const { data, error } = await supabase.auth.mfa.challenge({ factorId: factor.id });
+  if (error) {
+    showMessage($("message"), "Could not start authenticator verification: " + error.message);
+    return false;
+  }
+
+  await showAdminMfaGate({
+    title: "Admin verification required",
+    description: "Open Google Authenticator for this Admin account and enter its current 6-digit code.",
+    factorId: factor.id,
+    challengeId: data.id
+  });
+  return false;
+}
+
+async function requireAdminMfa(user) {
+  const { data: factorsData, error: factorsError } = await supabase.auth.mfa.listFactors();
+  if (factorsError) {
+    showMessage($("message"), "Unable to check Admin security factors. Access is blocked: " + factorsError.message);
+    return false;
+  }
+
+  const verifiedTotp = (factorsData?.totp || []).filter(factor => factor.status === "verified");
+  if (!verifiedTotp.length) {
+    return await startAdminMfaEnrollment(user);
+  }
+
+  const { data: aalData, error: aalError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aalError) {
+    showMessage($("message"), "Unable to verify Admin session security. Access is blocked.");
+    return false;
+  }
+
+  if (aalData?.currentLevel === "aal2") return true;
+  return await startAdminMfaChallenge(verifiedTotp[0]);
+}
+
+
+/* =====================================================
+   DASHBOARD
+===================================================== */
+
+async function showDashboard(user){
+
+  // Verify the signed-in account is an administrator before showing admin data.
+  const { data: adminProfile, error: adminProfileError } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if(adminProfileError || adminProfile?.role !== "admin"){
+    await supabase.auth.signOut();
+    hideSections();
+    $("loginCard").classList.remove("hidden");
+    showMessage(
+      $("message"),
+      adminProfileError
+        ? "Unable to verify admin access. Please try again."
+        : "Access denied. Admin account required."
+    );
+    return;
+  }
+
+  // Admins must complete TOTP MFA before any dashboard data is loaded.
+  const mfaReady = await requireAdminMfa(user);
+  if (!mfaReady) return;
+
+  /* Hide login page */
+
+  $("loginCard")
+    .classList.add("hidden");
+
+
+  /* Hide all sections */
+
+  hideSections();
+
+
+  /* Show dashboard */
+
+  $("dashboard")
+    .classList.remove("hidden");
+
+
+  /* Show logged-in email */
+
+  $("userEmail").textContent =
+    "Logged in as: " +
+    (
+      user?.email ||
+      "User"
+    );
+
+
+  /* Load counts and live deposit requests */
+
+  loadCounts();
+  startAdminDepositRealtime();
+
+}
+
+
+/* =====================================================
+   LOGOUT
+===================================================== */
+
+$("logoutButton")
+.addEventListener(
+  "click",
+  async () => {
+
+    if(adminDepositRealtimeChannel){
+      await supabase.removeChannel(adminDepositRealtimeChannel);
+      adminDepositRealtimeChannel=null;
+    }
+
+    await supabase.auth
+      .signOut();
+
+    hideSections();
+
+    $("loginCard")
+      .classList.remove("hidden");
+
+    $("password").value =
+      "";
+
+  }
+);
+
+
+/* =====================================================
+   TOURNAMENTS OPEN
+===================================================== */
+
+$("openTournamentsButton")
+.addEventListener(
+  "click",
+  async () => {
+
+    hideSections();
+
+    $("tournamentsSection")
+      .classList.remove("hidden");
+
+    resetTournamentForm();
+
+    await loadTournaments();
+
+  }
+);
+
+
+$("backButton")
+.addEventListener(
+  "click",
+  () => {
+
+    hideSections();
+
+    $("dashboard")
+      .classList.remove("hidden");
+
+  }
+);
+
+
+
+/* =====================================================
+   TOURNAMENT FORM
+===================================================== */
+
+function getTournamentForm(){
+
+  const selectedMode =
+    $("tournamentSport").value;
+
+  return {
+
+    name:
+      $("tournamentName").value.trim(),
+
+    sport:
+      selectedMode,
+
+    cs_mode:
+      selectedMode.startsWith("cs_")
+        ? selectedMode.replace("cs_", "")
+        : null,
+
+    description:
+      $("tournamentDescription").value.trim(),
+
+    entry_fee:
+      Number($("entryFee").value || 0),
+
+    prize_pool:
+      Number($("prizePool").value || 0),
+
+    max_teams:
+      Number($("maxTeams").value || 8),
+
+    per_kill:
+      Number($("perKill").value || 0),
+
+    booyah_reward:
+      Number($("booyahReward").value || 0),
+
+    map_name:
+      $("mapName").value.trim() || null,
+
+    status:
+      $("tournamentStatus").value,
+
+    starts_at:
+      $("startsAt").value || null
+
+  };
+
+}
+  
+  
+
+
+
+async function notifyRoomReleased(tournamentId){
+  try {
+    const {data,error} = await supabase.functions.invoke("send-notification",{
+      body:{type:"room_released",tournament_id:tournamentId}
+    });
+    if(error) {
+      console.error("Room notification error:",error);
+      showMessage($("tournamentMessage"),"Room saved, but notification failed: "+error.message);
+      return;
+    }
+    console.log("Room notification result:",data);
+  } catch(error) {
+    console.error("Room notification error:",error);
+  }
+}
+
+/* =====================================================
+   SAVE TOURNAMENT
+===================================================== */
+
+$("saveTournamentButton")
+.addEventListener(
+  "click",
+  async () => {
+
+    if(
+      editingTournamentId
+    ){
+
+      await updateTournament();
+
+    }else{
+
+      await createTournament();
+
+    }
+
+  }
+);
+
+
+
+/* =====================================================
+   CREATE TOURNAMENT
+===================================================== */
+
+async function createTournament(){
+
+  const value = getTournamentForm();
+
+  const roomDetails = {
+
+    room_id:
+      $("roomId").value.trim() || null,
+
+    room_password:
+      $("roomPassword").value.trim() || null,
+
+    custom_id:
+      $("customId").value.trim() || null,
+
+    custom_password:
+      $("customPassword").value.trim() || null
+
+  };
+
+
+  if(!value.name){
+
+    showMessage(
+      $("tournamentMessage"),
+      "Please enter tournament name."
+    );
+
+    return;
+
+  }
+
+
+  showMessage(
+    $("tournamentMessage"),
+    "Creating tournament..."
+  );
+
+
+  const {data,error} = await supabase
+    .from("tournaments")
+    .insert(value)
+    .select("id")
+    .single();
+
+
+  if(error){
+
+    showMessage(
+      $("tournamentMessage"),
+      "Create Error: " + error.message
+    );
+
+    return;
+
+  }
+
+
+  const {error:roomError} = await supabase
+    .from("tournament_room_details")
+    .upsert({
+
+      tournament_id: data.id,
+
+      ...roomDetails
+
+    });
+
+
+  if(roomError){
+
+    showMessage(
+      $("tournamentMessage"),
+      "Tournament created, but room details failed: " +
+      roomError.message
+    );
+
+    await loadTournaments();
+    await loadCounts();
+
+    return;
+
+  }
+
+
+  // Notify all users when a new tournament is published.
+  try {
+    const { error: notificationError } = await supabase.functions.invoke("send-notification", {
+      body: {
+        type: "broadcast",
+        category: "tournament",
+        title: "🏆 New Tournament Available!",
+        body: (value.name || "A new tournament") + " is now open. Join from Elite FF Tournaments."
+      }
+    });
+    if(notificationError) {
+      console.error("New tournament notification failed:", notificationError);
+    }
+  } catch(notificationError) {
+    console.error("New tournament notification failed:", notificationError);
+  }
+
+  // Room release notifications are sent when room details are updated near match time.
+
+  showMessage(
+    $("tournamentMessage"),
+    "Tournament and Room Details created successfully! ✅",
+    true
+  );
+
+
+  resetTournamentForm();
+
+  await loadTournaments();
+
+  await loadCounts();
+
+}
+  
+  
+
+
+/* =====================================================
+   LOAD TOURNAMENTS
+===================================================== */
+
+async function loadTournaments(){
+
+  const list =
+    $("tournamentList");
+
+  list.innerHTML =
+    "Loading tournaments...";
+
+
+  const {
+    data,
+    error
+  } =
+  await supabase
+    .from("tournaments")
+    .select("*")
+    .order(
+      "created_at",
+      {
+        ascending:false
+      }
+    );
+
+
+  if(error){
+
+    list.innerHTML =
+      "Error: " +
+      escapeHtml(
+        error.message
+      );
+
+    return;
+
+  }
+
+
+  if(
+    !data ||
+    data.length === 0
+  ){
+
+    list.innerHTML =
+      "No tournaments created yet.";
+
+    return;
+
+  }
+
+
+  list.innerHTML =
+    data
+      .map(
+        tournamentCard
+      )
+      .join("");
+
+}
+
+
+/* =====================================================
+   TOURNAMENT CARD
+===================================================== */
+
+function tournamentCard(t){
+
+  const modeNames = {
+    cs_1v1: "CS 1v1",
+    cs_2v2: "CS 2v2",
+    cs_4v4: "CS 4v4",
+    br_solo: "BR Solo",
+    br_duo: "BR Duo",
+    br_squad: "BR Squad",
+    lone_wolf: "Lone Wolf"
+  };
+
+  const selectedMode =
+    modeNames[t.sport] || t.sport || "Free Fire";
+
+
+  return `
+
+    <div class="tournament-card">
+
+      <span class="badge">
+        ${escapeHtml(
+          t.status || "Tournament"
+        )}
+      </span>
+
+      <h3>
+        🏆
+        ${escapeHtml(
+          t.name || "Unnamed Tournament"
+        )}
+      </h3>
+
+      <div class="info">
+
+        🎮 Mode:
+        ${escapeHtml(selectedMode)}
+
+        <br>
+
+        💰 Entry Fee:
+        ₹${escapeHtml(t.entry_fee ?? 0)}
+
+        <br>
+
+        🏆 Prize Pool:
+        ₹${escapeHtml(t.prize_pool ?? 0)}
+
+        <br>
+
+        🎯 Per Kill:
+        ₹${escapeHtml(t.per_kill ?? 0)}
+
+        <br>
+
+        🏆 BR Booyah:
+        ₹${escapeHtml(t.booyah_reward ?? 0)}
+
+        <br>
+
+        🗺️ Map:
+        ${escapeHtml(t.map_name || "Not set")}
+
+        <br>
+
+        👥 Max Teams:
+        ${escapeHtml(t.max_teams ?? 0)}
+
+        <br>
+
+        📝 Description:
+        ${escapeHtml(
+          t.description || "No description"
+        )}
+
+        <br>
+
+        📅 Starts:
+        ${escapeHtml(
+          t.starts_at
+            ? new Date(t.starts_at).toLocaleString()
+            : "Not set"
+        )}
+
+      </div>
+
+      <button
+        type="button"
+        onclick="editTournament('${t.id}')"
+      >
+        ✏️ Edit
+      </button>
+
+      <button
+        class="danger"
+        type="button"
+        onclick="deleteTournament('${t.id}')"
+      >
+        🗑️ Delete
+      </button>
+
+    </div>
+
+  `;
+
+}
+
+
+
+
+/* =====================================================
+   EDIT TOURNAMENT
+===================================================== */
+
+window.editTournament =
+async function(id){
+
+  const {
+    data,
+    error
+  } =
+  await supabase
+    .from("tournaments")
+    .select("*")
+    .eq("id", id)
+    .single();
+
+
+  if(error){
+
+    showMessage(
+      $("tournamentMessage"),
+      "Edit Error: " + error.message
+    );
+
+    return;
+
+  }
+
+
+  const {
+    data: room,
+    error: roomError
+  } =
+  await supabase
+    .from("tournament_room_details")
+    .select("*")
+    .eq("tournament_id", id)
+    .maybeSingle();
+
+
+  if(roomError){
+
+    showMessage(
+      $("tournamentMessage"),
+      "Room Details Error: " + roomError.message
+    );
+
+    return;
+
+  }
+
+
+  editingTournamentId = id;
+
+
+  $("formTitle").textContent =
+    "✏️ Edit Tournament";
+
+
+  $("saveTournamentButton").textContent =
+    "Update Tournament";
+
+
+  $("cancelEditButton")
+    .classList.remove("hidden");
+
+
+  $("tournamentName").value =
+    data.name || "";
+
+
+  $("tournamentSport").value =
+    data.sport || "cs_1v1";
+
+
+  $("tournamentDescription").value =
+    data.description || "";
+
+
+  $("entryFee").value =
+    data.entry_fee ?? 0;
+
+
+  $("prizePool").value =
+    data.prize_pool ?? 0;
+
+
+  $("maxTeams").value =
+    data.max_teams ?? 8;
+
+  $("perKill").value =
+    data.per_kill ?? 0;
+
+  $("booyahReward").value =
+    data.booyah_reward ?? 0;
+
+  $("mapName").value =
+    data.map_name || "";
+
+
+  const savedStatus = String(data.status || "upcoming").toLowerCase();
+  $("tournamentStatus").value =
+    savedStatus === "live" ? "ongoing" :
+    (savedStatus === "completed" ? "complete" :
+    (savedStatus === "registration_open" ? "upcoming" : savedStatus));
+
+
+  $("startsAt").value =
+    data.starts_at
+      ? new Date(data.starts_at)
+          .toISOString()
+          .slice(0,16)
+      : "";
+
+
+  /* SECURE ROOM DETAILS */
+
+  $("roomId").value =
+    room?.room_id || "";
+
+  $("roomPassword").value =
+    room?.room_password || "";
+
+  $("customId").value =
+    room?.custom_id || "";
+
+  $("customPassword").value =
+    room?.custom_password || "";
+
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
+
+};
+  
+  
+/* =====================================================
+   UPDATE TOURNAMENT
+===================================================== */
+
+async function updateTournament(){
+
+  const v = getTournamentForm();
+
+  if(!editingTournamentId){
+
+    showMessage(
+      $("tournamentMessage"),
+      "No tournament selected for editing."
+    );
+
+    return;
+
+  }
+
+  if(!v.name){
+
+    showMessage(
+      $("tournamentMessage"),
+      "Please enter tournament name."
+    );
+
+    return;
+
+  }
+
+  const roomDetails = {
+
+    tournament_id: editingTournamentId,
+
+    room_id:
+      $("roomId").value.trim() || null,
+
+    room_password:
+      $("roomPassword").value.trim() || null,
+
+    custom_id:
+      $("customId").value.trim() || null,
+
+    custom_password:
+      $("customPassword").value.trim() || null
+
+  };
+
+  showMessage(
+    $("tournamentMessage"),
+    "Updating tournament..."
+  );
+
+
+  const {data,error} = await supabase
+    .from("tournaments")
+    .update(v)
+    .eq("id", editingTournamentId)
+    .select("id");
+
+
+  if(error){
+
+    showMessage(
+      $("tournamentMessage"),
+      "Update Error: " + error.message
+    );
+
+    return;
+
+  }
+
+  if(!data || data.length === 0){
+
+    showMessage(
+      $("tournamentMessage"),
+      "Tournament not updated. Check permissions."
+    );
+
+    return;
+
+  }
+
+
+  const {data:oldRoom} = await supabase
+    .from("tournament_room_details")
+    .select("room_id,room_password,custom_id,custom_password")
+    .eq("tournament_id",editingTournamentId)
+    .maybeSingle();
+
+  const {error:roomError} = await supabase
+    .from("tournament_room_details")
+    .upsert({
+      tournament_id: editingTournamentId,
+      ...roomDetails
+    }, { onConflict: "tournament_id" });
+
+
+  if(roomError){
+
+    showMessage(
+      $("tournamentMessage"),
+      "Tournament updated, but room details failed: " +
+      roomError.message
+    );
+
+    return;
+
+  }
+
+
+  const roomFields = ["room_id","room_password","custom_id","custom_password"];
+  const roomReady = roomFields.some(key => !!roomDetails[key]);
+  const roomChanged = roomFields.some(key =>
+    String(oldRoom?.[key] || "") !== String(roomDetails[key] || "")
+  );
+  if(roomReady && roomChanged) await notifyRoomReleased(editingTournamentId);
+
+  showMessage(
+    $("tournamentMessage"),
+    "Tournament and Room Details updated successfully! ✅",
+    true
+  );
+
+
+  resetTournamentForm();
+
+  await loadTournaments();
+
+  await loadCounts();
+
+}
+  
+
+
+
+
+
+
+/* =====================================================
+   CANCEL EDIT
+===================================================== */
+
+$("cancelEditButton")
+  .addEventListener(
+    "click",
+    function(){
+
+      resetTournamentForm();
+
+    }
+  );
+
+
+/* =====================================================
+   RESET TOURNAMENT FORM
+===================================================== */
+
+function resetTournamentForm(){
+
+  editingTournamentId = null;
+
+  $("formTitle")
+    .textContent =
+    "➕ Create Tournament";
+
+  $("saveTournamentButton")
+    .textContent =
+    "Create Tournament";
+
+  $("cancelEditButton")
+    .classList.add("hidden");
+
+  $("tournamentName").value =
+    "";
+
+  $("tournamentSport").value =
+    "cs_1v1";
+
+  $("tournamentDescription").value =
+    "";
+
+  $("entryFee").value =
+    0;
+
+  $("prizePool").value =
+    0;
+
+  $("maxTeams").value =
+    8;
+
+  $("perKill").value =
+    0;
+
+  $("booyahReward").value =
+    0;
+
+  $("mapName").value =
+    "";
+
+  $("tournamentStatus").value =
+    "upcoming";
+
+  $("startsAt").value =
+    "";
+
+  /* ROOM DETAILS */
+
+  $("roomId").value =
+    "";
+
+  $("roomPassword").value =
+    "";
+
+  $("customId").value =
+    "";
+
+  $("customPassword").value =
+    "";
+
+}
+  
+
+/* =====================================================
+   DELETE TOURNAMENT
+===================================================== */
+
+window.deleteTournament = async function(id){
+
+  const confirmDelete = confirm(
+    "Are you sure you want to delete this tournament?"
+  );
+
+  if(!confirmDelete){
+    return;
+  }
+
+  const { data, error } = await supabase
+    .from("tournaments")
+    .delete()
+    .eq("id", id)
+    .select("id");
+
+  if(error){
+
+    showMessage(
+      $("tournamentMessage"),
+      "Delete Error: " + error.message
+    );
+
+    return;
+  }
+
+  if(!data || data.length === 0){
+
+    showMessage(
+      $("tournamentMessage"),
+      "Delete failed: Record not deleted. Check Supabase RLS permissions."
+    );
+
+    return;
+  }
+
+  showMessage(
+    $("tournamentMessage"),
+    "Tournament deleted successfully! ✅",
+    true
+  );
+
+  await loadTournaments();
+  await loadCounts();
+
+};
+
+
+
+  /* =====================================================
+   PLAYERS
+===================================================== */
+
+$("openPlayersButton").addEventListener(
+  "click",
+  async function(){
+
+    dashboard.classList.add("hidden");
+
+    tournamentsSection.classList.add("hidden");
+
+    playersSection.classList.remove("hidden");
+
+    await loadTournamentOptions();
+
+    await loadPlayers();
+
+  }
+);
+
+
+/* =====================================================
+   BACK FROM PLAYERS
+===================================================== */
+
+$("backPlayersButton").addEventListener(
+  "click",
+  function(){
+
+    playersSection.classList.add("hidden");
+
+    dashboard.classList.remove("hidden");
+
+  }
+);
+
+
+/* =====================================================
+   LOAD TOURNAMENT OPTIONS
+===================================================== */
+
+async function loadTournamentOptions(){
+
+  const { data, error } =
+    await supabase
+      .from("tournaments")
+      .select("id,name")
+      .order(
+        "created_at",
+        { ascending:false }
+      );
+
+
+  if(error){
+
+    console.error(
+      "Tournament Options Error:",
+      error.message
+    );
+
+    return;
+
+  }
+
+
+  if(playerTournament){
+
+    playerTournament.innerHTML =
+      '<option value="">Select Tournament</option>';
+
+  }
+
+
+  if(teamTournament){
+
+    teamTournament.innerHTML =
+      '<option value="">Select Tournament</option>';
+
+  }
+
+
+  (data || []).forEach(function(t){
+
+    if(playerTournament){
+
+      const option =
+        document.createElement("option");
+
+      option.value =
+        t.id;
+
+      option.textContent =
+        t.name;
+
+      playerTournament.appendChild(
+        option
+      );
+
+    }
+
+
+    if(teamTournament){
+
+      const option =
+        document.createElement("option");
+
+      option.value =
+        t.id;
+
+      option.textContent =
+        t.name;
+
+      teamTournament.appendChild(
+        option
+      );
+
+    }
+
+  });
+
+}
+
+
+/* =====================================================
+   PLAYER FORM
+===================================================== */
+
+function getPlayerForm(){
+
+  return {
+
+    name:
+      $("playerName")
+        .value
+        .trim(),
+
+    uid:
+      $("playerUid")
+        .value
+        .trim(),
+
+    team_name:
+      $("playerTeam")
+        .value
+        .trim(),
+
+    tournament_id:
+      playerTournament.value ||
+      null
+
+  };
+
+}
+
+
+/* =====================================================
+   SAVE PLAYER
+===================================================== */
+
+$("savePlayerButton")
+  .addEventListener(
+    "click",
+    async function(){
+
+      if(editingPlayerId){
+
+        await updatePlayer();
+
+      }else{
+
+        await createPlayer();
+
+      }
+
+    }
+  );
+
+
+/* =====================================================
+   CREATE PLAYER
+===================================================== */
+
+async function createPlayer(){
+
+  const v =
+    getPlayerForm();
+
+
+  if(!v.name || !v.uid){
+
+    showMessage(
+      $("playerMessage"),
+      "Enter player name and UID."
+    );
+
+    return;
+
+  }
+
+
+  showMessage(
+    $("playerMessage"),
+    "Adding player..."
+  );
+
+
+  const { error } =
+    await supabase
+      .from("players")
+           .insert(v);
+
+
+  if(error){
+
+    showMessage(
+      $("playerMessage"),
+      "Create Player Error: " +
+      error.message
+    );
+
+    return;
+
+  }
+
+
+  showMessage(
+    $("playerMessage"),
+    "Player added successfully! ✅",
+    true
+  );
+
+
+  resetPlayerForm();
+
+  await loadPlayers();
+
+  await loadCounts();
+
+}
+
+/* =====================================================
+   LOAD PLAYERS / TEAM REGISTRATIONS
+===================================================== */
+
+async function loadPlayers(){
+
+  playerList.innerHTML = "Loading team registrations...";
+
+  const { data: teams, error: teamError } =
+    await supabase
+      .from("teams")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+  if(teamError){
+    playerList.innerHTML = "Team Error: " + escapeHtml(teamError.message);
+    return;
+  }
+
+  if(!teams || teams.length === 0){
+    playerList.innerHTML = "No team registrations yet.";
+    return;
+  }
+
+  const teamIds = teams.map(team => team.id);
+
+  const { data: players, error: playerError } =
+    await supabase
+      .from("players")
+      .select("*")
+      .in("team_id", teamIds);
+
+  if(playerError){
+    playerList.innerHTML = "Player Error: " + escapeHtml(playerError.message);
+    return;
+  }
+
+  const { data: entries, error: entryError } =
+    await supabase
+      .from("tournament_entries")
+      .select("*")
+      .in("team_id", teamIds);
+
+  if(entryError){
+    playerList.innerHTML = "Entry Error: " + escapeHtml(entryError.message);
+    return;
+  }
+
+  const { data: tournaments, error: tournamentError } =
+    await supabase
+      .from("tournaments")
+      .select("id,name");
+
+  if(tournamentError){
+    playerList.innerHTML = "Tournament Error: " + escapeHtml(tournamentError.message);
+    return;
+  }
+
+  playerList.innerHTML = teams.map(team => {
+
+    const entry = (entries || []).find(
+      e => e.team_id === team.id
+    );
+
+    const tournament = (tournaments || []).find(
+      t => t.id === team.tournament_id
+    );
+
+    const teamPlayers = (players || []).filter(
+      p => p.team_id === team.id
+    );
+
+    return `
+
+      <div class="player-card">
+
+        <h3>
+          🏆 ${escapeHtml(team.name || "Unnamed Team")}
+        </h3>
+
+        <div class="info">
+
+          🎮 Tournament:
+          ${escapeHtml(tournament?.name || "Unknown")}
+
+          <br>
+
+          👥 Registered Players:
+          ${teamPlayers.length}
+
+          <br>
+
+          📌 Status:
+          ${escapeHtml(entry?.status || "Pending")}
+
+          <br>
+
+          📅 Registered:
+          ${escapeHtml(
+            team.created_at
+              ? new Date(team.created_at).toLocaleString()
+              : "N/A"
+          )}
+
+        </div>
+
+        <hr>
+
+        <h4>👥 Team Players</h4>
+
+        ${
+          teamPlayers.length > 0
+          ? teamPlayers.map((player, index) => `
+
+              <div class="info">
+
+                <strong>Player ${index + 1}</strong>
+
+                <br>
+
+                🎮 Name:
+                ${escapeHtml(player.name || "N/A")}
+
+                <br>
+
+                🆔 UID:
+                ${escapeHtml(player.uid || "N/A")}
+
+                <br>
+
+                📌 Status:
+                ${escapeHtml(player.status || "Pending")}
+
+              </div>
+
+            `).join("<br>")
+          : "<p>No player details found.</p>"
+        }
+
+      </div>
+
+    `;
+
+  }).join("");
+
+}
+
+// Expose this module function for the inline Refresh button.
+window.loadPlayers = loadPlayers;
+
+
+/* =====================================================
+   PLAYER CARD
+===================================================== */
+
+function playerCard(player){
+
+  const tournament =
+    player.tournaments &&
+    player.tournaments.name
+      ? player.tournaments.name
+      : "No tournament";
+
+
+  const status =
+    player.status ||
+    "pending";
+
+
+  return `
+
+    <div class="tournament-card">
+
+      <span class="badge">
+        👤 Player
+      </span>
+
+      <h3>
+        🎮 ${escapeHtml(
+          player.name ||
+          "Unnamed Player"
+        )}
+      </h3>
+
+      <div class="info">
+
+        🆔 UID:
+        ${escapeHtml(
+          player.uid || ""
+        )}
+
+        <br>
+
+        👥 Team:
+        ${escapeHtml(
+          player.team_name ||
+          "No team"
+        )}
+
+        <br>
+
+        🏆 Tournament:
+        ${escapeHtml(tournament)}
+
+        <br>
+
+        📌 Status:
+        ${escapeHtml(status)}
+
+      </div>
+
+
+      <button
+        type="button"
+        onclick="approvePlayer('${player.id}')"
+      >
+        ✅ Approve
+      </button>
+
+
+      <button
+        type="button"
+        class="danger"
+        onclick="rejectPlayer('${player.id}')"
+      >
+        ❌ Reject
+      </button>
+
+
+      <button
+        type="button"
+        onclick="editPlayer('${player.id}')"
+      >
+        ✏️ Edit
+      </button>
+
+
+      <button
+        type="button"
+        class="danger"
+        onclick="deletePlayer('${player.id}')"
+      >
+        🗑️ Delete
+      </button>
+
+    </div>
+
+  `;
+
+}
+
+
+/* =====================================================
+   APPROVE PLAYER
+===================================================== */
+
+window.approvePlayer =
+async function(id){
+
+  const { error } =
+    await supabase
+      .from("players")
+      .update({
+        status:"approved"
+      })
+      .eq(
+        "id",
+        id
+      );
+
+
+  if(error){
+
+    showMessage(
+      $("playerMessage"),
+      "Approve Error: " +
+      error.message
+    );
+
+    return;
+
+  }
+
+
+  await loadPlayers();
+
+};
+
+
+/* =====================================================
+   REJECT PLAYER
+===================================================== */
+
+window.rejectPlayer =
+async function(id){
+
+  const { error } =
+    await supabase
+      .from("players")
+      .update({
+        status:"rejected"
+      })
+      .eq(
+        "id",
+        id
+      );
+
+
+  if(error){
+
+    showMessage(
+      $("playerMessage"),
+      "Reject Error: " +
+      error.message
+    );
+
+    return;
+
+  }
+
+
+  await loadPlayers();
+
+};
+
+
+/* =====================================================
+   EDIT PLAYER
+===================================================== */
+
+window.editPlayer =
+async function(id){
+
+  const { data, error } =
+    await supabase
+      .from("players")
+      .select("*")
+      .eq(
+        "id",
+        id
+      )
+      .single();
+
+
+  if(error){
+
+    showMessage(
+      $("playerMessage"),
+      "Edit Error: " +
+      error.message
+    );
+
+    return;
+
+  }
+
+
+  editingPlayerId =
+    id;
+
+
+  $("playerFormTitle")
+    .textContent =
+    "✏️ Edit Player";
+
+
+  $("savePlayerButton")
+    .textContent =
+    "Update Player";
+
+
+  $("cancelPlayerEditButton")
+    .classList.remove(
+      "hidden"
+    );
+
+
+  $("playerName").value =
+    data.name || "";
+
+
+  $("playerUid").value =
+    data.uid || "";
+
+
+  $("playerTeam").value =
+    data.team_name || "";
+
+
+  await loadTournamentOptions();
+
+
+  playerTournament.value =
+    data.tournament_id || "";
+
+};
+  /* =====================================================
+   UPDATE PLAYER
+===================================================== */
+
+async function updatePlayer(){
+
+  const v =
+    getPlayerForm();
+
+
+  if(!v.name || !v.uid){
+
+    showMessage(
+      $("playerMessage"),
+      "Enter player name and UID."
+    );
+
+    return;
+
+  }
+
+
+  showMessage(
+    $("playerMessage"),
+    "Updating player..."
+  );
+
+
+  const { error } =
+    await supabase
+      .from("players")
+      .update(v)
+      .eq(
+        "id",
+        editingPlayerId
+      );
+
+
+  if(error){
+
+    showMessage(
+      $("playerMessage"),
+      "Update Error: " +
+      error.message
+    );
+
+    return;
+
+  }
+
+
+  showMessage(
+    $("playerMessage"),
+    "Player updated successfully! ✅",
+    true
+  );
+
+
+  resetPlayerForm();
+
+  await loadPlayers();
+
+  await loadCounts();
+
+}
+
+
+/* =====================================================
+   DELETE PLAYER
+===================================================== */
+
+window.deletePlayer =
+async function(id){
+
+  if(!confirm(
+    "Are you sure you want to delete this player?"
+  )){
+    return;
+  }
+
+
+  const { error } =
+    await supabase
+      .from("players")
+      .delete()
+      .eq(
+        "id",
+        id
+      );
+
+
+  if(error){
+
+    showMessage(
+      $("playerMessage"),
+      "Delete Error: " +
+      error.message
+    );
+
+    return;
+
+  }
+
+
+  showMessage(
+    $("playerMessage"),
+    "Player deleted successfully! ✅",
+    true
+  );
+
+
+  await loadPlayers();
+
+  await loadCounts();
+
+};
+
+
+/* =====================================================
+   RESET PLAYER FORM
+===================================================== */
+
+function resetPlayerForm(){
+
+  editingPlayerId =
+    null;
+
+
+  $("playerFormTitle")
+    .textContent =
+    "➕ Add Player";
+
+
+  $("savePlayerButton")
+    .textContent =
+    "Add Player";
+
+
+  $("cancelPlayerEditButton")
+    .classList.add(
+      "hidden"
+    );
+
+
+  $("playerName").value =
+    "";
+
+
+  $("playerUid").value =
+    "";
+
+
+  $("playerTeam").value =
+    "";
+
+
+  playerTournament.value =
+    "";
+
+}
+
+
+/* =====================================================
+   CANCEL PLAYER EDIT
+===================================================== */
+
+$("cancelPlayerEditButton")
+  .addEventListener(
+    "click",
+    function(){
+
+      resetPlayerForm();
+
+    }
+  );
+  /* =====================================================
+   TEAMS
+===================================================== */
+
+$("openTeamsButton").addEventListener(
+  "click",
+  async function(){
+
+    dashboard.classList.add("hidden");
+
+    tournamentsSection.classList.add("hidden");
+
+    playersSection.classList.add("hidden");
+
+    paymentsSection.classList.add("hidden");
+
+    depositsSection.classList.add("hidden");
+
+    teamsSection.classList.remove("hidden");
+
+    await loadTournamentOptions();
+
+    await loadTeams();
+
+  }
+);
+
+
+/* =====================================================
+   BACK FROM TEAMS
+===================================================== */
+
+$("backTeamsButton").addEventListener(
+  "click",
+  function(){
+
+    teamsSection.classList.add("hidden");
+
+    dashboard.classList.remove("hidden");
+
+  }
+);
+
+
+/* =====================================================
+   GENERATE CS TEAMS
+===================================================== */
+
+$("generateTeamsButton")
+  .addEventListener(
+    "click",
+    generateCSTeams
+  );
+
+
+/* =====================================================
+   LOAD CS TEAMS
+===================================================== */
+
+async function loadTeams(){
+  const list=$("teamOverviewList");
+  const tournamentId=$("teamTournament").value;
+  if(!list) return;
+  if(!tournamentId){
+    list.innerHTML='<div class="message">Tournament select karein. Slots automatically yahan show honge.</div>';
+    return;
+  }
+  list.innerHTML="Loading registered slots...";
+  const {data:tournament,error:tournamentError}=await supabase
+    .from("tournaments")
+    .select("id,name,sport,max_teams,status,starts_at")
+    .eq("id",tournamentId)
+    .maybeSingle();
+  if(tournamentError||!tournament){
+    list.innerHTML="Tournament load error: "+escapeHtml(tournamentError?.message||"Tournament not found");
+    return;
+  }
+  const {data:teams,error:teamError}=await supabase
+    .from("teams").select("id,name").eq("tournament_id",tournamentId);
+  if(teamError){list.innerHTML="Teams load error: "+escapeHtml(teamError.message);return;}
+  const {data:players,error:playerError}=await supabase
+    .from("players")
+    .select("id,name,uid,user_id,status,slot_number,team_id,team_name,created_at")
+    .eq("tournament_id",tournamentId)
+    .not("user_id","is",null)
+    .order("created_at",{ascending:true});
+  if(playerError){list.innerHTML="Players load error: "+escapeHtml(playerError.message);return;}
+
+  const mode=String(tournament.sport||"").toLowerCase();
+  const cap=({cs_1v1:1,cs_2v2:2,cs_4v4:4,br_solo:1,br_duo:2,br_squad:4,lone_wolf:1})[mode]||0;
+  if(!cap){list.innerHTML="Unsupported tournament mode: "+escapeHtml(mode);return;}
+  const isHeadToHead=mode.startsWith("cs_")||mode==="lone_wolf";
+  const total=isHeadToHead?cap*2:Math.max(0,Number(tournament.max_teams||0))*cap;
+  if(!total){list.innerHTML="Tournament capacity is not set.";return;}
+
+  const teamByName=new Map((teams||[]).map(t=>[t.name,t]));
+  const teamById=new Map((teams||[]).map(t=>[t.id,t]));
+  const registered=players||[];
+  const allHeadToHeadFilled=registered.length>=total;
+  const groupCount=total/cap;
+  const cards=[];
+  for(let groupIndex=0;groupIndex<groupCount;groupIndex++){
+    let groupName;
+    if(isHeadToHead) groupName=groupIndex===0?"Team A":"Team B";
+    else if(mode==="br_solo") groupName="Slot "+(groupIndex+1);
+    else if(mode==="br_duo") groupName="Duo "+(groupIndex+1);
+    else groupName="Squad "+(groupIndex+1);
+
+    const team=teamByName.get(groupName);
+    const groupPlayers=registered.filter(p=>
+      (team && p.team_id===team.id) || (!team && p.team_name===groupName)
+    );
+    const groupFilled=groupPlayers.length>=cap;
+    const confirmed=isHeadToHead?allHeadToHeadFilled:groupFilled;
+    const slots=[];
+    for(let localSlot=1;localSlot<=cap;localSlot++){
+      const player=groupPlayers.find(p=>Number(p.slot_number||1)===localSlot);
+      slots.push(player
+        ? '<div class="info" style="margin:7px 0;padding:10px;border-left:3px solid '+(player.status==="confirmed"?"#20c997":"#ffc107")+'"><b>Slot '+localSlot+': '+escapeHtml(player.name||"Player")+'</b><br>UID: '+escapeHtml(player.uid||"-")+'<br><span class="badge">'+(player.status==="confirmed"?"CONFIRMED":"PAID • WAITING")+'</span></div>'
+        : '<div class="info" style="margin:7px 0;padding:10px;border:1px dashed #555;color:#999">Slot '+localSlot+' — AVAILABLE</div>'
+      );
+    }
+    cards.push('<div class="tournament-card" style="padding:14px;margin:12px 0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3>'+escapeHtml(groupName)+'</h3><span class="badge">'+(confirmed?"CONFIRMED":"WAITING")+'</span></div><p style="color:#aaa;font-size:12px;margin:7px 0">'+groupPlayers.length+'/'+cap+' players paid and registered</p>'+slots.join("")+'</div>');
+  }
+  list.innerHTML='<p style="color:#aaa;margin-bottom:12px">'+escapeHtml(tournament.name)+' • '+escapeHtml(mode.toUpperCase())+' • '+registered.length+'/'+total+' registered slots</p>'+cards.join("");
+}
+
+async function generateCSTeams(){
+  await loadTeams();
+}
+
+$("teamTournament").addEventListener("change",loadTeams);
+$("generateTeamsButton").addEventListener("click",loadTeams);
+
+/* =====================================================
+   PAYMENTS
+===================================================== */
+
+$("openPaymentsButton").addEventListener(
+  "click",
+  async function(){
+
+    dashboard.classList.add("hidden");
+
+    tournamentsSection.classList.add("hidden");
+
+    playersSection.classList.add("hidden");
+
+    teamsSection.classList.add("hidden");
+
+    depositsSection.classList.add("hidden");
+
+    paymentsSection.classList.remove("hidden");
+
+    await loadPayments();
+
+  }
+);
+
+
+/* =====================================================
+   BACK FROM PAYMENTS
+===================================================== */
+
+$("backPaymentsButton").addEventListener(
+  "click",
+  function(){
+
+    paymentsSection.classList.add("hidden");
+
+    dashboard.classList.remove("hidden");
+
+  }
+);
+
+/* =====================================================
+   LOAD PAYMENTS
+===================================================== */
+
+async function loadPayments(){
+  const paymentsList=$("paymentsList");
+  paymentsList.innerHTML="Loading individual tournament entry payments...";
+  const {data:transactions,error}=await supabase
+    .from("wallet_transactions")
+    .select("id,user_id,amount,type,status,reference_id,created_at")
+    .eq("type","tournament_entry")
+    .order("created_at",{ascending:false})
+    .limit(500);
+  if(error){
+    paymentsList.innerHTML="Entry-fee ledger error: "+escapeHtml(error.message);
+    return;
+  }
+  if(!transactions||!transactions.length){
+    paymentsList.innerHTML="Abhi koi tournament entry payment record nahi hai.";
+    return;
+  }
+  const userIds=[...new Set(transactions.map(x=>x.user_id).filter(Boolean))];
+  const playerIds=[...new Set(transactions.map(x=>x.reference_id).filter(Boolean))];
+  const [{data:profiles},{data:players}]=await Promise.all([
+    userIds.length?supabase.from("profiles").select("id,display_name,ff_name,ff_uid").in("id",userIds):Promise.resolve({data:[]}),
+    playerIds.length?supabase.from("players").select("id,tournament_id,team_id,slot_number,name,uid").in("id",playerIds):Promise.resolve({data:[]})
+  ]);
+  const profileMap=new Map((profiles||[]).map(x=>[x.id,x]));
+  const playerMap=new Map((players||[]).map(x=>[x.id,x]));
+  const tournamentIds=[...new Set((players||[]).map(x=>x.tournament_id).filter(Boolean))];
+  const teamIds=[...new Set((players||[]).map(x=>x.team_id).filter(Boolean))];
+  const [{data:tournaments},{data:teams}]=await Promise.all([
+    tournamentIds.length?supabase.from("tournaments").select("id,name,sport").in("id",tournamentIds):Promise.resolve({data:[]}),
+    teamIds.length?supabase.from("teams").select("id,name").in("id",teamIds):Promise.resolve({data:[]})
+  ]);
+  const tournamentMap=new Map((tournaments||[]).map(x=>[x.id,x]));
+  const teamMap=new Map((teams||[]).map(x=>[x.id,x]));
+  paymentsList.innerHTML=transactions.map(tx=>{
+    const profile=profileMap.get(tx.user_id)||{};
+    const player=playerMap.get(tx.reference_id)||{};
+    const tournament=tournamentMap.get(player.tournament_id)||{};
+    const team=teamMap.get(player.team_id)||{};
+    return '<div class="tournament-card" style="padding:14px;margin:10px 0"><h3>🎟 '+escapeHtml(player.name||profile.ff_name||profile.display_name||"Player")+'</h3><p>UID: '+escapeHtml(player.uid||profile.ff_uid||"-")+'</p><p>Match: '+escapeHtml(tournament.name||"Tournament")+' • '+escapeHtml(tournament.sport||"")+'</p><p>Team/Group: '+escapeHtml(team.name||"-")+' • Slot: '+escapeHtml(player.slot_number??"-")+'</p><p>Entry fee paid: <strong>₹'+Math.abs(Number(tx.amount||0)).toFixed(2)+'</strong></p><p>Status: <b>'+escapeHtml(tx.status||"completed")+'</b></p><p style="color:#aaa;font-size:12px">'+(tx.created_at?new Date(tx.created_at).toLocaleString():"")+'</p></div>';
+  }).join("");
+}
+
+
+/* =====================================================
+   APPROVE PAYMENT
+===================================================== */
+
+window.approvePayment =
+async function(id){
+
+  const confirmApprove =
+    confirm(
+      "Approve this payment?"
+    );
+
+  if(!confirmApprove){
+    return;
+  }
+
+
+  const { error } =
+    await supabase
+      .from("payments")
+      .update({
+        status: "approved"
+      })
+      .eq(
+        "id",
+        id
+      );
+
+
+  if(error){
+
+    alert(
+      "Approve Error: " +
+      error.message
+    );
+
+    return;
+
+  }
+
+
+  alert(
+    "Payment approved successfully! ✅"
+  );
+
+
+  await loadPayments();
+
+};
+
+
+/* =====================================================
+   REJECT PAYMENT
+===================================================== */
+
+window.rejectPayment =
+async function(id){
+
+  const rejectionReason = prompt(
+    "Deposit reject karne ki wajah likhein:"
+  );
+
+  if(rejectionReason === null){
+    return;
+  }
+
+  if(!rejectionReason.trim()){
+    alert("Rejection reason likhna zaroori hai.");
+    return;
+  }
+
+  const confirmReject = confirm(
+    "Are you sure you want to reject this payment?"
+  );
+
+  if(!confirmReject){
+    return;
+  }
+
+  const { error } =
+    await supabase
+      .from("payments")
+      .update({
+        status: "rejected",
+        rejection_reason: rejectionReason.trim()
+      })
+      .eq("id", id);
+
+  if(error){
+
+    alert(
+      "Reject Error: " + error.message
+    );
+
+    return;
+  }
+
+  alert("Payment rejected successfully! ❌");
+
+  await loadPayments();
+
+};
+  
+
+
+
+/* =====================================================
+   OPEN PAYMENTS
+===================================================== */
+
+$("openPaymentsButton")
+  .addEventListener(
+    "click",
+    async function(){
+
+      $("dashboard")
+        .classList.add("hidden");
+
+      $("tournamentsSection")
+        .classList.add("hidden");
+
+      $("playersSection")
+        .classList.add("hidden");
+
+      $("teamsSection")
+        .classList.add("hidden");
+
+      $("depositsSection")
+        .classList.add("hidden");
+
+      $("paymentsSection")
+        .classList.remove("hidden");
+
+
+      await loadPayments();
+
+    }
+  );
+
+
+/* =====================================================
+   BACK PAYMENTS
+===================================================== */
+
+$("backPaymentsButton")
+  .addEventListener(
+    "click",
+    function(){
+
+      $("paymentsSection")
+        .classList.add("hidden");
+
+      $("dashboard")
+        .classList.remove("hidden");
+
+    }
+  );
+
+
+/* =====================================================
+   LOAD DEPOSITS
+===================================================== */
+
+let adminDepositRows = [];
+
+function filterAdminDeposits(){
+  const term=String($("depositHistorySearch")?.value||"").trim().toLowerCase();
+  const status=$("depositHistoryStatus")?.value||"pending";
+  const rows=adminDepositRows.filter(row=>{
+    const matchesStatus=status==="all"||String(row.status||"pending").toLowerCase()===status;
+    const hay=[row.id,row.user_id,row.transaction_id,row.utr,row.player_profile?.display_name,row.player_profile?.ff_name,row.player_profile?.ff_uid].join(" ").toLowerCase();
+    return matchesStatus&&hay.includes(term);
+  });
+  const list=$("depositsList");
+  if(!rows.length){list.innerHTML='<div class="payment-history-card">No deposit records match this filter.</div>';return;}
+  list.innerHTML=rows.map(deposit=>{
+    const state=String(deposit.status||"pending").toLowerCase();
+    const color=state==="approved"?"#34d399":state==="rejected"?"#fb7185":"#fbbf24";
+    return `
+      <article class="payment-history-card">
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">
+          <h3>💰 Deposit · ₹${Number(deposit.amount||0).toFixed(2)}</h3>
+          <span class="payment-status-pill" style="color:${color}">${escapeHtml(state==="approved"?"SUCCESSFUL":state.toUpperCase())}</span>
+        </div>
+        <div class="payment-history-row"><span>Wallet credit</span><strong>₹${Number(deposit.amount||0).toFixed(2)}</strong></div>
+        <div class="payment-history-row"><span>Total paid</span><span>₹${Number(deposit.paid_amount??deposit.amount??0).toFixed(2)}</span></div>
+        <div class="payment-history-row"><span>Player</span><span>${escapeHtml(deposit.player_profile?.display_name||deposit.player_profile?.ff_name||"Player")}${deposit.player_profile?.ff_uid?" · UID "+escapeHtml(deposit.player_profile.ff_uid):""}</span></div>
+        <div class="payment-history-row"><span>UTR / Transaction ID</span><span>${escapeHtml(deposit.utr||deposit.transaction_id||"-")}</span></div>
+        <div class="payment-history-row"><span>Submitted at</span><span>${deposit.created_at?new Date(deposit.created_at).toLocaleString("en-IN"):"-"}</span></div>
+        ${deposit.payment_proof_url?'<a class="payment-proof-link" href="'+deposit.payment_proof_url+'" target="_blank" rel="noopener">View player payment screenshot</a>':'<p style="color:#9ca3af;font-size:12px">Player screenshot not uploaded.</p>'}
+        ${deposit.status==="rejected"?'<p style="color:#fda4af;font-size:12px">Reason: '+escapeHtml(deposit.rejection_reason||"Not provided")+'</p>':""}
+        ${state==="pending"?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" onclick="approveDeposit(\''+deposit.id+'\')">Approve deposit</button><button type="button" class="danger" onclick="rejectDeposit(\''+deposit.id+'\')">Reject deposit</button></div>':state==="rejected"?'<button type="button" onclick="approveDeposit(\''+deposit.id+'\', true)">Recover & complete</button>':'<p style="color:#34d399;font-size:12px;font-weight:700">✓ Wallet credit completed</p>'}
+      </article>`;
+  }).join("");
+}
+
+window.filterAdminDeposits=filterAdminDeposits;
+
+async function loadDeposits(){
+  const list=$("depositsList");
+  list.innerHTML="Loading deposit requests...";
+  const {data,error}=await supabase.from("deposits").select("*").order("created_at",{ascending:false});
+  if(error){list.innerHTML="Deposit Error: "+escapeHtml(error.message);return;}
+  adminDepositRows=data||[];
+  adminDepositRows.sort((a,b)=>{
+    const rank={pending:0,rejected:1,approved:2};
+    const stateDiff=(rank[String(a.status||"pending").toLowerCase()]??3)-(rank[String(b.status||"pending").toLowerCase()]??3);
+    return stateDiff || new Date(b.created_at||0)-new Date(a.created_at||0);
+  });
+  await Promise.all(adminDepositRows.map(async row=>{
+    if(row.payment_proof_path){
+      const signed=await supabase.storage.from("deposit-proofs").createSignedUrl(row.payment_proof_path,3600);
+      if(!signed.error) row.payment_proof_url=signed.data.signedUrl;
+    }
+  }));
+  const depositUserIds=[...new Set(adminDepositRows.map(x=>x.user_id).filter(Boolean))];
+  if(depositUserIds.length){
+    const {data:profiles}=await supabase.from("profiles").select("id,display_name,ff_name,ff_uid").in("id",depositUserIds);
+    const profileMap=new Map((profiles||[]).map(p=>[p.id,p]));
+    adminDepositRows=adminDepositRows.map(row=>({...row,player_profile:profileMap.get(row.user_id)}));
+  }
+  const total=adminDepositRows.filter(x=>x.status==="approved").reduce((n,x)=>n+Number(x.amount||0),0);
+  const pending=adminDepositRows.filter(x=>x.status==="pending").length;
+  $("depositHistoryStats").innerHTML=`
+    <div class="payment-history-stat"><small>Approved wallet credits</small><strong>₹${total.toFixed(2)}</strong></div>
+    <div class="payment-history-stat"><small>All requests</small><strong>${adminDepositRows.length}</strong></div>
+    <div class="payment-history-stat"><small>Awaiting verification</small><strong>${pending}</strong></div>`;
+  await updatePendingDepositBadge();
+  filterAdminDeposits();
+}
+
+/* =====================================================
+   OPEN DEPOSITS
+===================================================== */
+
+$("openDepositsButton")
+  .addEventListener(
+    "click",
+    async function(){
+
+      $("dashboard")
+        .classList.add("hidden");
+
+      $("tournamentsSection")
+        .classList.add("hidden");
+
+      $("playersSection")
+        .classList.add("hidden");
+
+      $("teamsSection")
+        .classList.add("hidden");
+
+      $("paymentsSection")
+        .classList.add("hidden");
+
+      $("depositsSection")
+        .classList.remove("hidden");
+
+      await loadDeposits();
+
+    }
+  );
+
+
+$("refreshDepositsButton").addEventListener("click",loadDeposits);
+
+/* =====================================================
+   BACK DEPOSITS
+===================================================== */
+
+$("backDepositsButton")
+  .addEventListener(
+    "click",
+    function(){
+
+      $("depositsSection")
+        .classList.add("hidden");
+
+      $("dashboard")
+        .classList.remove("hidden");
+
+    }
+  );
+
+
+
+/* =====================================================
+   APPROVE DEPOSIT + CREDIT WALLET
+===================================================== */
+
+window.approveDeposit = async function(id, isRecovery = false){
+
+  const confirmText = isRecovery
+    ? "RECOVER REJECTED DEPOSIT?\n\nOnly continue if the player's original payment has now been received. Verify the total payment shown on this deposit (wallet credit + 10% platform fee). Wallet credit and 1x wagering will be applied once."
+    : "Approve this deposit? Verify the total payment shown on this deposit (wallet credit + 10% platform fee). Wallet credit is the deposit amount.";
+
+  if(!confirm(confirmText)){
+    return;
+  }
+
+  const { data, error } = await supabase
+    .rpc("approve_deposit_and_credit_wallet", {
+      p_deposit_id: id
+    });
+
+  if(error){
+    console.error("Approve Deposit Error:", error);
+
+    alert(
+      "Approve Error: " +
+      error.message
+    );
+
+    return;
+  }
+
+  console.log("Deposit approved:", data);
+
+  const amount = Number(data?.amount || 0);
+  const newBalance = Number(data?.new_balance || 0);
+
+  alert(
+    (data?.recovered ? "Rejected deposit recovered and completed! ✅\n\n" : "Deposit approved successfully! ✅\n\n") +
+    "Wallet credited: ₹" +
+    amount.toFixed(2) +
+    "\n\n" +
+    "New Wallet Balance: ₹" +
+    newBalance.toFixed(2)
+  );
+
+  await loadDeposits();
+};
+
+
+/* =====================================================
+   REJECT DEPOSIT
+===================================================== */
+
+window.rejectDeposit = async function(id){
+  const reason=prompt("Rejection reason (optional):");
+  if(reason===null) return;
+  const {error}=await supabase.rpc("reject_deposit_request",{
+    p_deposit_id:id,p_reason:reason.trim()||null
+  });
+  if(error){alert("Reject Error: "+error.message);return;}
+  alert("Deposit request rejected. No wallet credit was added. ❌");
+  await loadDeposits();
+};
+
+  /* =====================================================
+   LOAD DASHBOARD COUNTS
+===================================================== */
+
+async function loadCounts(){
+
+  const tournamentResult =
+    await supabase
+      .from("tournaments")
+      .select("*", {
+        count: "exact",
+        head: true
+      });
+
+  const playerResult =
+    await supabase
+      .from("players")
+      .select("*", {
+        count: "exact",
+        head: true
+      });
+
+
+  const tournamentCount =
+    document.getElementById(
+      "tournamentCount"
+    );
+
+  const playerCount =
+    document.getElementById(
+      "playerCount"
+    );
+
+
+  if(tournamentCount){
+
+    tournamentCount.textContent =
+      tournamentResult.count || 0;
+
+  }
+
+
+  if(playerCount){
+
+    playerCount.textContent =
+      playerResult.count || 0;
+
+  }
+
+}
+
+/* =====================================================
+   GENERAL USER NOTIFICATION
+===================================================== */
+
+$("openNotificationsButton").addEventListener("click",async()=>{
+  $("dashboard").classList.add("hidden");
+  $("notificationsSection").classList.remove("hidden");
+  await loadRoomReleaseTournaments();
+});
+
+async function loadRoomReleaseTournaments(){
+  const select=$("roomReleaseTournament");
+  if(!select) return;
+  select.innerHTML='<option value="">Loading tournaments...</option>';
+  const {data,error}=await supabase
+    .from("tournaments")
+    .select("id,name,starts_at")
+    .order("starts_at",{ascending:false});
+  if(error){
+    select.innerHTML='<option value="">Could not load tournaments</option>';
+    showMessage($("roomReleaseMessage"),"Tournament load error: "+error.message);
+    return;
+  }
+  select.innerHTML='<option value="">Select Tournament</option>'+
+    (data||[]).map(t=>'<option value="'+escapeHtml(t.id)+'">'+
+      escapeHtml(t.name||"Tournament")+' — '+(t.starts_at?new Date(t.starts_at).toLocaleString():"No start time")+
+    '</option>').join("");
+}
+
+$("sendRoomReleaseButton").addEventListener("click",async()=>{
+  const button=$("sendRoomReleaseButton");
+  const tournamentId=$("roomReleaseTournament").value;
+  if(!tournamentId){
+    showMessage($("roomReleaseMessage"),"Pehle tournament select karein.");
+    return;
+  }
+  if(!confirm("Selected tournament ke sabhi confirmed players ko room release notification bhejein?")) return;
+  button.disabled=true;
+  button.textContent="Sending...";
+  const {data,error}=await supabase.functions.invoke("send-notification",{
+    body:{type:"room_released",tournament_id:tournamentId}
+  });
+  button.disabled=false;
+  button.textContent="🔐 NOTIFY CONFIRMED PLAYERS";
+  if(error){
+    let detail=error.message||"Notification failed";
+    try{
+      if(error.context && typeof error.context.json==="function"){
+        const response=await error.context.json();
+        detail=response.error||response.message||JSON.stringify(response);
+      }
+    }catch(e){}
+    showMessage($("roomReleaseMessage"),"Failed: "+detail);
+    return;
+  }
+  showMessage($("roomReleaseMessage"),
+    "✅ Notification saved for "+(data?.recipients||0)+" players. Push sent: "+
+    (data?.pushSent||0)+" | Failed: "+(data?.pushFailed||0),true);
+});
+
+$("backNotificationsButton").addEventListener("click",()=>{
+  $("notificationsSection").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+});
+
+$("sendNotificationButton").addEventListener("click",async()=>{
+  const button=$("sendNotificationButton");
+  const title=$("notificationTitle").value.trim();
+  const body=$("notificationBody").value.trim();
+  if(!title || !body){
+    showMessage($("notificationMessage"),"Title aur message dono likho.");
+    return;
+  }
+  button.disabled=true;
+  button.textContent="Sending...";
+  const {data,error}=await supabase.functions.invoke("send-notification",{
+    body:{type:"broadcast",category:$("notificationCategory").value,title,body}
+  });
+  button.disabled=false;
+  button.textContent="📣 SEND TO ALL USERS";
+  if(error){
+    let errorText=error.message||"Unknown error";
+    try{
+      if(error.context && typeof error.context.json==="function"){
+        const details=await error.context.json();
+        errorText=details.error||details.message||JSON.stringify(details);
+      }
+    }catch(e){}
+    showMessage($("notificationMessage"),"Send failed: "+errorText);
+    return;
+  }
+  $("notificationTitle").value="";
+  $("notificationBody").value="";
+  let resultText="Recipients: "+(data?.recipients||0)+
+    " | Phone tokens: "+(data?.phoneTokens||0)+
+    " | Push sent: "+(data?.pushSent||0)+
+    " | Push failed: "+(data?.pushFailed||0);
+  if(data?.firebaseErrors?.length){
+    resultText+=" | Firebase error: "+data.firebaseErrors.join(" || ");
+  }else if(data?.message){
+    resultText+=" | "+data.message;
+  }
+  showMessage($("notificationMessage"),resultText,(data?.pushFailed||0)===0);
+});
+
+/* =====================================================
+   SESSION CHECK
+===================================================== */
+
+async function checkSession(){
+
+  if(adminPasswordRecoveryActive) return;
+
+  const { data } =
+    await supabase.auth.getSession();
+
+  if(
+    data &&
+    data.session &&
+    data.session.user
+  ){
+
+    await showDashboard(
+      data.session.user
+    );
+
+  }
+
+}
+
+
+/* =====================================================
+   START
+===================================================== */
+
+checkSession();
+
+console.log(
+  "Elite FF Admin Panel loaded successfully."
+);
+  </script>
+
+</body>
+</html>
