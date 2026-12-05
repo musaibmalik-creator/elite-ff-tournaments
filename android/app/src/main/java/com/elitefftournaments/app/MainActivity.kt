@@ -1224,7 +1224,12 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                     item {
                         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(14.dp)) {
-                                Text(tournamentPresentation(selected.optString("sport")).match.uppercase(), color = Gold, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                                Box(Modifier.fillMaxWidth().height(132.dp).clip(RoundedCornerShape(11.dp))) {
+                                    TournamentPoster(selected.optString("sport"))
+                                    Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0xDD000000)))))
+                                    Text(tournamentPresentation(selected.optString("sport")).banner, color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Black, modifier = Modifier.align(Alignment.BottomStart).padding(12.dp))
+                                }
+                                Text(tournamentPresentation(selected.optString("sport")).match.uppercase(), color = Gold, fontSize = 19.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 10.dp))
                                 Text("📅 " + date(selected.optString("starts_at")), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
                                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     listOf("PRIZE POOL" to "₹" + selected.optString("prize_pool", "0"), "PER KILL" to "₹" + selected.optString("per_kill", "0"), "ENTRY FEE" to "₹" + selected.optString("entry_fee", "0")).forEach { pair ->
