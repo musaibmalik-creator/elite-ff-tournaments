@@ -79,8 +79,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-native-beta
-          name: ESPORTIX Native Android Beta
-          body: "Original Kotlin + Jetpack Compose Android app. Beta testing build; the existing ESPORTIX production download remains unchanged."
+          name: ESPORTIX Full-Screen Android App
+          body: "Full-screen ESPORTIX player app launcher, restored to the previous full-screen experience. The existing production website remains unchanged."
           prerelease: true
           make_latest: false
           overwrite_files: true
