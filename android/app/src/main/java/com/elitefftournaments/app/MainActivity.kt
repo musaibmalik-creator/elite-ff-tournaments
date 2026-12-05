@@ -9,7 +9,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -318,7 +320,6 @@ private fun EsporTixApp() {
                             prefs.edit().clear().apply(); token = null; refreshToken = ""; userId = ""; email = ""; page = "HOME"
                         })
                     }
-                    Spacer(Modifier.weight(1f))
                     NativeBottomNav(page) { page = it }
                 }
             }
@@ -339,7 +340,11 @@ private fun NativeSplashScreen() {
 @Composable
 private fun AuthScreen(mode: String, email: String, password: String, message: String, busy: Boolean,
                        onEmail: (String) -> Unit, onPassword: (String) -> Unit, onMode: (String) -> Unit, onSubmit: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(Black).padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        Modifier.fillMaxSize().background(Black).imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Text("ESPORTIX", color = Gold, fontSize = 34.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
         Text("PLAY  ·  COMPETE  ·  WIN", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp, modifier = Modifier.padding(top = 8.dp, bottom = 34.dp))
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
