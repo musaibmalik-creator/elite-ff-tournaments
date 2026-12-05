@@ -212,7 +212,6 @@ private object Backend {
 @Composable
 private fun EsporTixApp() {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val prefs = remember { context.getSharedPreferences("esportix_native_session", android.content.Context.MODE_PRIVATE) }
     var token by remember { mutableStateOf(SecureSessionStore.get(context, "access_token")) }
     var userId by remember { mutableStateOf(SecureSessionStore.get(context, "user_id").orEmpty()) }
     var email by remember { mutableStateOf(SecureSessionStore.get(context, "email").orEmpty()) }
