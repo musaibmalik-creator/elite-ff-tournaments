@@ -207,6 +207,7 @@ private object Backend {
         when (method) {
             "POST" -> builder.post((body?.toString() ?: "{}").toRequestBody(jsonType))
             "PATCH" -> builder.patch((body?.toString() ?: "{}").toRequestBody(jsonType))
+            "PUT" -> builder.put((body?.toString() ?: "{}").toRequestBody(jsonType))
             "DELETE" -> builder.delete()
             else -> builder.get()
         }
