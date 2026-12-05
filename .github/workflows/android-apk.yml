@@ -3,9 +3,8 @@ name: Build ESPORTIX Android APK
 on:
   workflow_dispatch:
   push:
-    paths:
-      - "android/**"
-      - ".github/workflows/android-apk.yml"
+    branches:
+      - main
 
 permissions:
   contents: write
@@ -80,7 +79,7 @@ jobs:
         with:
           tag_name: android-native-beta
           name: ESPORTIX Native Android App
-          body: "Native Jetpack Compose player app. Existing production website and admin panel remain unchanged. versionCode=13;versionName=2.4.4"
+          body: "Native Jetpack Compose player app. Existing production website and admin panel remain unchanged. versionCode=${{ github.run_number }};versionName=2.4.${{ github.run_number }}"
           prerelease: true
           make_latest: false
           overwrite_files: true
