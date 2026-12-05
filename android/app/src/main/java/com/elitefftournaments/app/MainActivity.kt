@@ -1504,6 +1504,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MyTournamentsScreen(t
 private fun androidx.compose.foundation.layout.ColumnScope.NotificationsScreen(token: String, userId: String) {
     val scope = rememberCoroutineScope()
     var rows by remember { mutableStateOf(listOf<JSONObject>()) }
+    var banRows by remember { mutableStateOf(listOf<JSONObject>()) }
     var busy by remember { mutableStateOf(true) }
     var note by remember { mutableStateOf("") }
     var enabled by remember { mutableStateOf(true) }
@@ -1518,6 +1519,11 @@ private fun androidx.compose.foundation.layout.ColumnScope.NotificationsScreen(t
         try {
             val data = Backend.loadRows("/rest/v1/user_notifications?select=id,title,body,notification_type,tournament_id,created_at,read_at&user_id=eq.$userId&order=created_at.desc&limit=50", token)
             rows = (0 until data.length()).map { data.getJSONObject(it) }
+            try {
+                val bans = Backend.rpc("get_player_ban_announcements", token, JSONObject())
+                val banArray = JSONArray(bans)
+                banRows = (0 until banArray.length()).map { banArray.getJSONObject(it) }
+            } catch (_: Exception) { banRows = emptyList() }
             val prefs = Backend.loadRows("/rest/v1/user_notification_preferences?select=enabled,match_notifications,tournament_notifications,room_notifications,wallet_notifications,announcement_notifications&user_id=eq.$userId&limit=1", token)
             if (prefs.length() > 0) {
                 val p = prefs.getJSONObject(0)
@@ -1547,7 +1553,27 @@ private fun androidx.compose.foundation.layout.ColumnScope.NotificationsScreen(t
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
         if (note.isNotBlank()) Text(note, color = Gold, fontSize = 11.sp)
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            if (rows.isEmpty() && !busy) item { Text("No notifications yet.", color = Muted) }
+            if (rows.isEmpty() && banRows.isEmpty() && !busy) item { Text("No notifications yet.", color = Muted) }
+            items(banRows) { item ->
+                Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
+                    Column(Modifier.padding(13.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("🚫 Player Banned: " + item.optString("player_name", item.optString("ff_name", "Player")), color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            if (!item.optBoolean("is_read", false)) Text("NEW", color = Color(0xFFFFB52E), fontSize = 9.sp)
+                        }
+                        Text("FF Name: " + item.optString("ff_name", "Not added") + "\nUID: " + item.optString("ff_uid", "Not added") + "\nReason: " + item.optString("reason", ""), color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                        Text(item.optString("created_at", ""), color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 6.dp))
+                        if (!item.optBoolean("is_read", false)) TextButton(onClick = {
+                            scope.launch {
+                                try {
+                                    Backend.rpc("mark_player_ban_announcement_read", token, JSONObject().put("p_announcement_id", item.optLong("id")))
+                                    reload()
+                                } catch (e: Exception) { note = e.message ?: "Could not mark announcement as read." }
+                            }
+                        }) { Text("MARK READ", color = Gold) }
+                    }
+                }
+            }
             items(rows) { item ->
                 Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
                     Column(Modifier.padding(13.dp)) {
