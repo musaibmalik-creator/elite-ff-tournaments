@@ -10,6 +10,8 @@ def signingKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
 def signingKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
 def hasReleaseSigning = signingStorePath && signingStorePassword && signingKeyAlias && signingKeyPassword
 
+def buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toInteger() ?: 13
+
 android {
     namespace "com.elitefftournaments.app"
     compileSdk 36
@@ -18,8 +20,8 @@ android {
         applicationId "com.elitefftournaments.app"
         minSdk 24
         targetSdk 35
-        versionCode 13
-        versionName "2.4.4"
+        versionCode buildNumber
+        versionName "2.4.${buildNumber}"
     }
 
     signingConfigs {
