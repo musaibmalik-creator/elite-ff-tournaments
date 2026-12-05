@@ -1574,65 +1574,118 @@ private fun androidx.compose.foundation.layout.ColumnScope.ContactScreen(onBack:
 
 @Composable
 private fun androidx.compose.foundation.layout.ColumnScope.ProfileScreen(email: String, userId: String, balance: String, name: String, uid: String, joined: Int, played: Int, kills: Int, wins: Int, earnings: String, onName: (String) -> Unit, onUid: (String) -> Unit, onWallet: () -> Unit, onDeposit: () -> Unit, onWithdraw: () -> Unit, onEarn: () -> Unit, onSupport: () -> Unit, onTerms: () -> Unit, onContact: () -> Unit, onSave: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 15.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().border(1.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF00F5FF), Color(0xFF8B35FF), Color(0xFFFF2B9D), Color(0xFFFFB52E), Color(0xFF00FF9D), Color(0xFF00F5FF))), RoundedCornerShape(18.dp))) {
-            Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(com.elitefftournaments.app.R.drawable.ic_launcher), contentDescription = "ESPORTIX", modifier = Modifier.size(54.dp))
-                Column(Modifier.padding(start = 13.dp).weight(1f)) {
-                    Text("PLAYER PROFILE", color = Muted, fontSize = 9.sp, letterSpacing = 1.4.sp)
-                    Text(name.ifBlank { "ESPORTIX PLAYER" }, color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Black)
-                    Text("FOUNDER · MALIK MUSAIB", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 3.dp))
+    Column(
+        Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
+            .padding(horizontal = 15.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("MY PROFILE", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF111111)),
+            shape = RoundedCornerShape(18.dp),
+            modifier = Modifier.fillMaxWidth().border(
+                1.dp,
+                androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(Color(0xFF00F5FF), Color(0xFF8B35FF), Color(0xFFFF2B9D), Color(0xFFFFB52E), Color(0xFF00FF9D), Color(0xFF00F5FF))
+                ),
+                RoundedCornerShape(18.dp)
+            )
+        ) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("PLAYER STATISTICS", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Black)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StatCard("MATCHES JOINED", joined.toString(), Modifier.weight(1f))
+                    StatCard("MATCHES PLAYED", played.toString(), Modifier.weight(1f))
                 }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StatCard("TOTAL KILLS", kills.toString(), Modifier.weight(1f))
+                    StatCard("MATCHES WON", wins.toString(), Modifier.weight(1f))
+                }
+                StatCard("TOTAL EARNINGS", earnings, Modifier.fillMaxWidth())
+                ProfileInfoRow("EMAIL", email.ifBlank { "-" })
+                ProfileInfoRow("BALANCE", balance, valueColor = Gold, emphasized = true)
+
+                Text("FREE FIRE PLAYER DETAILS", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
+                ProfileInfoRow("FREE FIRE NAME", name.ifBlank { "Not Added" })
+                ProfileInfoRow("FREE FIRE UID", uid.ifBlank { "Not Added" })
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = onName,
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("Enter your Free Fire Name", color = Muted) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(9.dp),
+                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Gold, unfocusedBorderColor = Color(0xFF444444),
+                        focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                        cursorColor = Gold
+                    )
+                )
+                OutlinedTextField(
+                    value = uid,
+                    onValueChange = onUid,
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("Enter your Free Fire UID", color = Muted) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(9.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Gold, unfocusedBorderColor = Color(0xFF444444),
+                        focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                        cursorColor = Gold
+                    )
+                )
+                Button(
+                    onClick = onSave,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Gold),
+                    shape = RoundedCornerShape(9.dp)
+                ) { Text("SAVE FREE FIRE DETAILS", color = Color.Black, fontWeight = FontWeight.Black) }
+
+                ProfileActionButton("🔔  NOTIFICATIONS", "Tap to open your notification inbox", onNotifications)
+                ProfileActionButton("📜  TERMS & CONDITIONS", null, onTerms)
+                ProfileActionButton("💬  CUSTOMER SUPPORT", null, onSupport)
+                OutlinedButton(
+                    onClick = onLogout,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(9.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF444444))
+                ) { Text("LOGOUT", color = Color.White, fontWeight = FontWeight.Bold) }
             }
         }
-        Text("YOUR PROFILE & STATS", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-        Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
-            Column(Modifier.padding(18.dp)) {
-                Text("PLAYER STATS", color = Gold, fontWeight = FontWeight.Bold)
-                Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    StatCard("JOINED", joined.toString(), Modifier.weight(1f))
-                    Spacer(Modifier.width(6.dp))
-                    StatCard("PLAYED", played.toString(), Modifier.weight(1f))
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    StatCard("KILLS", kills.toString(), Modifier.weight(1f))
-                    Spacer(Modifier.width(6.dp))
-                    StatCard("WINS", wins.toString(), Modifier.weight(1f))
-                }
-                Text("TOTAL EARNINGS  $earnings", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
-                Divider(color = Color(0xFF333333), modifier = Modifier.padding(vertical = 12.dp))
-                Text("EMAIL", color = Muted, fontSize = 10.sp)
-                Text(email, color = Color.White, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
-                Text("WALLET BALANCE", color = Muted, fontSize = 10.sp)
-                Text(balance, color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onDeposit, modifier = Modifier.weight(1f)) { Text("＋ DEPOSIT", color = Gold, fontSize = 10.sp) }
-                    OutlinedButton(onClick = onWithdraw, modifier = Modifier.weight(1f)) { Text("↗ WITHDRAW", color = Gold, fontSize = 10.sp) }
-                }
-                OutlinedButton(onClick = onWallet, modifier = Modifier.fillMaxWidth()) { Text("WALLET & PAYMENT HISTORY", color = Gold) }
-                Text("FREE FIRE NAME", color = Muted, fontSize = 10.sp)
-                OutlinedTextField(name, onName, Modifier.fillMaxWidth(), label = { Text("Free Fire name") }, singleLine = true)
-                Spacer(Modifier.height(8.dp))
-                Text("FREE FIRE UID", color = Muted, fontSize = 10.sp)
-                OutlinedTextField(uid, onUid, Modifier.fillMaxWidth(), label = { Text("6–15 digit UID") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                Button(onClick = onSave, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold)) { Text("SAVE FREE FIRE DETAILS", color = Color.Black) }
-            }
+    }
+}
+
+@Composable
+private fun ProfileInfoRow(label: String, value: String, valueColor: Color = Color.White, emphasized: Boolean = false) {
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 5.dp)
+            .border(width = 0.dp, color = Color.Transparent)
+    ) {
+        Text(label, color = Muted, fontSize = 10.sp, letterSpacing = 0.5.sp)
+        Text(
+            value,
+            color = valueColor,
+            fontSize = if (emphasized) 18.sp else 14.sp,
+            fontWeight = if (emphasized) FontWeight.Black else FontWeight.Medium,
+            modifier = Modifier.padding(top = 4.dp)
+        )
+        Divider(color = Color(0xFF292929), modifier = Modifier.padding(top = 10.dp))
+    }
+}
+
+@Composable
+private fun ProfileActionButton(title: String, subtitle: String?, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(9.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Gold)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+            Text(title, color = Gold, fontWeight = FontWeight.Bold)
+            if (subtitle != null) Text(subtitle, color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp))
         }
-        OutlinedButton(onClick = {
-            val link = "https://elite-ff-tournaments-nine.vercel.app/?ref=" + userId
-            val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                .putExtra(Intent.EXTRA_SUBJECT, "Join ESPORTIX")
-                .putExtra(Intent.EXTRA_TEXT, "Join me on ESPORTIX! Sign up using my referral link: $link")
-            context.startActivity(Intent.createChooser(send, "Share ESPORTIX"))
-        }, modifier = Modifier.fillMaxWidth()) { Text("INVITE FRIENDS", color = Gold) }
-        OutlinedButton(onClick = onMyMatches, modifier = Modifier.fillMaxWidth()) { Text("MY TOURNAMENTS", color = Gold) }
-        OutlinedButton(onClick = onNotifications, modifier = Modifier.fillMaxWidth()) { Text("NOTIFICATION INBOX & SETTINGS", color = Gold) }
-        OutlinedButton(onClick = onEarn, modifier = Modifier.fillMaxWidth()) { Text("INVITE FRIENDS & EARN", color = Gold) }
-        OutlinedButton(onClick = onSupport, modifier = Modifier.fillMaxWidth()) { Text("CUSTOMER SUPPORT", color = Gold) }
-        OutlinedButton(onClick = onTerms, modifier = Modifier.fillMaxWidth()) { Text("TERMS & CONDITIONS", color = Gold) }
-        OutlinedButton(onClick = onContact, modifier = Modifier.fillMaxWidth()) { Text("CONTACT", color = Gold) }
-        OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("LOG OUT", color = Color.White) }
     }
 }
 
