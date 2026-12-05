@@ -1012,7 +1012,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.LeaderboardScreen(row
 @Composable
 private fun androidx.compose.foundation.layout.ColumnScope.ProfileScreen(email: String, userId: String, name: String, uid: String, joined: Int, played: Int, kills: Int, wins: Int, earnings: String, onName: (String) -> Unit, onUid: (String) -> Unit, onSave: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    Column(Modifier.fillMaxWidth().weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("MY PROFILE", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
         Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
             Column(Modifier.padding(18.dp)) {
