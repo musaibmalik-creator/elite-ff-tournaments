@@ -75,7 +75,7 @@ jobs:
         run: cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/ESPORTIX.apk
 
       - name: Publish signed APK as a direct website download
-        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+        if: ${{ vars.ESPORTIX_NATIVE_RELEASE_READY == 'true' && env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
