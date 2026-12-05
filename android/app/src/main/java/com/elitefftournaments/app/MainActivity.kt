@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
+import androidx.core.view.WindowCompat
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.rememberScrollState
@@ -53,6 +54,8 @@ private val Muted = Color(0xFFAAAAAA)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Draw edge-to-edge; Compose applies explicit status/navigation bar insets.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = android.graphics.Color.rgb(8, 8, 8)
         window.navigationBarColor = android.graphics.Color.rgb(8, 8, 8)
         setContent { EsporTixApp() }
