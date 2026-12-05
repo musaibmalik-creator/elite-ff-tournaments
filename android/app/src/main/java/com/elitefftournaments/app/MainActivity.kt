@@ -538,7 +538,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("LIVE TOURNAMENTS", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f), letterSpacing = 1.sp)
+            Text("TOURNAMENT SCHEDULE", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f), letterSpacing = 1.sp)
             TextButton(onClick = onRefresh) { Text("↻ REFRESH", color = Gold, fontSize = 10.sp) }
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
