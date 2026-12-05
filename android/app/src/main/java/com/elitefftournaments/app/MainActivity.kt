@@ -1164,7 +1164,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.LeaderboardScreen(row
 @Composable
 private fun androidx.compose.foundation.layout.ColumnScope.EarnScreen(userId: String, onWatchEarn: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val referralLink = "https://elite-ff-website.vercel.app/?ref=" + userId
+    val referralLink = "https://elite-ff-tournaments-nine.vercel.app/?ref=" + userId
     Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(15.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp)) {
@@ -1265,10 +1265,24 @@ private fun androidx.compose.foundation.layout.ColumnScope.TermsScreen() {
 
 @Composable
 private fun androidx.compose.foundation.layout.ColumnScope.ContactScreen(onBack: () -> Unit) {
-    Column(Modifier.fillMaxWidth().weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("CONTACT", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
-        Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
-            Text("Tournament ya wallet related issue ho to admin se contact karein.", color = Muted, modifier = Modifier.padding(18.dp))
+    val context = androidx.compose.ui.platform.LocalContext.current
+    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(18.dp)) {
+                Text("ESPORTIX PLAYER CARE", color = Muted, fontSize = 9.sp, letterSpacing = 1.4.sp)
+                Text("CONTACT SUPPORT", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
+                Text("Tournament, wallet, deposit ya withdrawal issue ke liye support team ko message karein.", color = Color.White, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) {
+                Text("TELEGRAM SUPPORT", color = Gold, fontWeight = FontWeight.Bold)
+                Text("@NocTyx001", color = Color.White, fontSize = 15.sp, modifier = Modifier.padding(top = 5.dp))
+                Text("Please include your registered email and transaction reference when contacting support. Never share your password or OTP.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
+            }
+        }
+        Button(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/NocTyx001"))) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
+            Text("OPEN TELEGRAM SUPPORT", fontWeight = FontWeight.Black)
         }
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("BACK TO PROFILE", color = Gold) }
     }
@@ -1315,7 +1329,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.ProfileScreen(email: 
             }
         }
         OutlinedButton(onClick = {
-            val link = "https://elite-ff-website.vercel.app/?ref=" + userId
+            val link = "https://elite-ff-tournaments-nine.vercel.app/?ref=" + userId
             val send = Intent(Intent.ACTION_SEND).setType("text/plain")
                 .putExtra(Intent.EXTRA_SUBJECT, "Join ESPORTIX")
                 .putExtra(Intent.EXTRA_TEXT, "Join me on ESPORTIX! Sign up using my referral link: $link")
