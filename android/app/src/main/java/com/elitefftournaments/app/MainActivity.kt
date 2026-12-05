@@ -1234,8 +1234,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     val total = numeric + fee
 
     Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 14.dp, vertical = 12.dp)) {
-        Text("WALLET & PAYMENTS", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
-        Text("Manage your balance and payment activity", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp, bottom = 12.dp))
+        Text(if (tab == "DEPOSIT") "DEPOSIT" else "WITHDRAW", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
+        Text(if (tab == "DEPOSIT") "Add funds and view your deposit history" else "Request payout and view your withdrawal history", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp, bottom = 12.dp))
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(20.dp)) {
                 Text("AVAILABLE BALANCE", color = Muted, fontSize = 11.sp)
@@ -1244,8 +1244,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
             }
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("DEPOSIT", "WITHDRAW", "HISTORY").forEach { item ->
-                Button(onClick = { tab = item; depositStep = 1; note = "" }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (tab == item) Gold else Panel, contentColor = if (tab == item) Color.Black else Color.White)) { Text(item, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+            listOf("DEPOSIT", "WITHDRAW").forEach { item ->
+                Button(onClick = { tab = item; amount = ""; utr = ""; upi = ""; depositStep = 1; note = "" }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (tab == item) Gold else Panel, contentColor = if (tab == item) Color.Black else Color.White)) { Text(item, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
             }
         }
         if (tab == "DEPOSIT") {
@@ -1317,10 +1317,27 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         }
                     }
                 }
-                item {
-                    OutlinedButton(onClick = { tab = "HISTORY" }, modifier = Modifier.fillMaxWidth()) { Text("VIEW DEPOSIT HISTORY  ›", color = Gold) }
+                item { Text("DEPOSIT HISTORY", color = Gold, fontWeight = FontWeight.Bold) }
+                if (deposits.isEmpty()) item { Text("No deposit history yet.", color = Muted) }
+                items(deposits) { row ->
+                    Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
+                        Column(Modifier.padding(14.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("+ ₹${row.optString("amount", "0")}", color = Gold, fontWeight = FontWeight.Bold)
+                                Text(row.optString("status", "pending").uppercase(), color = if (row.optString("status") == "approved") Color(0xFF58D68D) else Gold)
+                            }
+                            Text("Fee ₹${row.optString("fee_amount", "0")} · Paid ₹${row.optString("paid_amount", row.optString("amount", "0"))}", color = Muted, fontSize = 11.sp)
+                            Text("UTR: ${row.optString("utr", row.optString("transaction_id", "—"))}", color = Muted, fontSize = 11.sp)
+                            Text(row.optString("rejection_reason", ""), color = Color(0xFFFF7777), fontSize = 11.sp)
+                            if (!row.isNull("payment_proof_path")) {
+                                Button(onClick = { scope.launch { try { val url = Backend.signedUrl("deposit-proofs", row.optString("payment_proof_path"), token); context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) { note = e.message ?: "Could not open proof." } } }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF174B39))) { Text("VIEW PAYMENT PROOF") }
+                            } else if (row.optString("status") == "pending") {
+                                OutlinedButton(onClick = { proofFor = row.optString("id"); screenshotPicker.launch("image/*") }) { Text("UPLOAD PAYMENT SCREENSHOT", color = Gold) }
+                            }
+                        }
+                    }
                 }
-            }
+        }
         } else if (tab == "WITHDRAW") {
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
@@ -1348,29 +1365,6 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         }
                     }
                 }
-            }
-        } else {
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text("DEPOSIT HISTORY", color = Gold, fontWeight = FontWeight.Bold) }
-                if (deposits.isEmpty()) item { Text("No deposit history yet.", color = Muted) }
-                items(deposits) { row ->
-                    Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
-                        Column(Modifier.padding(14.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("+ ₹${row.optString("amount", "0")}", color = Gold, fontWeight = FontWeight.Bold)
-                                Text(row.optString("status", "pending").uppercase(), color = if (row.optString("status") == "approved") Color(0xFF58D68D) else Gold)
-                            }
-                            Text("Fee ₹${row.optString("fee_amount", "0")} · Paid ₹${row.optString("paid_amount", row.optString("amount", "0"))}", color = Muted, fontSize = 11.sp)
-                            Text("UTR: ${row.optString("utr", row.optString("transaction_id", "—"))}", color = Muted, fontSize = 11.sp)
-                            Text(row.optString("rejection_reason", ""), color = Color(0xFFFF7777), fontSize = 11.sp)
-                            if (!row.isNull("payment_proof_path")) {
-                                Button(onClick = { scope.launch { try { val url = Backend.signedUrl("deposit-proofs", row.optString("payment_proof_path"), token); context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) { note = e.message ?: "Could not open proof." } } }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF174B39))) { Text("VIEW PAYMENT PROOF") }
-                            } else if (row.optString("status") == "pending") {
-                                OutlinedButton(onClick = { proofFor = row.optString("id"); screenshotPicker.launch("image/*") }) { Text("UPLOAD PAYMENT SCREENSHOT", color = Gold) }
-                            }
-                        }
-                    }
-                }
                 item { Text("WITHDRAWAL HISTORY", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp)) }
                 if (withdrawals.isEmpty()) item { Text("No withdrawal history yet.", color = Muted) }
                 items(withdrawals) { row ->
@@ -1395,21 +1389,6 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         }
                     }
                 }
-                item { Text("WALLET ACTIVITY", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp)) }
-                if (ledger.isEmpty()) item { Text("No wallet activity yet.", color = Muted) }
-                items(ledger) { row ->
-                    Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
-                        Column(Modifier.padding(12.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(row.optString("type", "activity").replace('_',' ').uppercase(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                                Text((if (row.optDouble("amount", 0.0) >= 0) "+" else "") + "₹" + row.optString("amount", "0"), color = if (row.optDouble("amount", 0.0) >= 0) Color(0xFF58D68D) else Gold)
-                            }
-                            Text(row.optString("description", row.optString("status", "")), color = Muted, fontSize = 10.sp)
-                            Text(row.optString("created_at", ""), color = Muted, fontSize = 9.sp)
-                        }
-                    }
-                }
-            }
         }
         if (note.isNotBlank()) Text(note, color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
     }
