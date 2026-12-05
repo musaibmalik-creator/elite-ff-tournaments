@@ -201,11 +201,16 @@ private fun EsporTixApp() {
                     mode = authMode, email = emailInput, password = passwordInput,
                     message = message, busy = busy,
                     onEmail = { emailInput = it }, onPassword = { passwordInput = it },
-                    onMode = { authMode = it; message = "" },
+                    onMode = { authMode = if (it == "SIGNUP") "SIGNUP" else if (it == "RESET") "RESET" else "LOGIN"; message = "" },
                     onSubmit = {
                         scope.launch {
                             busy = true; message = ""
                             try {
+                                if (authMode == "RESET") {
+                                    Backend.sendPasswordReset(emailInput.trim())
+                                    message = "Password reset email sent. Inbox check karein."
+                                    return@launch
+                                }
                                 val result = if (authMode == "LOGIN") Backend.signIn(emailInput.trim(), passwordInput)
                                              else Backend.signUp(emailInput.trim(), passwordInput)
                                 val access = result.optString("access_token")
@@ -286,19 +291,16 @@ private fun AuthScreen(mode: String, email: String, password: String, message: S
                 Spacer(Modifier.height(16.dp))
                 OutlinedTextField(email, onEmail, Modifier.fillMaxWidth(), label = { Text("Email") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
                 Spacer(Modifier.height(10.dp))
-                OutlinedTextField(password, onPassword, Modifier.fillMaxWidth(), label = { Text("Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+                if (mode != "RESET") OutlinedTextField(password, onPassword, Modifier.fillMaxWidth(), label = { Text("Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
                 if (message.isNotBlank()) Text(message, color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
-                Button(onClick = onSubmit, enabled = !busy && email.isNotBlank() && password.isNotBlank(), modifier = Modifier.fillMaxWidth().padding(top = 18.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
-                    Text(if (busy) "PLEASE WAIT…" else if (mode == "LOGIN") "LOGIN" else "CREATE ACCOUNT", fontWeight = FontWeight.Black)
+                Button(onClick = onSubmit, enabled = !busy && email.isNotBlank() && (mode == "RESET" || password.isNotBlank()), modifier = Modifier.fillMaxWidth().padding(top = 18.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
+                    Text(if (busy) "PLEASE WAIT…" else if (mode == "LOGIN") "LOGIN" else if (mode == "RESET") "SEND RESET EMAIL" else "CREATE ACCOUNT", fontWeight = FontWeight.Black)
                 }
                 TextButton(onClick = { onMode(if (mode == "LOGIN") "SIGNUP" else "LOGIN") }, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (mode == "LOGIN") "NEW HERE?  CREATE ACCOUNT" else "ALREADY REGISTERED?  LOGIN", color = Gold)
+                    Text(if (mode == "LOGIN") "NEW HERE?  CREATE ACCOUNT" else "BACK TO LOGIN", color = Gold)
                 }
-                TextButton(onClick = { onMode("RESET") }, modifier = Modifier.fillMaxWidth()) { Text("Forgot password?", color = Muted, fontSize = 11.sp) }
+                if (mode == "LOGIN") TextButton(onClick = { onMode("RESET") }, modifier = Modifier.fillMaxWidth()) { Text("Forgot password?", color = Muted, fontSize = 11.sp) }
             }
-        }
-        if (mode == "RESET") {
-            TextButton(onClick = onSubmit, modifier = Modifier.fillMaxWidth()) { Text("SEND PASSWORD RESET EMAIL", color = Gold) }
         }
         Text("ORIGINAL ESPORTIX ANDROID EXPERIENCE", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 22.dp))
     }
@@ -654,10 +656,198 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     }
 }
 
-private suspend fun loadWalletHistory(token: String, userId: String, update: (Pair<List<JSONObject>, List<JSONObject>>) -> Unit) {
+private suspend fun loadWalletHistory(token: String, userId: String, updateDeposits: (List<JSONObject>) -> Unit, updateWithdrawals: (List<JSONObject>) -> Unit) {
     val deps = Backend.loadRows("/rest/v1/deposits?select=*&user_id=eq.$userId&order=created_at.desc&limit=100", token)
     val wds = Backend.loadRows("/rest/v1/withdrawals?select=*&user_id=eq.$userId&order=created_at.desc&limit=100", token)
-    update((0 until deps.length()).map { deps.getJSONObject(it) } to (0 until wds.length()).map { wds.getJSONObject(it) })
+    updateDeposits((0 until deps.length()).map { deps.getJSONObject(it) })
+    updateWithdrawals((0 until wds.length()).map { wds.getJSONObject(it) })
+}
+
+
+private data class MyTournamentItem(val player: JSONObject, val tournament: JSONObject)
+
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.MyTournamentsScreen(token: String, userId: String) {
+    var rows by remember { mutableStateOf(listOf<MyTournamentItem>()) }
+    var busy by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf("") }
+    var selected by remember { mutableStateOf<MyTournamentItem?>(null) }
+    var roomText by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    suspend fun reload() {
+        busy = true; error = ""
+        try {
+            val players = Backend.loadRows("/rest/v1/players?select=id,tournament_id,status,slot_number,team_name,created_at&user_id=eq.$userId&order=created_at.desc", token)
+            val result = mutableListOf<MyTournamentItem>()
+            for (i in 0 until players.length()) {
+                val player = players.getJSONObject(i)
+                val tid = player.optString("tournament_id")
+                if (tid.isBlank() || tid == "null") continue
+                val t = Backend.loadRows("/rest/v1/tournaments?select=id,name,sport,entry_fee,prize_pool,starts_at,status,map_name,per_kill,booyah_reward&id=eq.$tid&limit=1", token)
+                if (t.length() > 0) result.add(MyTournamentItem(player, t.getJSONObject(0)))
+            }
+            rows = result
+        } catch (e: Exception) { error = e.message ?: "Could not load your tournaments." }
+        finally { busy = false }
+    }
+    LaunchedEffect(token, userId) { reload() }
+
+    Column(Modifier.fillMaxWidth().weight(1f).padding(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("MY TOURNAMENTS", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+            TextButton(onClick = { scope.launch { reload() } }) { Text("REFRESH", color = Gold) }
+        }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
+        if (error.isNotBlank()) Text(error, color = Color(0xFFFF7777), fontSize = 12.sp)
+        if (!busy && rows.isEmpty() && error.isBlank()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("You have not joined any tournament yet.", color = Muted) }
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(rows) { item ->
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+                    Column(Modifier.padding(15.dp)) {
+                        Text(item.tournament.optString("name", "Tournament"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text(item.tournament.optString("sport", "").replace('_',' ').uppercase(), color = Gold, fontSize = 11.sp)
+                        Text("Slot: ${item.player.optInt("slot_number", 0)}  ·  Status: ${item.player.optString("status", "pending").uppercase()}", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
+                        Text("Entry ₹${item.tournament.optString("entry_fee", "0")}  ·  Prize ₹${item.tournament.optString("prize_pool", "0")}", color = Muted, fontSize = 11.sp)
+                        Button(onClick = { selected = item; roomText = "" }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("MATCH DETAILS") }
+                    }
+                }
+            }
+        }
+    }
+
+    if (selected != null) {
+        AlertDialog(
+            onDismissRequest = { selected = null },
+            containerColor = Panel,
+            title = { Text(selected?.tournament?.optString("name", "Match") ?: "Match", color = Gold) },
+            text = {
+                Column {
+                    Text("Mode: ${selected?.tournament?.optString("sport")?.replace('_',' ')}", color = Color.White)
+                    Text("Status: ${selected?.player?.optString("status")?.uppercase()}", color = Muted)
+                    Text("Room ID and password are only visible to confirmed players, 7 minutes before match start.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                    if (roomText.isNotBlank()) Text(roomText, color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                    Button(onClick = {
+                        val item = selected!!
+                        scope.launch {
+                            roomText = "Checking secure room access..."
+                            try {
+                                if (item.player.optString("status") != "confirmed") throw IOException("Your registration is not confirmed yet.")
+                                val start = item.tournament.optString("starts_at")
+                                if (start.isBlank() || start == "null") throw IOException("Match start time is not set.")
+                                val release = java.time.Instant.parse(start).toEpochMilli() - 7L*60*1000
+                                if (System.currentTimeMillis() < release) {
+                                    val mins = ((release - System.currentTimeMillis()) / 60000L) + 1
+                                    throw IOException("Room details locked. Available in about $mins minute(s).")
+                                }
+                                val room = Backend.loadRows("/rest/v1/tournament_room_details?select=room_id,room_password,custom_id,custom_password&tournament_id=eq.${item.tournament.optString("id")}&limit=1", token)
+                                if (room.length() == 0) throw IOException("Admin has not released room details yet.")
+                                val data = room.getJSONObject(0)
+                                roomText = "Room ID: ${data.optString("room_id", "—")}\nPassword: ${data.optString("room_password", "—")}\nCustom ID: ${data.optString("custom_id", "—")}\nCustom Password: ${data.optString("custom_password", "—")}"
+                            } catch (e: Exception) { roomText = e.message ?: "Room details unavailable." }
+                        }
+                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("CHECK ROOM DETAILS") }
+                }
+            },
+            confirmButton = { TextButton(onClick = { selected = null }) { Text("CLOSE", color = Muted) } }
+        )
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.NotificationsScreen(token: String, userId: String) {
+    val scope = rememberCoroutineScope()
+    var rows by remember { mutableStateOf(listOf<JSONObject>()) }
+    var busy by remember { mutableStateOf(true) }
+    var note by remember { mutableStateOf("") }
+    var enabled by remember { mutableStateOf(true) }
+    var match by remember { mutableStateOf(true) }
+    var tournament by remember { mutableStateOf(true) }
+    var room by remember { mutableStateOf(true) }
+    var wallet by remember { mutableStateOf(true) }
+    var announcements by remember { mutableStateOf(true) }
+
+    suspend fun reload() {
+        busy = true
+        try {
+            val data = Backend.loadRows("/rest/v1/user_notifications?select=id,title,body,notification_type,tournament_id,created_at,read_at&user_id=eq.$userId&order=created_at.desc&limit=50", token)
+            rows = (0 until data.length()).map { data.getJSONObject(it) }
+            val prefs = Backend.loadRows("/rest/v1/user_notification_preferences?select=enabled,match_notifications,tournament_notifications,room_notifications,wallet_notifications,announcement_notifications&user_id=eq.$userId&limit=1", token)
+            if (prefs.length() > 0) {
+                val p = prefs.getJSONObject(0)
+                enabled = p.optBoolean("enabled", true); match = p.optBoolean("match_notifications", true)
+                tournament = p.optBoolean("tournament_notifications", true); room = p.optBoolean("room_notifications", true)
+                wallet = p.optBoolean("wallet_notifications", true); announcements = p.optBoolean("announcement_notifications", true)
+            }
+        } catch (e: Exception) { note = e.message ?: "Notifications could not be loaded." }
+        finally { busy = false }
+    }
+    LaunchedEffect(token, userId) { reload() }
+
+    Column(Modifier.fillMaxWidth().weight(1f).padding(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("NOTIFICATION INBOX", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+            TextButton(onClick = { scope.launch { reload() } }) { Text("REFRESH", color = Gold) }
+        }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
+        if (note.isNotBlank()) Text(note, color = Gold, fontSize = 11.sp)
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            if (rows.isEmpty() && !busy) item { Text("No notifications yet.", color = Muted) }
+            items(rows) { item ->
+                Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
+                    Column(Modifier.padding(13.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(item.optString("title", "Notification"), color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            if (item.isNull("read_at")) Text("NEW", color = Color(0xFF58D68D), fontSize = 9.sp)
+                        }
+                        Text(item.optString("body", ""), color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                        Text(item.optString("created_at", ""), color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 6.dp))
+                        if (item.isNull("read_at")) TextButton(onClick = {
+                            scope.launch {
+                                try {
+                                    Backend.request("/rest/v1/user_notifications?id=eq.${item.optString("id")}&user_id=eq.$userId", token, "PATCH", JSONObject().put("read_at", java.time.Instant.now().toString()), "return=minimal")
+                                    reload()
+                                } catch (e: Exception) { note = e.message ?: "Could not mark read." }
+                            }
+                        }) { Text("MARK AS READ", color = Gold) }
+                    }
+                }
+            }
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text("NOTIFICATION PREFERENCES", color = Gold, fontWeight = FontWeight.Black)
+                        PrefRow("All notifications", enabled) { enabled = it }
+                        PrefRow("Match alerts", match) { match = it }
+                        PrefRow("Tournament updates", tournament) { tournament = it }
+                        PrefRow("Room details", room) { room = it }
+                        PrefRow("Wallet activity", wallet) { wallet = it }
+                        PrefRow("Announcements", announcements) { announcements = it }
+                        Button(onClick = {
+                            scope.launch {
+                                try {
+                                    val body = JSONObject().put("user_id", userId).put("enabled", enabled)
+                                        .put("match_notifications", match).put("tournament_notifications", tournament)
+                                        .put("room_notifications", room).put("wallet_notifications", wallet)
+                                        .put("announcement_notifications", announcements)
+                                    Backend.request("/rest/v1/user_notification_preferences?on_conflict=user_id", token, "POST", body, "resolution=merge-duplicates,return=minimal")
+                                    note = "Notification preferences saved."
+                                } catch (e: Exception) { note = e.message ?: "Settings save failed." }
+                            }
+                        }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("SAVE SETTINGS") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PrefRow(label: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable { onChecked(!checked) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = Color.White, modifier = Modifier.weight(1f), fontSize = 12.sp)
+        Checkbox(checked = checked, onCheckedChange = onChecked, colors = CheckboxDefaults.colors(checkedColor = Gold))
+    }
 }
 
 @Composable
