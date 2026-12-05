@@ -87,6 +87,10 @@ private object Backend {
         JSONArray(request(path, token))
     }
 
+    suspend fun rpc(name: String, token: String, args: JSONObject): String = withContext(Dispatchers.IO) {
+        request("/rest/v1/rpc/$name", token, "POST", args)
+    }
+
     suspend fun saveProfile(token: String, userId: String, name: String, uid: String) = withContext(Dispatchers.IO) {
         val body = JSONObject().put("ff_name", name).put("ff_uid", uid)
         request("/rest/v1/profiles?id=eq.$userId", token, "PATCH", body, "return=minimal")
@@ -183,7 +187,16 @@ private fun EsporTixApp() {
                     if (message.isNotBlank()) Text(message, color = Gold, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 12.sp)
                     when (page) {
                         "HOME" -> HomeScreen(wallet, tournaments.size, onNavigate = { page = it })
-                        "MATCHES" -> MatchesScreen(tournaments, busy, onRefresh = { loadAppData(token!!, userId) })
+                        "MATCHES" -> MatchesScreen(tournaments, busy, token!!, onRefresh = { loadAppData(token!!, userId) }, onJoin = { tournamentId, slot ->
+                            val resultText = Backend.rpc("join_tournament_with_wallet", token!!,
+                                JSONObject().put("p_tournament_id", tournamentId).put("p_slot_number", slot))
+                            val resultJson = try {
+                                val arr = JSONArray(resultText)
+                                if (arr.length() > 0) arr.getJSONObject(0) else JSONObject()
+                            } catch (_: Exception) { JSONObject(resultText) }
+                            loadAppData(token!!, userId)
+                            "Payment successful! ₹${resultJson.optDouble("charged", 0.0)} charged. Slot ${resultJson.optInt("slot_number", slot)} · ${resultJson.optString("team_status", "confirmed").uppercase()}"
+                        })
                         "WALLET" -> WalletScreen(wallet, message)
                         "TOP" -> LeaderboardScreen(leaderboard)
                         else -> ProfileScreen(email, ffName, ffUid, onName = { ffName = it }, onUid = { ffUid = it }, onSave = {
@@ -272,7 +285,20 @@ private fun androidx.compose.foundation.layout.ColumnScope.HomeScreen(wallet: St
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(matches: List<JSONObject>, busy: Boolean, onRefresh: () -> Unit) {
+private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
+    matches: List<JSONObject>, busy: Boolean, token: String,
+    onRefresh: () -> Unit, onJoin: suspend (String, Int) -> String
+) {
+    var selectedMatch by remember { mutableStateOf<JSONObject?>(null) }
+    var totalSlots by remember { mutableIntStateOf(0) }
+    var occupiedSlots by remember { mutableStateOf(setOf<Int>()) }
+    var selectedSlot by remember { mutableIntStateOf(0) }
+    var slotMessage by remember { mutableStateOf("") }
+    var rulesAccepted by remember { mutableStateOf(false) }
+    var loadingSlots by remember { mutableStateOf(false) }
+    var joining by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
     Column(Modifier.fillMaxWidth().weight(1f).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("MATCHES", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
@@ -282,6 +308,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(matches
         if (matches.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No tournaments available right now.", color = Muted) }
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(matches) { match ->
+                val matchId = match.optString("id")
                 Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
                     Column(Modifier.padding(16.dp)) {
                         Text(match.optString("title", match.optString("name", "Tournament")), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
@@ -292,11 +319,95 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(matches
                             Metric("STATUS", match.optString("status", "open").uppercase())
                         }
                         Text(match.optString("starts_at", "Schedule to be announced"), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
-                        Text("Registration and secure slot payment will be enabled in the next native module.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
+                        Button(
+                            onClick = {
+                                selectedMatch = match
+                                selectedSlot = 0
+                                rulesAccepted = false
+                                slotMessage = ""
+                                loadingSlots = true
+                                scope.launch {
+                                    try {
+                                        val raw = Backend.rpc("get_tournament_slot_status", token, JSONObject().put("p_tournament_id", matchId))
+                                        val status = try {
+                                            val arr = JSONArray(raw)
+                                            if (arr.length() > 0) arr.getJSONObject(0) else JSONObject()
+                                        } catch (_: Exception) { JSONObject(raw) }
+                                        totalSlots = status.optInt("total_slots", 0)
+                                        val occupied = status.optJSONArray("occupied_slots")
+                                        occupiedSlots = if (occupied == null) emptySet() else (0 until occupied.length()).mapNotNull { occupied.optInt(it).takeIf { n -> n > 0 } }.toSet()
+                                        if (status.optBoolean("is_registered")) slotMessage = "You are already registered in this tournament."
+                                        else if (totalSlots == 0) slotMessage = "Slot capacity is not available."
+                                    } catch (e: Exception) { slotMessage = e.message ?: "Could not load slots." }
+                                    finally { loadingSlots = false }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)
+                        ) { Text("VIEW SLOTS / JOIN", fontWeight = FontWeight.Black) }
                     }
                 }
             }
         }
+    }
+
+    if (selectedMatch != null) {
+        AlertDialog(
+            onDismissRequest = { if (!joining) selectedMatch = null },
+            containerColor = Panel,
+            title = { Text("SELECT YOUR SLOT", color = Gold, fontWeight = FontWeight.Black) },
+            text = {
+                Column {
+                    Text(selectedMatch?.optString("title", "Tournament") ?: "Tournament", color = Color.White, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    if (loadingSlots) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
+                    else if (totalSlots > 0 && slotMessage.isBlank()) {
+                        Text("Available slots: ${(1..totalSlots).count { it !in occupiedSlots }} / $totalSlots", color = Muted, fontSize = 12.sp)
+                        Spacer(Modifier.height(10.dp))
+                        LazyColumn(Modifier.heightIn(max = 230.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items((1..totalSlots).toList()) { slot ->
+                                val occupied = slot in occupiedSlots
+                                val chosen = slot == selectedSlot
+                                OutlinedButton(
+                                    onClick = { selectedSlot = slot },
+                                    enabled = !occupied,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        containerColor = if (chosen) Gold else Color.Transparent,
+                                        contentColor = if (chosen) Color.Black else Color.White,
+                                        disabledContentColor = Muted
+                                    )
+                                ) { Text(if (occupied) "SLOT $slot · FULL" else if (chosen) "SLOT $slot · SELECTED" else "SLOT $slot") }
+                            }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = rulesAccepted, onCheckedChange = { rulesAccepted = it }, colors = CheckboxDefaults.colors(checkedColor = Gold))
+                            Text("I agree to tournament rules", color = Muted, fontSize = 11.sp)
+                        }
+                    }
+                    if (slotMessage.isNotBlank()) Text(slotMessage, color = Gold, fontSize = 12.sp)
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val tournamentId = selectedMatch?.optString("id").orEmpty()
+                        scope.launch {
+                            joining = true
+                            slotMessage = "Processing wallet payment…"
+                            try {
+                                slotMessage = onJoin(tournamentId, selectedSlot)
+                                selectedMatch = null
+                            } catch (e: Exception) { slotMessage = e.message ?: "Tournament join failed." }
+                            finally { joining = false }
+                        }
+                    },
+                    enabled = !loadingSlots && !joining && selectedSlot > 0 && rulesAccepted && selectedSlot !in occupiedSlots && slotMessage.isBlank(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)
+                ) { Text(if (joining) "PROCESSING…" else "JOIN & PAY") }
+            },
+            dismissButton = { TextButton(onClick = { if (!joining) selectedMatch = null }) { Text("CLOSE", color = Muted) } }
+        )
     }
 }
 
