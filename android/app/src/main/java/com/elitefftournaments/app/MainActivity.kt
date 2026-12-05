@@ -594,7 +594,7 @@ private fun EsporTixApp(deepLink: String? = null) {
                         "WATCH_EARN" -> WatchEarnScreen(onBack = { page = "EARN" })
                         "SUPPORT" -> SupportScreen()
                         "TERMS" -> TermsScreen()
-                        "PROFILE" -> ProfileLandingScreen(onSettings = { page = "SETTINGS" }, onMyProfile = { page = "MY_PROFILE" }, onLogout = {
+                        "PROFILE" -> ProfileLandingScreen(onMyProfile = { page = "SETTINGS" }, onLogout = {
                             SecureSessionStore.clear(context); token = null; refreshToken = ""; userId = ""; email = ""; page = "HOME"
                         })
                         "SETTINGS" -> AccountSettingsScreen(email = email, onBack = { page = "PROFILE" }, onSave = { accountName, newEmail, newPassword ->
@@ -615,21 +615,25 @@ private fun EsporTixApp(deepLink: String? = null) {
                                 finally { busy = false }
                             }
                         })
-                        "MY_PROFILE" -> PlayerProfileScreen(email, userId, wallet, ffName, ffUid, joinedMatches, playedMatches, totalKills, totalWins, earnings, onName = { ffName = it }, onUid = { ffUid = it }, onSupport = { page = "SUPPORT" }, onTerms = { page = "TERMS" }, onContact = { page = "CONTACT" }, onSave = {
+                        "MY_PROFILE" -> AccountSettingsScreen(email = email, onBack = { page = "PROFILE" }, onSave = { accountName, newEmail, newPassword ->
                             scope.launch {
-                                if (ffName.trim().isBlank() || !Regex("^[0-9]{6,15}$").matches(ffUid.trim())) {
-                                    message = "Free Fire Name enter karo aur valid 6–15 digit UID likho."
-                                    return@launch
-                                }
-                                busy = true
-                                try { Backend.saveProfile(token!!, userId, ffName.trim(), ffUid.trim()); message = "Free Fire details saved." }
-                                catch (e: Exception) { message = e.message ?: "Save failed" }
+                                busy = true; message = ""
+                                try {
+                                    if (newEmail.isNotBlank() && !android.util.Patterns.EMAIL_ADDRESS.matcher(newEmail.trim()).matches()) throw IOException("Valid email address enter karo.")
+                                    if (newPassword.isNotBlank()) passwordValidationError(newPassword)?.let { throw IOException(it) }
+                                    Backend.updateAccount(token!!, accountName, newEmail, newPassword)
+                                    message = when {
+                                        newEmail.isNotBlank() && newPassword.isNotBlank() -> "Account update request sent. Email change ke liye confirmation link check karo; password updated."
+                                        newEmail.isNotBlank() -> "Email change confirmation link bhej diya gaya hai. Inbox check karo."
+                                        newPassword.isNotBlank() -> "Password successfully update ho gaya."
+                                        else -> "Account name successfully update ho gaya."
+                                    }
+                                    if (newEmail.isNotBlank()) { email = newEmail.trim(); SecureSessionStore.save(context, mapOf("email" to email)) }
+                                } catch (e: Exception) { message = e.message ?: "Account update failed." }
                                 finally { busy = false }
                             }
-                        }, onMyMatches = { page = "MY_MATCHES" }, onNotifications = { page = "NOTIFICATIONS" }, onLogout = {
-                            SecureSessionStore.clear(context); token = null; refreshToken = ""; userId = ""; email = ""; page = "HOME"
                         })
-                        else -> ProfileLandingScreen(onSettings = { page = "SETTINGS" }, onMyProfile = { page = "MY_PROFILE" }, onLogout = {
+                        else -> ProfileLandingScreen(onMyProfile = { page = "SETTINGS" }, onLogout = {
                             SecureSessionStore.clear(context); token = null; refreshToken = ""; userId = ""; email = ""; page = "HOME"
                         })
                     }
@@ -2209,17 +2213,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.PlayerProfileScreen(e
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.ProfileLandingScreen(onSettings: () -> Unit, onMyProfile: () -> Unit, onLogout: () -> Unit) {
+private fun androidx.compose.foundation.layout.ColumnScope.ProfileLandingScreen(onMyProfile: () -> Unit, onLogout: () -> Unit) {
     Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("PROFILE", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("YOUR ESPORTIX ACCOUNT", color = Gold, fontWeight = FontWeight.Black, fontSize = 14.sp)
-                Text("Manage your account details and player profile.", color = Muted, fontSize = 12.sp)
-            }
-        }
-        ProfileActionButton("⚙  SETTING", "Change account name, email address and password", onSettings)
-        ProfileActionButton("👤  MY PROFILE", "Player details, Free Fire UID, statistics and tournaments", onMyProfile)
+        Text("SETTING", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+        ProfileActionButton("👤  MY PROFILE", "Manage your name, email address and password", onMyProfile)
         OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF444444))) {
             Text("LOGOUT", color = Color.White, fontWeight = FontWeight.Bold)
         }
