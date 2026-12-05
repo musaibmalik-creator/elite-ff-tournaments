@@ -233,7 +233,7 @@ private fun AuthScreen(mode: String, email: String, password: String, message: S
 }
 
 @Composable
-private fun HomeScreen(wallet: String, matchCount: Int, onNavigate: (String) -> Unit) {
+private fun androidx.compose.foundation.layout.ColumnScope.HomeScreen(wallet: String, matchCount: Int, onNavigate: (String) -> Unit) {
     LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(20.dp)) {
@@ -272,7 +272,7 @@ private fun HomeScreen(wallet: String, matchCount: Int, onNavigate: (String) -> 
 }
 
 @Composable
-private fun MatchesScreen(matches: List<JSONObject>, busy: Boolean, onRefresh: () -> Unit) {
+private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(matches: List<JSONObject>, busy: Boolean, onRefresh: () -> Unit) {
     Column(Modifier.fillMaxWidth().weight(1f).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("MATCHES", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
@@ -301,7 +301,7 @@ private fun MatchesScreen(matches: List<JSONObject>, busy: Boolean, onRefresh: (
 }
 
 @Composable
-private fun WalletScreen(balance: String, message: String) {
+private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(balance: String, message: String) {
     Column(Modifier.fillMaxWidth().weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("MY WALLET", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
@@ -317,7 +317,7 @@ private fun WalletScreen(balance: String, message: String) {
 }
 
 @Composable
-private fun LeaderboardScreen(rows: List<JSONObject>) {
+private fun androidx.compose.foundation.layout.ColumnScope.LeaderboardScreen(rows: List<JSONObject>) {
     val totals = rows.groupBy { it.optString("user_id", it.optString("player_uid")) }
         .map { (_, values) -> values.first() to values.sumOf { it.optDouble("amount", 0.0) } }
         .sortedByDescending { it.second }.take(100)
@@ -341,7 +341,7 @@ private fun LeaderboardScreen(rows: List<JSONObject>) {
 }
 
 @Composable
-private fun ProfileScreen(email: String, name: String, uid: String, onName: (String) -> Unit, onUid: (String) -> Unit, onSave: () -> Unit, onLogout: () -> Unit) {
+private fun androidx.compose.foundation.layout.ColumnScope.ProfileScreen(email: String, name: String, uid: String, onName: (String) -> Unit, onUid: (String) -> Unit, onSave: () -> Unit, onLogout: () -> Unit) {
     Column(Modifier.fillMaxWidth().weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("MY PROFILE", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
         Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
@@ -375,7 +375,7 @@ private fun NativeBottomNav(current: String, onPage: (String) -> Unit) {
 
 @Composable
 private fun StatCard(title: String, value: String, modifier: Modifier = Modifier) {
-    Card(modifier, colors = CardDefaults.cardColors(containerColor = Panel)) {
+    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = Panel)) {
         Column(Modifier.fillMaxWidth().padding(14.dp)) {
             Text(title, color = Muted, fontSize = 9.sp)
             Text(value, color = Gold, fontWeight = FontWeight.Black, fontSize = 16.sp, modifier = Modifier.padding(top = 5.dp))
