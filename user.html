@@ -1153,7 +1153,7 @@ async function shareReferralLink() {
     return;
   }
 
-  const link = window.location.origin + "/signup.html?ref=" + data.user.id;
+  const link = window.location.origin + "/?ref=" + encodeURIComponent(data.user.id);
   const shareData = {
     title: "Join Elite FF Tournaments",
     text: "Join me on Elite FF Tournaments! Sign up using my referral link:",
