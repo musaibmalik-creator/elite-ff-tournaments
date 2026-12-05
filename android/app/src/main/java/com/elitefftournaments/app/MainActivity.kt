@@ -54,6 +54,18 @@ private val Black = Color(0xFF080808)
 private val Panel = Color(0xFF151515)
 private val Muted = Color(0xFFAAAAAA)
 
+private fun passwordValidationError(password: String): String? {
+    if (password.length < 10) return "Password kam az kam 10 characters ka hona chahiye."
+    if (password.length > 72) return "Password 72 characters se zyada nahi ho sakta."
+    if (!Regex("[a-z]").containsMatchIn(password)) return "Password mein kam az kam 1 lowercase letter hona chahiye."
+    if (!Regex("[A-Z]").containsMatchIn(password)) return "Password mein kam az kam 1 uppercase letter hona chahiye."
+    if (!Regex("[0-9]").containsMatchIn(password)) return "Password mein kam az kam 1 number hona chahiye."
+    if (!Regex("[^A-Za-z0-9]").containsMatchIn(password)) return "Password mein kam az kam 1 special symbol hona chahiye."
+    if (password in listOf("Password123!", "Admin123!", "Welcome123!", "Qwerty123!", "123456789A!", "Iloveyou123!")) return "Ye password bohat common hai. Koi unique password choose karo."
+    if (Regex("(.)\\1{4,}").containsMatchIn(password)) return "Ek hi character ko baar baar repeat mat karo."
+    return null
+}
+
 private object SecureSessionStore {
     private const val PREFS = "esportix_native_session"
     private const val KEY_ALIAS = "esportix_session_aes_v1"
@@ -460,7 +472,7 @@ private fun EsporTixApp(deepLink: String? = null) {
                         scope.launch {
                             busy = true; message = ""
                             try {
-                                if (passwordInput.length < 10 || passwordInput.length > 72) throw IOException("Password 10–72 characters ka hona chahiye.")
+                                passwordValidationError(passwordInput)?.let { throw IOException(it) }
                                 if (passwordInput != confirmPasswordInput) throw IOException("Passwords match nahi karte.")
                                 Backend.updatePassword(token!!, passwordInput)
                                 message = "Password updated successfully."
@@ -487,6 +499,10 @@ private fun EsporTixApp(deepLink: String? = null) {
                                     Backend.sendPasswordReset(emailInput.trim())
                                     message = "Password reset email sent. Open the link on this phone to set a new password."
                                     return@launch
+                                }
+                                if (authMode == "SIGNUP") {
+                                    passwordValidationError(passwordInput)?.let { throw IOException(it) }
+                                    if (passwordInput != confirmPasswordInput) throw IOException("Passwords match nahi karte.")
                                 }
                                 val result = if (authMode == "LOGIN") Backend.signIn(emailInput.trim(), passwordInput)
                                              else Backend.signUp(emailInput.trim(), passwordInput)
@@ -771,16 +787,16 @@ private fun AuthScreen(mode: String, email: String, password: String, confirmPas
                 OutlinedTextField(email, onEmail, Modifier.fillMaxWidth(), label = { Text("Email") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
                 Spacer(Modifier.height(10.dp))
                 if (mode != "RESET") OutlinedTextField(password, onPassword, Modifier.fillMaxWidth(), label = { Text(if (mode == "UPDATE_PASSWORD") "New password" else "Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
-                if (mode == "UPDATE_PASSWORD") {
+                if (mode == "UPDATE_PASSWORD" || mode == "SIGNUP") {
                     Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(confirmPassword, onConfirmPassword, Modifier.fillMaxWidth(), label = { Text("Confirm new password") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+                    OutlinedTextField(confirmPassword, onConfirmPassword, Modifier.fillMaxWidth(), label = { Text(if (mode == "UPDATE_PASSWORD") "Confirm new password" else "Confirm password") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
                 }
                 if (message.isNotBlank()) {
                     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF29200A)), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
                         Text(message, color = Gold, fontSize = 11.sp, modifier = Modifier.padding(11.dp))
                     }
                 }
-                Button(onClick = onSubmit, enabled = !busy && email.isNotBlank() && (mode == "RESET" || password.isNotBlank()) && (mode != "UPDATE_PASSWORD" || confirmPassword.isNotBlank()), modifier = Modifier.fillMaxWidth().padding(top = 18.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
+                Button(onClick = onSubmit, enabled = !busy && email.isNotBlank() && (mode == "RESET" || password.isNotBlank()) && ((mode != "UPDATE_PASSWORD" && mode != "SIGNUP") || confirmPassword.isNotBlank()), modifier = Modifier.fillMaxWidth().padding(top = 18.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
                     Text(if (busy) "PLEASE WAIT…" else if (mode == "LOGIN") "LOGIN" else if (mode == "RESET") "SEND RESET EMAIL" else if (mode == "UPDATE_PASSWORD") "UPDATE PASSWORD" else "CREATE ACCOUNT", fontWeight = FontWeight.Black)
                 }
                 if (mode != "UPDATE_PASSWORD") {
