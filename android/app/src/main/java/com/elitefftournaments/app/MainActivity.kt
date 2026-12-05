@@ -510,11 +510,18 @@ private fun EsporTixApp() {
 
 @Composable
 private fun NativeSplashScreen() {
-    val reveal by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = 1f,
-        animationSpec = androidx.compose.animation.core.tween(1050, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-        label = "native-intro-reveal"
-    )
+    // Start at zero on every app launch, then animate the eagle-wing reveal.
+    val revealAnim = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) {
+        revealAnim.animateTo(
+            targetValue = 1f,
+            animationSpec = androidx.compose.animation.core.tween(
+                durationMillis = 1450,
+                easing = androidx.compose.animation.core.FastOutSlowInEasing
+            )
+        )
+    }
+    val reveal = revealAnim.value
     val pulse = rememberInfiniteTransition(label = "native-intro-pulse")
     val logoGlow by pulse.animateFloat(
         initialValue = 0.78f, targetValue = 1f,
