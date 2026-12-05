@@ -193,7 +193,7 @@ private fun EsporTixApp() {
                 }
                 val walletRows = Backend.loadRows("/rest/v1/wallets?select=balance&user_id=eq.$activeUserId&limit=1", activeToken)
                 wallet = if (walletRows.length() > 0) "₹" + walletRows.getJSONObject(0).optDouble("balance", 0.0).let { String.format("%.2f", it) } else "₹0.00"
-                val matches = Backend.loadRows("/rest/v1/tournaments?select=*&order=starts_at.desc&limit=50", activeToken)
+                val matches = Backend.loadRows("/rest/v1/tournaments?select=id,name,sport,description,entry_fee,prize_pool,max_teams,status,starts_at,cs_mode,image_url,per_kill,map_name,booyah_reward&order=starts_at.desc&limit=50", activeToken)
                 tournaments = (0 until matches.length()).map { matches.getJSONObject(it) }
                 val profile = Backend.loadRows("/rest/v1/profiles?select=ff_name,ff_uid&id=eq.$activeUserId&limit=1", activeToken)
                 if (profile.length() > 0) {
