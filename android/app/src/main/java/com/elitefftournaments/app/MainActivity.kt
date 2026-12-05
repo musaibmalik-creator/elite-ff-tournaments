@@ -220,6 +220,7 @@ private fun EsporTixApp() {
     var showNativeSplash by remember { mutableStateOf(true) }
     var authMode by remember { mutableStateOf("LOGIN") }
     var page by remember { mutableStateOf("HOME") }
+    var walletStartTab by remember { mutableStateOf("DEPOSIT") }
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var wallet by remember { mutableStateOf("—") }
@@ -373,7 +374,7 @@ private fun EsporTixApp() {
                             loadAppData(token!!, userId)
                             "Payment successful! ₹${resultJson.optDouble("charged", 0.0)} charged. Slot ${resultJson.optInt("slot_number", slot)} · ${resultJson.optString("team_status", "confirmed").uppercase()}"
                         })
-                        "WALLET" -> WalletScreen(token!!, userId, wallet, onRefresh = { loadAppData(token!!, userId) }, onStatus = { message = it })
+                        "WALLET" -> WalletScreen(token!!, userId, wallet, initialTab = walletStartTab, onRefresh = { loadAppData(token!!, userId) }, onStatus = { message = it })
                         "TOP" -> LeaderboardScreen(leaderboard)
                         "MY_MATCHES" -> MyTournamentsScreen(token!!, userId)
                         "NOTIFICATIONS" -> NotificationsScreen(token!!, userId)
@@ -382,7 +383,7 @@ private fun EsporTixApp() {
                         "SUPPORT" -> SupportScreen()
                         "TERMS" -> TermsScreen()
                         "CONTACT" -> ContactScreen(onBack = { page = "PROFILE" })
-                        else -> ProfileScreen(email, userId, ffName, ffUid, joinedMatches, playedMatches, totalKills, totalWins, earnings, onName = { ffName = it }, onUid = { ffUid = it }, onEarn = { page = "EARN" }, onSupport = { page = "SUPPORT" }, onTerms = { page = "TERMS" }, onContact = { page = "CONTACT" }, onSave = {
+                        else -> ProfileScreen(email, userId, wallet, ffName, ffUid, joinedMatches, playedMatches, totalKills, totalWins, earnings, onName = { ffName = it }, onUid = { ffUid = it }, onWallet = { walletStartTab = "DEPOSIT"; page = "WALLET" }, onDeposit = { walletStartTab = "DEPOSIT"; page = "WALLET" }, onWithdraw = { walletStartTab = "WITHDRAW"; page = "WALLET" }, onEarn = { page = "EARN" }, onSupport = { page = "SUPPORT" }, onTerms = { page = "TERMS" }, onContact = { page = "CONTACT" }, onSave = {
                             scope.launch {
                                 if (ffName.trim().isBlank() || !Regex("^[0-9]{6,15}$").matches(ffUid.trim())) {
                                     message = "Free Fire Name enter karo aur valid 6–15 digit UID likho."
@@ -876,13 +877,14 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: String, userId: String, balance: String, onRefresh: () -> Unit, onStatus: (String) -> Unit) {
+private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: String, userId: String, balance: String, initialTab: String = "DEPOSIT", onRefresh: () -> Unit, onStatus: (String) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     var amount by remember { mutableStateOf("") }
     var utr by remember { mutableStateOf("") }
     var upi by remember { mutableStateOf("") }
-    var tab by remember { mutableStateOf("DEPOSIT") }
+    var tab by remember(initialTab) { mutableStateOf(initialTab) }
+    var depositStep by remember { mutableIntStateOf(1) }
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
     var deposits by remember { mutableStateOf(listOf<JSONObject>()) }
@@ -964,7 +966,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("DEPOSIT", "WITHDRAW", "HISTORY").forEach { item ->
-                Button(onClick = { tab = item; note = "" }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (tab == item) Gold else Panel, contentColor = if (tab == item) Color.Black else Color.White)) { Text(item, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                Button(onClick = { tab = item; depositStep = 1; note = "" }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (tab == item) Gold else Panel, contentColor = if (tab == item) Color.Black else Color.White)) { Text(item, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
             }
         }
         if (tab == "DEPOSIT") {
@@ -972,50 +974,72 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                 item {
                     Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().border(1.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF00F5FF), Color(0xFF8B35FF), Color(0xFFFF2B9D), Color(0xFFFFB52E), Color(0xFF00FF9D), Color(0xFF00F5FF))), RoundedCornerShape(16.dp))) {
                         Column(Modifier.padding(16.dp)) {
-                            Text("ADD MONEY", color = Gold, fontWeight = FontWeight.Black)
-                            OutlinedTextField(amount, { amount = it.filter { ch -> ch.isDigit() || ch == '.' } }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text("Amount (minimum ₹10)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
-                            Text("Wallet credit: ₹${"%.2f".format(numeric)}  ·  10% fee: ₹${"%.2f".format(fee)}  ·  Total pay: ₹${"%.2f".format(total)}", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
-                            Text("SCAN & PAY WITH ANY UPI APP", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
-                            if (numeric >= 10) UpiQrCode(numeric + fee)
-                            Text("UPI ID", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
-                            Text("elightffarena@ptaxis", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            OutlinedButton(onClick = { val clip = android.content.ClipData.newPlainText("ESPORTIX UPI", "elightffarena@ptaxis"); (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(clip); note = "UPI ID copied." }, modifier = Modifier.fillMaxWidth()) { Text("COPY UPI ID") }
-                            Text("UPI app mein manually payment karo. App automatically UPI open nahi karega. Exact total amount pay karo.", color = Muted, fontSize = 11.sp)
-                            OutlinedTextField(utr, { utr = it }, Modifier.fillMaxWidth().padding(top = 12.dp), label = { Text("12-digit UTR / transaction reference") }, singleLine = true)
-                            OutlinedButton(onClick = { screenshotPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (proofUri == null) "ADD PAYMENT SCREENSHOT (OPTIONAL)" else "SCREENSHOT SELECTED") }
-                            Button(onClick = {
-                                scope.launch {
-                                    if (numeric < 10 || !Regex("^[0-9]{12}$").matches(utr.trim())) { note = "Minimum ₹10 aur valid 12-digit UTR required hai."; return@launch }
-                                    busy = true; note = "Submitting deposit request..."
-                                    try {
-                                        val body = JSONObject().put("user_id", userId).put("amount", numeric)
-                                            .put("fee_amount", fee).put("paid_amount", total)
-                                            .put("transaction_id", utr.trim()).put("utr", utr.trim()).put("status", "pending")
-                                        val response = Backend.requestAsync("/rest/v1/deposits?select=id", token, "POST", body, "return=representation")
-                                        val rows = JSONArray(response)
-                                        if (rows.length() == 0) throw IOException("Deposit request was not created.")
-                                        val depositId = rows.getJSONObject(0).optString("id")
-                                        if (proofUri != null) {
-                                            try {
-                                                val bytes = context.contentResolver.openInputStream(proofUri!!)?.use { it.readBytes() } ?: throw IOException("Screenshot could not be read.")
-                                                if (bytes.size > 8*1024*1024) throw IOException("Screenshot maximum size is 8 MB.")
-                                                val mime = context.contentResolver.getType(proofUri!!) ?: "image/jpeg"
-                                                val ext = if (mime.contains("png")) "png" else if (mime.contains("webp")) "webp" else "jpg"
-                                                val path = "$userId/$depositId/${System.currentTimeMillis()}.$ext"
-                                                Backend.uploadObject("deposit-proofs", path, bytes, mime, token)
-                                                Backend.rpc("update_pending_deposit_proof", token, JSONObject().put("p_deposit_id", depositId).put("p_payment_proof_path", path))
-                                            } catch (proofError: Exception) { note = "Deposit request submitted; screenshot upload failed: ${proofError.message}" }
-                                        }
-                                        if (note.startsWith("Submitting")) note = "Deposit request submitted. Admin UTR verification ke baad wallet credit hoga."
-                                        utr = ""; amount = ""; proofUri = null
-                                        loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
-                                        reloadLedger()
-                                    } catch (e: Exception) { note = e.message ?: "Deposit request failed." }
-                                    finally { busy = false; onRefresh() }
-                                }
-                            }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text(if (busy) "PLEASE WAIT..." else "SUBMIT DEPOSIT REQUEST", fontWeight = FontWeight.Black) }
+                            Text("ADD MONEY TO WALLET", color = Gold, fontWeight = FontWeight.Black, fontSize = 16.sp)
+                            Text("Temporary platform fee: 10% · Minimum deposit ₹10", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                            if (depositStep == 1) {
+                                OutlinedTextField(amount, { amount = it.filter { ch -> ch.isDigit() || ch == '.' } }, Modifier.fillMaxWidth().padding(top = 12.dp), label = { Text("Enter amount (minimum ₹10)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+                                Text("Wallet credit ₹${"%.2f".format(numeric)}  ·  Fee ₹${"%.2f".format(fee)}  ·  Total ₹${"%.2f".format(total)}", color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+                                Button(onClick = {
+                                    if (numeric < 10) note = "Minimum deposit ₹10 hai."
+                                    else { note = ""; depositStep = 2 }
+                                }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("CONTINUE TO PAYMENT", fontWeight = FontWeight.Black) }
+                            } else if (depositStep == 2) {
+                                Text("COMPLETE YOUR PAYMENT", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+                                Text("Wallet credit: ₹${"%.2f".format(numeric)}", color = Color.White, modifier = Modifier.padding(top = 8.dp))
+                                Text("Platform fee (10%): ₹${"%.2f".format(fee)}", color = Muted, fontSize = 12.sp)
+                                Text("Total to pay: ₹${"%.2f".format(total)}", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
+                                Text("SCAN & PAY WITH ANY UPI APP", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
+                                UpiQrCode(total)
+                                Text("UPI ID", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
+                                Text("elightffarena@ptaxis", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                OutlinedButton(onClick = { val clip = android.content.ClipData.newPlainText("ESPORTIX UPI", "elightffarena@ptaxis"); (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(clip); note = "UPI ID copied." }, modifier = Modifier.fillMaxWidth()) { Text("COPY UPI ID") }
+                                Text("QR scan karo ya UPI ID manually enter karo. Exact total amount pay karo. ESPORTIX automatically UPI app open nahi karega.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
+                                Button(onClick = { depositStep = 3; note = "" }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("I HAVE COMPLETED PAYMENT", fontWeight = FontWeight.Black) }
+                                OutlinedButton(onClick = { depositStep = 1 }, modifier = Modifier.fillMaxWidth()) { Text("CHANGE AMOUNT", color = Gold) }
+                            } else {
+                                Text("PAYMENT COMPLETED?", color = Color(0xFF58D68D), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+                                Text("UPI payment ke baad UTR / transaction reference number enter karo. UTR compulsory hai.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                                Text("Wallet credit ₹${"%.2f".format(numeric)}  ·  Total paid ₹${"%.2f".format(total)}", color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                                OutlinedTextField(utr, { utr = it }, Modifier.fillMaxWidth().padding(top = 10.dp), label = { Text("UTR / Transaction ID (required)") }, singleLine = true)
+                                OutlinedButton(onClick = { screenshotPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (proofUri == null) "ADD PAYMENT SCREENSHOT (OPTIONAL)" else "SCREENSHOT SELECTED", color = Gold) }
+                                Button(onClick = {
+                                    scope.launch {
+                                        if (numeric < 10 || utr.trim().isBlank()) { note = "Minimum ₹10 aur UTR number required hai."; return@launch }
+                                        busy = true; note = "Submitting deposit request..."
+                                        try {
+                                            val body = JSONObject().put("user_id", userId).put("amount", numeric)
+                                                .put("fee_amount", fee).put("paid_amount", total)
+                                                .put("transaction_id", utr.trim()).put("utr", utr.trim()).put("status", "pending")
+                                            val response = Backend.requestAsync("/rest/v1/deposits?select=id", token, "POST", body, "return=representation")
+                                            val rows = JSONArray(response)
+                                            if (rows.length() == 0) throw IOException("Deposit request was not created.")
+                                            val depositId = rows.getJSONObject(0).optString("id")
+                                            if (proofUri != null) {
+                                                try {
+                                                    val bytes = context.contentResolver.openInputStream(proofUri!!)?.use { it.readBytes() } ?: throw IOException("Screenshot could not be read.")
+                                                    if (bytes.size > 8*1024*1024) throw IOException("Screenshot maximum size is 8 MB.")
+                                                    val mime = context.contentResolver.getType(proofUri!!) ?: "image/jpeg"
+                                                    val ext = if (mime.contains("png")) "png" else if (mime.contains("webp")) "webp" else "jpg"
+                                                    val path = "$userId/$depositId/${System.currentTimeMillis()}.$ext"
+                                                    Backend.uploadObject("deposit-proofs", path, bytes, mime, token)
+                                                    Backend.rpc("update_pending_deposit_proof", token, JSONObject().put("p_deposit_id", depositId).put("p_payment_proof_path", path))
+                                                } catch (proofError: Exception) { note = "Deposit request submitted; screenshot upload failed: ${proofError.message}" }
+                                            }
+                                            if (note.startsWith("Submitting")) note = "Deposit request submitted. Admin UTR verification ke baad wallet credit hoga."
+                                            utr = ""; amount = ""; proofUri = null; depositStep = 1
+                                            loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+                                            reloadLedger()
+                                        } catch (e: Exception) { note = e.message ?: "Deposit request failed." }
+                                        finally { busy = false; onRefresh() }
+                                    }
+                                }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text(if (busy) "PLEASE WAIT..." else "SUBMIT DEPOSIT REQUEST", fontWeight = FontWeight.Black) }
+                                OutlinedButton(onClick = { depositStep = 2 }, modifier = Modifier.fillMaxWidth()) { Text("BACK TO PAYMENT", color = Gold) }
+                            }
                         }
                     }
+                }
+                item {
+                    OutlinedButton(onClick = { tab = "HISTORY" }, modifier = Modifier.fillMaxWidth()) { Text("VIEW DEPOSIT HISTORY  ›", color = Gold) }
                 }
             }
         } else if (tab == "WITHDRAW") {
@@ -1493,7 +1517,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.ContactScreen(onBack:
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.ProfileScreen(email: String, userId: String, name: String, uid: String, joined: Int, played: Int, kills: Int, wins: Int, earnings: String, onName: (String) -> Unit, onUid: (String) -> Unit, onEarn: () -> Unit, onSupport: () -> Unit, onTerms: () -> Unit, onContact: () -> Unit, onSave: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
+private fun androidx.compose.foundation.layout.ColumnScope.ProfileScreen(email: String, userId: String, balance: String, name: String, uid: String, joined: Int, played: Int, kills: Int, wins: Int, earnings: String, onName: (String) -> Unit, onUid: (String) -> Unit, onWallet: () -> Unit, onDeposit: () -> Unit, onWithdraw: () -> Unit, onEarn: () -> Unit, onSupport: () -> Unit, onTerms: () -> Unit, onContact: () -> Unit, onSave: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 15.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().border(1.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF00F5FF), Color(0xFF8B35FF), Color(0xFFFF2B9D), Color(0xFFFFB52E), Color(0xFF00FF9D), Color(0xFF00F5FF))), RoundedCornerShape(18.dp))) {
@@ -1523,7 +1547,14 @@ private fun androidx.compose.foundation.layout.ColumnScope.ProfileScreen(email: 
                 Text("TOTAL EARNINGS  $earnings", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
                 Divider(color = Color(0xFF333333), modifier = Modifier.padding(vertical = 12.dp))
                 Text("EMAIL", color = Muted, fontSize = 10.sp)
-                Text(email, color = Color.White, modifier = Modifier.padding(top = 4.dp, bottom = 18.dp))
+                Text(email, color = Color.White, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
+                Text("WALLET BALANCE", color = Muted, fontSize = 10.sp)
+                Text(balance, color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onDeposit, modifier = Modifier.weight(1f)) { Text("＋ DEPOSIT", color = Gold, fontSize = 10.sp) }
+                    OutlinedButton(onClick = onWithdraw, modifier = Modifier.weight(1f)) { Text("↗ WITHDRAW", color = Gold, fontSize = 10.sp) }
+                }
+                OutlinedButton(onClick = onWallet, modifier = Modifier.fillMaxWidth()) { Text("WALLET & PAYMENT HISTORY", color = Gold) }
                 Text("FREE FIRE NAME", color = Muted, fontSize = 10.sp)
                 OutlinedTextField(name, onName, Modifier.fillMaxWidth(), label = { Text("Free Fire name") }, singleLine = true)
                 Spacer(Modifier.height(8.dp))
