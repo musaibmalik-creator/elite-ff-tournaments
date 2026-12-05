@@ -434,8 +434,12 @@ private fun EsporTixApp(deepLink: String? = null) {
     }
 
     LaunchedEffect(Unit) {
-        delay(3500)
-        availableUpdate = try { AppUpdateChecker.latest(BuildConfig.VERSION_CODE) } catch (_: Exception) { null }
+        // Check after the native splash, then periodically while the app remains open.
+        delay(5000)
+        while (true) {
+            availableUpdate = try { AppUpdateChecker.latest(BuildConfig.VERSION_CODE) } catch (_: Exception) { null }
+            delay(15 * 60 * 1000L)
+        }
     }
 
     LaunchedEffect(Unit) {
