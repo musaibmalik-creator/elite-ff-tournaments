@@ -586,7 +586,7 @@ private fun EsporTixApp(deepLink: String? = null) {
                         "SUPPORT" -> SupportScreen()
                         "TERMS" -> TermsScreen()
                         "CONTACT" -> ContactScreen(onBack = { page = "PROFILE" })
-                        else -> ProfileScreen(email, userId, wallet, ffName, ffUid, joinedMatches, playedMatches, totalKills, totalWins, earnings, onName = { ffName = it }, onUid = { ffUid = it }, onWallet = { walletStartTab = "DEPOSIT"; page = "WALLET" }, onWithdraw = { walletStartTab = "WITHDRAW"; page = "WALLET" }, onSupport = { page = "SUPPORT" }, onTerms = { page = "TERMS" }, onContact = { page = "CONTACT" }, onSave = {
+                        else -> ProfileScreen(email, userId, wallet, ffName, ffUid, joinedMatches, playedMatches, totalKills, totalWins, earnings, onName = { ffName = it }, onUid = { ffUid = it }, onSupport = { page = "SUPPORT" }, onTerms = { page = "TERMS" }, onContact = { page = "CONTACT" }, onSave = {
                             scope.launch {
                                 if (ffName.trim().isBlank() || !Regex("^[0-9]{6,15}$").matches(ffUid.trim())) {
                                     message = "Free Fire Name enter karo aur valid 6–15 digit UID likho."
@@ -2089,7 +2089,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.ContactScreen(onBack:
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.ProfileScreen(email: String, userId: String, balance: String, name: String, uid: String, joined: Int, played: Int, kills: Int, wins: Int, earnings: String, onName: (String) -> Unit, onUid: (String) -> Unit, onWallet: () -> Unit, onWithdraw: () -> Unit, onSupport: () -> Unit, onTerms: () -> Unit, onContact: () -> Unit, onSave: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
+private fun androidx.compose.foundation.layout.ColumnScope.ProfileScreen(email: String, userId: String, balance: String, name: String, uid: String, joined: Int, played: Int, kills: Int, wins: Int, earnings: String, onName: (String) -> Unit, onUid: (String) -> Unit, onSupport: () -> Unit, onTerms: () -> Unit, onContact: () -> Unit, onSave: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
             .padding(horizontal = 15.dp, vertical = 12.dp),
@@ -2158,10 +2158,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.ProfileScreen(email: 
                     shape = RoundedCornerShape(9.dp)
                 ) { Text("SAVE FREE FIRE DETAILS", color = Color.Black, fontWeight = FontWeight.Black) }
 
-                Text("ACCOUNT & WALLET", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
+                Text("ACCOUNT", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
                 ProfileActionButton("🏆  MY TOURNAMENTS", "View your registered matches and room details", onMyMatches)
-                ProfileActionButton("💰  WALLET & TRANSACTIONS", "View balance and complete payment history", onWallet)
-                ProfileActionButton("💸  WITHDRAW", "Request a wallet withdrawal", onWithdraw)
                 Text("HELP & SETTINGS", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
                 ProfileActionButton("🔔  NOTIFICATIONS", "Inbox and notification preferences", onNotifications)
                 ProfileActionButton("📜  TERMS & CONDITIONS", null, onTerms)
