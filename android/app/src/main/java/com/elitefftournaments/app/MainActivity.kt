@@ -396,41 +396,109 @@ private fun AuthScreen(mode: String, email: String, password: String, message: S
 
 @Composable
 private fun androidx.compose.foundation.layout.ColumnScope.HomeScreen(wallet: String, matchCount: Int, onNavigate: (String) -> Unit) {
-    LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(
+        Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(20.dp)) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)),
+                shape = RoundedCornerShape(22.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                    Text("OFFICIAL TOURNAMENT ARENA", color = Gold, fontSize = 10.sp, letterSpacing = 1.6.sp)
-                    Text("Welcome to ESPORTIX", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 9.dp))
-                    Text("Play tournaments, compete with players and manage your wallet.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-                    Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { onNavigate("MY_MATCHES") }, modifier = Modifier.weight(1f)) { Text("MY MATCHES", color = Gold, fontSize = 10.sp) }
-                        OutlinedButton(onClick = { onNavigate("NOTIFICATIONS") }, modifier = Modifier.weight(1f)) { Text("INBOX", color = Gold, fontSize = 10.sp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("✦  OFFICIAL TOURNAMENT ARENA", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
+                        Spacer(Modifier.weight(1f))
+                        Text("● LIVE", color = Color(0xFF58D68D), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text("WELCOME TO", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp, modifier = Modifier.padding(top = 18.dp))
+                    Text("ESPORTIX", color = Gold, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                    Text("Compete with the best. Play smart. Win big.", color = Color(0xFFD0C9B8), fontSize = 13.sp, modifier = Modifier.padding(top = 7.dp))
+                    Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Button(
+                            onClick = { onNavigate("MATCHES") },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)
+                        ) { Text("EXPLORE MATCHES", fontSize = 10.sp, fontWeight = FontWeight.Black) }
+                        OutlinedButton(
+                            onClick = { onNavigate("MY_MATCHES") },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp)
+                        ) { Text("MY TOURNAMENTS", color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold) }
                     }
                 }
             }
         }
-        item { Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
-            Column(Modifier.padding(20.dp)) {
-                Text("AVAILABLE BALANCE", color = Muted, fontSize = 11.sp)
-                Text(wallet, color = Gold, fontSize = 32.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(vertical = 8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(onClick = { onNavigate("WALLET") }, colors = ButtonDefaults.buttonColors(containerColor = Gold)) { Text("DEPOSIT", color = Color.Black) }
-                    OutlinedButton(onClick = { onNavigate("WALLET") }) { Text("WITHDRAW", color = Color.White) }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp)) {
+                    Text("YOUR WALLET", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                    Text(wallet, color = Gold, fontSize = 31.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp, bottom = 13.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Button(onClick = { onNavigate("WALLET") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(11.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
+                            Text("＋  DEPOSIT", fontSize = 11.sp, fontWeight = FontWeight.Black)
+                        }
+                        OutlinedButton(onClick = { onNavigate("WALLET") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(11.dp)) {
+                            Text("WITHDRAW  ↗", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
             }
-        } }
-        item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatCard("MATCHES", matchCount.toString(), Modifier.weight(1f))
-            StatCard("PLATFORM", "ANDROID", Modifier.weight(1f))
-        } }
-        item { Text("GAME MODES", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
-        items(listOf("BATTLE ROYALE", "CLASH SQUAD", "LONE WOLF")) { mode ->
-            Card(Modifier.fillMaxWidth().clickable { onNavigate("MATCHES") }, colors = CardDefaults.cardColors(containerColor = Panel)) {
-                Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("✦", color = Gold, fontSize = 22.sp, modifier = Modifier.padding(end = 14.dp))
-                    Text(mode, color = Color.White, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.weight(1f)); Text("VIEW ›", color = Gold, fontSize = 11.sp)
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                StatCard("AVAILABLE MATCHES", matchCount.toString(), Modifier.weight(1f))
+                StatCard("PLATFORM", "ANDROID", Modifier.weight(1f))
+                StatCard("STATUS", "● ACTIVE", Modifier.weight(1f))
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("QUICK ACCESS", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                Spacer(Modifier.weight(1f))
+                Text("YOUR ESPORTIX HUB", color = Muted, fontSize = 8.sp, letterSpacing = 1.sp)
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                listOf(Triple("⚔", "Matches", "MATCHES"), Triple("♛", "Top Players", "TOP"), Triple("▣", "Inbox", "NOTIFICATIONS")).forEach { item ->
+                    Card(
+                        modifier = Modifier.weight(1f).clickable { onNavigate(item.third) },
+                        colors = CardDefaults.cardColors(containerColor = Panel),
+                        shape = RoundedCornerShape(15.dp)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(vertical = 15.dp, horizontal = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(item.first, color = Gold, fontSize = 22.sp)
+                            Text(item.second, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+                        }
+                    }
+                }
+            }
+        }
+        item { Text("GAME MODES", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp) }
+        items(listOf("BATTLE ROYALE" to "SOLO  ·  DUO  ·  SQUAD", "CLASH SQUAD" to "1V1  ·  2V2  ·  4V4", "LONE WOLF" to "DUEL YOUR OPPONENT")) { mode ->
+            Card(
+                Modifier.fillMaxWidth().clickable { onNavigate("MATCHES") },
+                colors = CardDefaults.cardColors(containerColor = Panel),
+                shape = RoundedCornerShape(15.dp)
+            ) {
+                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("✦", color = Gold, fontSize = 23.sp, modifier = Modifier.padding(end = 13.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(mode.first, color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp)
+                        Text(mode.second, color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 4.dp))
+                    }
+                    Text("VIEW  ›", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF111111)), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(15.dp)) {
+                    Text("ESPORTIX  ·  PLAY  COMPETE  WIN", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                    Text("Fair play. Secure payments. Competitive tournaments.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
                 }
             }
         }
