@@ -445,7 +445,7 @@ private fun EsporTixApp() {
                         "SUPPORT" -> SupportScreen()
                         "TERMS" -> TermsScreen()
                         "CONTACT" -> ContactScreen(onBack = { page = "PROFILE" })
-                        else -> ProfileScreen(email, userId, wallet, ffName, ffUid, joinedMatches, playedMatches, totalKills, totalWins, earnings, onName = { ffName = it }, onUid = { ffUid = it }, onWallet = { walletStartTab = "DEPOSIT"; page = "WALLET" }, onDeposit = { walletStartTab = "DEPOSIT"; page = "WALLET" }, onWithdraw = { walletStartTab = "WITHDRAW"; page = "WALLET" }, onEarn = { page = "EARN" }, onSupport = { page = "SUPPORT" }, onTerms = { page = "TERMS" }, onContact = { page = "CONTACT" }, onSave = {
+                        else -> ProfileScreen(email, userId, wallet, ffName, ffUid, joinedMatches, playedMatches, totalKills, totalWins, earnings, onName = { ffName = it }, onUid = { ffUid = it }, onWallet = { walletStartTab = "DEPOSIT"; page = "WALLET" }, onWithdraw = { walletStartTab = "WITHDRAW"; page = "WALLET" }, onSupport = { page = "SUPPORT" }, onTerms = { page = "TERMS" }, onContact = { page = "CONTACT" }, onSave = {
                             scope.launch {
                                 if (ffName.trim().isBlank() || !Regex("^[0-9]{6,15}$").matches(ffUid.trim())) {
                                     message = "Free Fire Name enter karo aur valid 6–15 digit UID likho."
@@ -1805,7 +1805,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.ContactScreen(onBack:
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.ProfileScreen(email: String, userId: String, balance: String, name: String, uid: String, joined: Int, played: Int, kills: Int, wins: Int, earnings: String, onName: (String) -> Unit, onUid: (String) -> Unit, onWallet: () -> Unit, onDeposit: () -> Unit, onWithdraw: () -> Unit, onEarn: () -> Unit, onSupport: () -> Unit, onTerms: () -> Unit, onContact: () -> Unit, onSave: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
+private fun androidx.compose.foundation.layout.ColumnScope.ProfileScreen(email: String, userId: String, balance: String, name: String, uid: String, joined: Int, played: Int, kills: Int, wins: Int, earnings: String, onName: (String) -> Unit, onUid: (String) -> Unit, onWallet: () -> Unit, onWithdraw: () -> Unit, onSupport: () -> Unit, onTerms: () -> Unit, onContact: () -> Unit, onSave: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
             .padding(horizontal = 15.dp, vertical = 12.dp),
@@ -1877,11 +1877,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.ProfileScreen(email: 
                 Text("ACCOUNT & WALLET", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
                 ProfileActionButton("🏆  MY TOURNAMENTS", "View your registered matches and room details", onMyMatches)
                 ProfileActionButton("💰  WALLET & TRANSACTIONS", "View balance and complete payment history", onWallet)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onDeposit, modifier = Modifier.weight(1f), border = androidx.compose.foundation.BorderStroke(1.dp, Gold)) { Text("➕ DEPOSIT", color = Gold, fontSize = 10.sp) }
-                    OutlinedButton(onClick = onWithdraw, modifier = Modifier.weight(1f), border = androidx.compose.foundation.BorderStroke(1.dp, Gold)) { Text("💸 WITHDRAW", color = Gold, fontSize = 10.sp) }
-                }
-                ProfileActionButton("🎁  INVITE FRIENDS & EARN", "Share your personal referral link", onEarn)
+                ProfileActionButton("💸  WITHDRAW", "Request a wallet withdrawal", onWithdraw)
                 Text("HELP & SETTINGS", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
                 ProfileActionButton("🔔  NOTIFICATIONS", "Inbox and notification preferences", onNotifications)
                 ProfileActionButton("📜  TERMS & CONDITIONS", null, onTerms)
