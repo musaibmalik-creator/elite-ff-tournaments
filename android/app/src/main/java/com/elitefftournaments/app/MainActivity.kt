@@ -292,6 +292,9 @@ private fun EsporTixApp() {
                             Text("ESPORTIX", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
                             Text("FOUNDER · MALIK MUSAIB", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
                         }
+                        TextButton(onClick = { page = "NOTIFICATIONS" }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)) {
+                            Text("🔔", color = Gold, fontSize = 18.sp)
+                        }
                         Text(if (busy) "SYNCING…" else "● ONLINE", color = if (busy) Gold else Color(0xFF58D68D), fontSize = 10.sp)
                     }
                     if (message.isNotBlank()) Text(message, color = Gold, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 12.sp)
@@ -431,6 +434,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
     var totalSlots by remember { mutableIntStateOf(0) }
     var occupiedSlots by remember { mutableStateOf(setOf<Int>()) }
     var selectedSlot by remember { mutableIntStateOf(0) }
+    var joinedPlayers by remember { mutableStateOf(listOf<JSONObject>()) }
     var slotMessage by remember { mutableStateOf("") }
     var rulesAccepted by remember { mutableStateOf(false) }
     var loadingSlots by remember { mutableStateOf(false) }
@@ -474,6 +478,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                                             if (arr.length() > 0) arr.getJSONObject(0) else JSONObject()
                                         } catch (_: Exception) { JSONObject(raw) }
                                         totalSlots = status.optInt("total_slots", 0)
+                                        val playerRows = Backend.loadRows("/rest/v1/players?select=slot_number,name,uid,status&tournament_id=eq.$matchId&order=slot_number.asc", token)
+                                        joinedPlayers = (0 until playerRows.length()).map { playerRows.getJSONObject(it) }
                                         val occupied = status.optJSONArray("occupied_slots")
                                         occupiedSlots = if (occupied == null) emptySet() else (0 until occupied.length()).mapNotNull { occupied.optInt(it).takeIf { n -> n > 0 } }.toSet()
                                         if (status.optBoolean("is_registered")) slotMessage = "You are already registered in this tournament."
@@ -499,6 +505,14 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
             text = {
                 Column {
                     Text(selectedMatch?.optString("name", "Tournament") ?: "Tournament", color = Color.White, fontWeight = FontWeight.Bold)
+                    val selected = selectedMatch
+                    if (selected != null) {
+                        val desc = selected.optString("description")
+                        if (desc.isNotBlank() && desc != "null") Text(desc, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+                        val map = selected.optString("map_name")
+                        if (map.isNotBlank() && map != "null") Text("MAP: $map", color = Gold, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp))
+                        Text("ENTRY ₹${selected.optString("entry_fee", "0")}  ·  PRIZE ₹${selected.optString("prize_pool", "0")}", color = Muted, fontSize = 10.sp)
+                    }
                     Spacer(Modifier.height(8.dp))
                     if (loadingSlots) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
                     else if (totalSlots > 0 && slotMessage.isBlank()) {
@@ -524,6 +538,12 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = rulesAccepted, onCheckedChange = { rulesAccepted = it }, colors = CheckboxDefaults.colors(checkedColor = Gold))
                             Text("I agree to tournament rules", color = Muted, fontSize = 11.sp)
+                        }
+                    }
+                    if (joinedPlayers.isNotEmpty()) {
+                        Text("JOINED PLAYERS", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+                        joinedPlayers.take(12).forEach { player ->
+                            Text("Slot ${player.optInt("slot_number", 0)} · ${player.optString("name", "Player")} · ${player.optString("status", "pending").uppercase()}", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp))
                         }
                     }
                     if (slotMessage.isNotBlank()) Text(slotMessage, color = Gold, fontSize = 12.sp)
