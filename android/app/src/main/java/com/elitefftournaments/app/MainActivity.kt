@@ -290,6 +290,7 @@ private object Backend {
     suspend fun updatePassword(token: String, password: String) = withContext(Dispatchers.IO) {
         request("/auth/v1/user", token, "PUT", JSONObject().put("password", password))
     }
+}
 
 @Composable
 private fun EsporTixApp(deepLink: String? = null) {
