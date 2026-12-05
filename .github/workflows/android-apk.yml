@@ -6,6 +6,10 @@ on:
     branches:
       - main
 
+concurrency:
+  group: esportix-android-release
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
