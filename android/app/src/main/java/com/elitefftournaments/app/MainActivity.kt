@@ -831,6 +831,31 @@ private fun GameModeTile(title: String, subtitle: String, imageRes: Int, modifie
 }
 
 @Composable
+private fun RemoteTournamentPoster(url: String) {
+    var bitmap by remember(url) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(url) {
+        bitmap = null
+        if (url.startsWith("https://") || url.startsWith("http://")) {
+            bitmap = withContext(Dispatchers.IO) {
+                try {
+                    val request = Request.Builder().url(url).build()
+                    OkHttpClient().newCall(request).execute().use { response ->
+                        if (response.isSuccessful) response.body?.byteStream()?.use { android.graphics.BitmapFactory.decodeStream(it) } else null
+                    }
+                } catch (_: Exception) { null }
+            }
+        }
+    }
+    if (bitmap != null) {
+        Image(bitmap!!.asImageBitmap(), contentDescription = "Tournament poster", contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
+    } else {
+        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF302400), Color(0xFF111111), Color(0xFF1B1B1B)))), contentAlignment = Alignment.Center) {
+            Text("ESPORTIX", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+        }
+    }
+}
+
+@Composable
 private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
     matches: List<JSONObject>, busy: Boolean, token: String,
     onRefresh: () -> Unit, onJoin: suspend (String, Int) -> String
@@ -848,6 +873,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
     var joining by remember { mutableStateOf(false) }
     var rulesAccepted by remember { mutableStateOf(false) }
     var detailMessage by remember { mutableStateOf("") }
+    var statusFilter by remember { mutableStateOf("UPCOMING") }
     val scope = rememberCoroutineScope()
 
     fun capacity(mode: String): Int = when (mode.lowercase()) {
@@ -926,25 +952,55 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
             Text("TOURNAMENT SCHEDULE", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
             TextButton(onClick = onRefresh) { Text("↻ REFRESH", color = Gold) }
         }
+        Row(Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("UPCOMING", "ONGOING", "COMPLETE").forEach { filter ->
+                Button(
+                    onClick = { statusFilter = filter },
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (statusFilter == filter) Gold else Panel,
+                        contentColor = if (statusFilter == filter) Color.Black else Muted
+                    ),
+                    shape = RoundedCornerShape(10.dp)
+                ) { Text(filter, fontSize = 9.sp, fontWeight = FontWeight.Black) }
+            }
+        }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
+        val visibleMatches = matches.filter { match ->
+            when (statusFilter) {
+                "UPCOMING" -> upcoming(match)
+                "ONGOING" -> ongoing(match)
+                else -> complete(match)
+            }
+        }
         if (matches.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No tournaments available right now.", color = Muted) }
+        else if (visibleMatches.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No " + statusFilter.lowercase() + " tournaments right now.", color = Muted) }
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(matches) { match ->
+            items(visibleMatches) { match ->
                 Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().clickable {
                     selectedMatch = match
                     scope.launch { loadDetails(match) }
                 }) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(match.optString("title", match.optString("name", "Tournament")), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                        Text(match.optString("sport", "Tournament").replace('_', ' ').uppercase(), color = Gold, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
-                        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Metric("ENTRY", "₹" + match.optString("entry_fee", "0"))
-                            Metric("PRIZE", "₹" + match.optString("prize_pool", "0"))
-                            Metric("STATUS", match.optString("status", "open").uppercase())
+                    Column {
+                        Box(Modifier.fillMaxWidth().height(145.dp)) {
+                            RemoteTournamentPoster(match.optString("image_url"))
+                            Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0xDD000000)))))
+                            Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
+                                Text(match.optString("sport", "Tournament").replace('_', ' ').uppercase(), color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                                Text(match.optString("title", match.optString("name", "Tournament")), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                            }
                         }
-                        Text(date(match.optString("starts_at")), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
-                        Button(onClick = { selectedMatch = match; scope.launch { loadDetails(match) } }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
-                            Text("VIEW TOURNAMENT DETAILS", fontWeight = FontWeight.Black)
+                        Column(Modifier.padding(15.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Metric("ENTRY", "₹" + match.optString("entry_fee", "0"))
+                                Metric("PRIZE", "₹" + match.optString("prize_pool", "0"))
+                                Metric("STATUS", match.optString("status", "open").uppercase())
+                            }
+                            Text(date(match.optString("starts_at")), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
+                            Button(onClick = { selectedMatch = match; scope.launch { loadDetails(match) } }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
+                                Text("VIEW TOURNAMENT DETAILS", fontWeight = FontWeight.Black)
+                            }
                         }
                     }
                 }
