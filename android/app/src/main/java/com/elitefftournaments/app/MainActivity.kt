@@ -291,7 +291,7 @@ private fun EsporTixApp() {
                 refreshToken = refreshed.optString("refresh_token", refreshToken)
                 SecureSessionStore.save(context, mapOf("access_token" to token.orEmpty(), "refresh_token" to refreshToken))
             } catch (_: Exception) {
-                prefs.edit().clear().apply()
+                SecureSessionStore.clear(context)
                 token = null; refreshToken = ""; userId = ""; email = ""
             }
         }
@@ -393,7 +393,7 @@ private fun EsporTixApp() {
                                 finally { busy = false }
                             }
                         }, onMyMatches = { page = "MY_MATCHES" }, onNotifications = { page = "NOTIFICATIONS" }, onLogout = {
-                            prefs.edit().clear().apply(); token = null; refreshToken = ""; userId = ""; email = ""; page = "HOME"
+                            SecureSessionStore.clear(context); token = null; refreshToken = ""; userId = ""; email = ""; page = "HOME"
                         })
                     }
                     NativeBottomNav(page) { page = it }
