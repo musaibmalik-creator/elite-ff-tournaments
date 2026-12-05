@@ -58,6 +58,10 @@ class MainActivity : ComponentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = android.graphics.Color.rgb(8, 8, 8)
         window.navigationBarColor = android.graphics.Color.rgb(8, 8, 8)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
         setContent { EsporTixApp() }
     }
 }
