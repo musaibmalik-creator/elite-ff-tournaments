@@ -287,6 +287,7 @@ private fun EsporTixApp() {
     var totalKills by remember { mutableIntStateOf(0) }
     var totalWins by remember { mutableIntStateOf(0) }
     var earnings by remember { mutableStateOf("₹0") }
+    var unreadNotificationCount by remember { mutableIntStateOf(0) }
     var availableUpdate by remember { mutableStateOf<AppUpdateInfo?>(null) }
     var updateDownloading by remember { mutableStateOf(false) }
     var updateMessage by remember { mutableStateOf("") }
@@ -329,6 +330,15 @@ private fun EsporTixApp() {
                 earnings = "₹" + String.format("%.2f", totalEarnings)
                 val ranks = Backend.loadRows("/rest/v1/leaderboard_winnings?select=user_id,player_name,player_uid,amount&limit=500", activeToken)
                 leaderboard = (0 until ranks.length()).map { ranks.getJSONObject(it) }
+                try {
+                    val unread = Backend.loadRows("/rest/v1/user_notifications?select=id&user_id=eq.$activeUserId&read_at=is.null&limit=100", activeToken)
+                    var count = unread.length()
+                    try {
+                        val bans = JSONArray(Backend.rpc("get_player_ban_announcements", activeToken, JSONObject()))
+                        for (i in 0 until bans.length()) if (!bans.getJSONObject(i).optBoolean("is_read", false)) count++
+                    } catch (_: Exception) { }
+                    unreadNotificationCount = count
+                } catch (_: Exception) { unreadNotificationCount = 0 }
             } catch (e: Exception) {
                 message = e.message ?: "Data load failed"
             } finally { busy = false }
@@ -363,6 +373,27 @@ private fun EsporTixApp() {
 
     LaunchedEffect(token, userId) {
         if (!token.isNullOrBlank() && userId.isNotBlank()) loadAppData(token!!, userId)
+    }
+
+    LaunchedEffect(token, userId) {
+        val activeToken = token
+        val activeUserId = userId
+        if (!activeToken.isNullOrBlank() && activeUserId.isNotBlank()) {
+            while (true) {
+                try {
+                    val unread = Backend.loadRows("/rest/v1/user_notifications?select=id&user_id=eq.$activeUserId&read_at=is.null&limit=100", activeToken)
+                    var count = unread.length()
+                    try {
+                        val bans = JSONArray(Backend.rpc("get_player_ban_announcements", activeToken, JSONObject()))
+                        for (i in 0 until bans.length()) if (!bans.getJSONObject(i).optBoolean("is_read", false)) count++
+                    } catch (_: Exception) { }
+                    unreadNotificationCount = count
+                } catch (_: Exception) { }
+                delay(30_000)
+            }
+        } else {
+            unreadNotificationCount = 0
+        }
     }
 
     MaterialTheme(colorScheme = darkColorScheme(
@@ -419,7 +450,14 @@ private fun EsporTixApp() {
                             Text("FOUNDER · MALIK MUSAIB", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
                         }
                         TextButton(onClick = { page = "NOTIFICATIONS" }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)) {
-                            Text("🔔", color = Gold, fontSize = 18.sp)
+                            Box {
+                                Text("🔔", color = Gold, fontSize = 18.sp)
+                                if (unreadNotificationCount > 0) {
+                                    Box(Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-3).dp).background(Color(0xFFE53935), RoundedCornerShape(20.dp)).padding(horizontal = 4.dp, vertical = 1.dp)) {
+                                        Text(if (unreadNotificationCount > 9) "9+" else unreadNotificationCount.toString(), color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black)
+                                    }
+                                }
+                            }
                         }
                         Text(if (busy) "SYNCING…" else "● READY", color = if (busy) Gold else Color(0xFF58D68D), fontSize = 10.sp)
                     }
