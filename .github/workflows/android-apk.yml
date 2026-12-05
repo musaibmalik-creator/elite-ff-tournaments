@@ -1,4 +1,4 @@
-name: Build Elite FF Android APK
+name: Build ESPORTIX Android APK
 
 on:
   workflow_dispatch:
@@ -48,7 +48,7 @@ jobs:
       - name: Upload debug APK for testing only
         uses: actions/upload-artifact@v4
         with:
-          name: elite-ff-tournaments-android-debug-test-only
+          name: esportix-android-debug-test-only
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -72,23 +72,23 @@ jobs:
 
       - name: Rename APK for users
         if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
-        run: cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/Elite-FF-Tournaments.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/ESPORTIX.apk
 
       - name: Publish signed APK as a direct website download
         if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
-          name: Elite FF Tournaments Android APK
+          name: ESPORTIX Android App
           make_latest: true
           overwrite_files: true
-          files: android/app/build/outputs/apk/release/Elite-FF-Tournaments.apk
+          files: android/app/build/outputs/apk/release/ESPORTIX.apk
 
       - name: Upload permanently signed release APK
         if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: elite-ff-tournaments-android-release
-          path: android/app/build/outputs/apk/release/Elite-FF-Tournaments.apk
+          name: esportix-android-release
+          path: android/app/build/outputs/apk/release/ESPORTIX.apk
           if-no-files-found: error
           retention-days: 14
