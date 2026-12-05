@@ -3738,14 +3738,15 @@ window.addEventListener("pageshow",()=>{
 
 
 <script>
-/* Let the branded intro finish, then reveal the login or authenticated app. */
+/* Let the cinematic eagle reveal finish before showing login or the authenticated app. */
 (function(){
  const splash=document.getElementById("esportixSplash");
  if(!splash)return;
- const hide=()=>{splash.classList.add("is-leaving");window.setTimeout(()=>splash.remove(),750);};
- if(document.readyState==="complete")window.setTimeout(hide,2600);
- else window.addEventListener("load",()=>window.setTimeout(hide,2600),{once:true});
- window.setTimeout(hide,5200);
+ let hidden=false;
+ const hide=()=>{if(hidden)return;hidden=true;splash.classList.add("is-leaving");window.setTimeout(()=>splash.remove(),900);};
+ if(document.readyState==="complete")window.setTimeout(hide,3700);
+ else window.addEventListener("load",()=>window.setTimeout(hide,3700),{once:true});
+ window.setTimeout(hide,6000);
 })();
 </script>
 
