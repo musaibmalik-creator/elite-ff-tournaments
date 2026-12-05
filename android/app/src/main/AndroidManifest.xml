@@ -23,7 +23,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="elite-ff-tournaments-nine.vercel.app" />
+                <data android:scheme="https" android:host="elite-ff-tournaments-nine.vercel.app" android:pathPrefix="/user.html" />
             </intent-filter>
         </activity>
         <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity" android:exported="true" android:theme="@android:style/Theme.Translucent.NoTitleBar">
