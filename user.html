@@ -13,6 +13,8 @@
 <link rel="icon" href="/app-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="/elite-logo.jpg">
 <title>ESPORTIX</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="dns-prefetch" href="//cdn.jsdelivr.net">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
@@ -391,7 +393,7 @@ button:active{transform:scale(.985)}
   box-sizing:border-box;overflow:hidden;
   padding:0;
   background:radial-gradient(ellipse at 50% 48%,#332400 0%,#111 27%,#050505 72%);
-  opacity:1;visibility:visible;transition:opacity .85s cubic-bezier(.7,0,.2,1),visibility .85s;
+  opacity:1;visibility:visible;transition:opacity .45s cubic-bezier(.7,0,.2,1),visibility .45s;
 }
 .esportixSplashInner{
   position:relative;z-index:1;display:flex;flex-direction:column;
@@ -423,16 +425,16 @@ button:active{transform:scale(.985)}
   transform:none;overflow:visible;box-sizing:border-box;
   filter:drop-shadow(0 0 13px rgba(255,190,25,.38));pointer-events:none;
 }
-.esportixEagle path{fill:none;stroke:url(#eagleGold);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:700;stroke-dashoffset:700;animation:esportixWingDraw 1.45s cubic-bezier(.2,.75,.25,1) .15s forwards}
-.esportixEagle .eagleCore{stroke-width:4.5;animation-delay:.5s}
+.esportixEagle path{fill:none;stroke:url(#eagleGold);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:700;stroke-dashoffset:700;animation:esportixWingDraw .95s cubic-bezier(.2,.75,.25,1) .05s forwards}
+.esportixEagle .eagleCore{stroke-width:4.5;animation-delay:.25s}
 .esportixSplashLogo{
   position:relative;width:116px;height:116px;padding:12px;border-radius:31px;background:#080808;
   border:1px solid rgba(255,213,77,.85);box-shadow:0 0 0 7px rgba(255,193,7,.035),0 0 30px rgba(255,193,7,.3),0 0 100px rgba(255,193,7,.16);
-  opacity:0;animation:esportixEmblemReveal 1.05s cubic-bezier(.16,1,.3,1) .85s forwards,esportixEmblemPulse 2s ease-in-out 2s infinite alternate;
+  opacity:0;animation:esportixEmblemReveal .75s cubic-bezier(.16,1,.3,1) .3s forwards,esportixEmblemPulse 2s ease-in-out 1.4s infinite alternate;
 }
-.esportixSplashName{margin-top:25px;color:#ffe083;font-size:30px;font-weight:1000;letter-spacing:8px;text-shadow:0 0 10px #ffc107,0 0 35px rgba(255,193,7,.45);opacity:0;animation:esportixTitleReveal .9s cubic-bezier(.16,1,.3,1) 1.25s forwards}
-.esportixSplashTag{margin-top:9px;color:#c4b994;font-size:10px;letter-spacing:4px;font-weight:800;opacity:0;animation:esportixTagReveal .7s ease 1.65s forwards}
-.esportixSplashLine{width:150px;height:2px;margin-top:24px;border-radius:4px;background:linear-gradient(90deg,transparent,#fff0a3,#ffc107,#fff0a3,transparent);box-shadow:0 0 15px #ffc107;transform:scaleX(0);animation:esportixBeam 1.1s ease 1.8s forwards}
+.esportixSplashName{margin-top:25px;color:#ffe083;font-size:30px;font-weight:1000;letter-spacing:8px;text-shadow:0 0 10px #ffc107,0 0 35px rgba(255,193,7,.45);opacity:0;animation:esportixTitleReveal .65s cubic-bezier(.16,1,.3,1) .65s forwards}
+.esportixSplashTag{margin-top:9px;color:#c4b994;font-size:10px;letter-spacing:4px;font-weight:800;opacity:0;animation:esportixTagReveal .5s ease .9s forwards}
+.esportixSplashLine{width:150px;height:2px;margin-top:24px;border-radius:4px;background:linear-gradient(90deg,transparent,#fff0a3,#ffc107,#fff0a3,transparent);box-shadow:0 0 15px #ffc107;transform:scaleX(0);animation:esportixBeam .7s ease 1.05s forwards}
 @keyframes esportixEnergySpin{to{transform:rotate(360deg)}}
 @keyframes esportixWingDraw{to{stroke-dashoffset:0}}
 @keyframes esportixSealReveal{0%{transform:translate(-50%,-50%) scale(.55) rotate(-35deg);opacity:0}55%{opacity:.85}100%{transform:translate(-50%,-50%) scale(1) rotate(0);opacity:.5}}
@@ -3756,15 +3758,16 @@ window.addEventListener("pageshow",()=>{
 
 
 <script>
-/* Let the cinematic eagle reveal finish before showing login or the authenticated app. */
+/* Short, non-blocking ESPORTIX intro: never wait for every network request to finish. */
 (function(){
  const splash=document.getElementById("esportixSplash");
  if(!splash)return;
  let hidden=false;
- const hide=()=>{if(hidden)return;hidden=true;splash.classList.add("is-leaving");window.setTimeout(()=>splash.remove(),900);};
- if(document.readyState==="complete")window.setTimeout(hide,3700);
- else window.addEventListener("load",()=>window.setTimeout(hide,3700),{once:true});
- window.setTimeout(hide,6000);
+ const hide=()=>{if(hidden)return;hidden=true;splash.classList.add("is-leaving");window.setTimeout(()=>splash.remove(),500);};
+ const start=()=>window.setTimeout(hide,2100);
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});
+ else start();
+ window.setTimeout(hide,3500);
 })();
 </script>
 
