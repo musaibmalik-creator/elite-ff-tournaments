@@ -429,7 +429,7 @@ private fun EsporTixApp(deepLink: String? = null) {
     }
 
     LaunchedEffect(Unit) {
-        delay(2700)
+        delay(4400)
         showNativeSplash = false
     }
 
@@ -687,115 +687,154 @@ private fun EsporTixApp(deepLink: String? = null) {
 
 @Composable
 private fun NativeSplashScreen() {
-    // Start at zero on every app launch, then animate the eagle-wing reveal.
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    // Play the exact sound effect from the supplied reference video once per app launch.
+    DisposableEffect(context) {
+        var player: android.media.MediaPlayer? = null
+        var audioFile: java.io.File? = null
+        try {
+            val encoded = context.resources.openRawResource(R.raw.esportix_intro_audio)
+                .bufferedReader().use { it.readText() }
+            val audioBytes = android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)
+            audioFile = java.io.File.createTempFile("esportix-intro-", ".mp3", context.cacheDir)
+            audioFile?.writeBytes(audioBytes)
+            player = android.media.MediaPlayer().apply {
+                setAudioAttributes(
+                    android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+                setVolume(0.92f, 0.92f)
+                setDataSource(audioFile!!.absolutePath)
+                setOnPreparedListener { it.start() }
+                prepareAsync()
+            }
+        } catch (_: Exception) {
+            player?.release()
+            player = null
+            audioFile?.delete()
+        }
+        onDispose {
+            try { player?.release() } catch (_: Exception) { }
+            audioFile?.delete()
+        }
+    }
+
+    // Reference-style digital glitch: RGB separation, horizontal tearing, then a clean lock-in.
     val revealAnim = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(Unit) {
         revealAnim.animateTo(
             targetValue = 1f,
             animationSpec = androidx.compose.animation.core.tween(
-                durationMillis = 1450,
-                easing = androidx.compose.animation.core.FastOutSlowInEasing
+                durationMillis = 3700,
+                easing = androidx.compose.animation.core.LinearEasing
             )
         )
     }
     val reveal = revealAnim.value
-    val pulse = rememberInfiniteTransition(label = "native-intro-pulse")
+    val glitchActive = reveal in 0.16f..0.82f
+    val glitchPulse = if (glitchActive) {
+        0.42f + ((kotlin.math.sin(reveal * 91f) + 1f) * 0.25f)
+    } else {
+        0.0f
+    }
+    val jitterX = if (glitchActive) kotlin.math.sin(reveal * 139f) * 15f else 0f
+    val jitterY = if (glitchActive) kotlin.math.cos(reveal * 97f) * 4f else 0f
+    val pulse = rememberInfiniteTransition(label = "esportix-intro-glow")
     val logoGlow by pulse.animateFloat(
-        initialValue = 0.78f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(950, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "native-logo-glow"
+        initialValue = 0.78f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "esportix-logo-glow"
     )
-    val spin by pulse.animateFloat(
-        initialValue = 0f, targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(8000, easing = LinearEasing)),
-        label = "native-energy-spin"
-    )
+
     Column(
         Modifier.fillMaxSize().background(
             androidx.compose.ui.graphics.Brush.radialGradient(
                 colors = listOf(Color(0xFF332400), Color(0xFF111111), Color(0xFF050505)),
-                radius = 900f
+                radius = 1050f
             )
         ),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        androidx.compose.foundation.Canvas(
-            Modifier.fillMaxWidth().height(150.dp).padding(horizontal = 22.dp)
+        Box(
+            Modifier.size(190.dp),
+            contentAlignment = Alignment.Center
         ) {
-            val w = size.width
-            val h = size.height
-            drawCircle(
-                color = Gold.copy(alpha = 0.20f * reveal),
-                radius = size.minDimension * 0.47f,
-                center = androidx.compose.ui.geometry.Offset(w / 2f, h / 2f),
-                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx())
-            )
-            val left = androidx.compose.ui.graphics.Path().apply {
-                moveTo(w * .5f, h * .76f)
-                cubicTo(w * .40f, h * .55f, w * .24f, h * .25f, w * .04f, h * .22f)
-                cubicTo(w * .15f, h * .42f, w * .24f, h * .62f, w * .39f, h * .79f)
-                cubicTo(w * .26f, h * .70f, w * .14f, h * .73f, w * .08f, h * .84f)
-                cubicTo(w * .25f, h * .91f, w * .39f, h * .87f, w * .5f, h * .80f)
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+                drawCircle(
+                    color = Gold.copy(alpha = 0.16f * reveal),
+                    radius = size.minDimension * (0.34f + 0.12f * reveal),
+                    center = center,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.2.dp.toPx())
+                )
+                drawCircle(
+                    color = Gold.copy(alpha = 0.08f * logoGlow),
+                    radius = size.minDimension * 0.43f,
+                    center = center,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 7.dp.toPx())
+                )
+                if (glitchActive) {
+                    for (i in 0..7) {
+                        val y = size.height * (0.20f + i * 0.085f) + jitterY * (if (i % 2 == 0) 1f else -1f)
+                        val left = if (i % 2 == 0) 0f else size.width * 0.28f
+                        val right = if (i % 2 == 0) size.width * 0.72f else size.width
+                        drawLine(
+                            color = if (i % 2 == 0) Color(0xFF00D9FF).copy(alpha = glitchPulse * 0.55f)
+                                    else Color(0xFFFF2E73).copy(alpha = glitchPulse * 0.48f),
+                            start = androidx.compose.ui.geometry.Offset(left, y),
+                            end = androidx.compose.ui.geometry.Offset(right, y),
+                            strokeWidth = (1.2f + (i % 3)) .dp.toPx()
+                        )
+                    }
+                }
             }
-            val right = androidx.compose.ui.graphics.Path().apply {
-                moveTo(w * .5f, h * .76f)
-                cubicTo(w * .60f, h * .55f, w * .76f, h * .25f, w * .96f, h * .22f)
-                cubicTo(w * .85f, h * .42f, w * .76f, h * .62f, w * .61f, h * .79f)
-                cubicTo(w * .74f, h * .70f, w * .86f, h * .73f, w * .92f, h * .84f)
-                cubicTo(w * .75f, h * .91f, w * .61f, h * .87f, w * .5f, h * .80f)
-            }
-            val core = androidx.compose.ui.graphics.Path().apply {
-                moveTo(w * .44f, h * .53f)
-                lineTo(w * .5f, h * .31f)
-                lineTo(w * .56f, h * .53f)
-                lineTo(w * .535f, h * .70f)
-                lineTo(w * .5f, h * .80f)
-                lineTo(w * .465f, h * .70f)
-                close()
-            }
-            val phase = 700f * (1f - reveal)
-            val goldBrush = androidx.compose.ui.graphics.Brush.linearGradient(
-                listOf(Color(0xFFFFF4BD), Gold, Color(0xFF9D6500))
+
+            // Cyan/magenta ghost layers create the chromatic split seen in the reference.
+            Image(
+                painterResource(com.elitefftournaments.app.R.drawable.ic_launcher),
+                contentDescription = null,
+                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFF00D9FF)),
+                modifier = Modifier.size(146.dp)
+                    .offset(x = (jitterX + 8f).dp, y = jitterY.dp)
+                    .graphicsLayer { alpha = glitchPulse * 0.72f; rotationZ = jitterX * 0.12f }
             )
-            val wingStyle = androidx.compose.ui.graphics.drawscope.Stroke(
-                width = 3.dp.toPx(),
-                cap = androidx.compose.ui.graphics.StrokeCap.Round,
-                join = androidx.compose.ui.graphics.StrokeJoin.Round,
-                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(700f, 1400f), phase)
+            Image(
+                painterResource(com.elitefftournaments.app.R.drawable.ic_launcher),
+                contentDescription = null,
+                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFFFF2E73)),
+                modifier = Modifier.size(146.dp)
+                    .offset(x = (jitterX - 8f).dp, y = (-jitterY).dp)
+                    .graphicsLayer { alpha = glitchPulse * 0.62f; rotationZ = -jitterX * 0.10f }
             )
-            drawPath(left, goldBrush, style = wingStyle)
-            drawPath(right, goldBrush, style = wingStyle)
-            drawPath(core, goldBrush, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
-            drawCircle(
-                color = Gold.copy(alpha = 0.10f),
-                radius = size.minDimension * .42f,
-                center = androidx.compose.ui.geometry.Offset(w / 2f, h / 2f),
-                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 8.dp.toPx())
+            Image(
+                painterResource(com.elitefftournaments.app.R.drawable.ic_launcher),
+                contentDescription = "ESPORTIX logo",
+                modifier = Modifier.size(146.dp).graphicsLayer {
+                    val settle = 0.68f + 0.32f * reveal
+                    scaleX = settle * logoGlow
+                    scaleY = settle * logoGlow
+                    alpha = 0.22f + 0.78f * reveal
+                    translationX = jitterX * 0.45f
+                    translationY = jitterY * 0.35f
+                    rotationZ = (1f - reveal) * -7f + jitterX * 0.04f
+                }
             )
         }
-        Spacer(Modifier.height(4.dp))
-        Image(
-            painterResource(com.elitefftournaments.app.R.drawable.ic_launcher),
-            contentDescription = "ESPORTIX logo",
-            modifier = Modifier.size(116.dp)
-                .graphicsLayer {
-                    val scale = 0.35f + 0.65f * reveal * logoGlow
-                    scaleX = scale
-                    scaleY = scale
-                    alpha = reveal
-                    rotationZ = (1f - reveal) * -18f
-                }
-        )
+
         Text(
             "ESPORTIX",
             color = Color(0xFFFFE083),
             fontSize = 30.sp,
             fontWeight = FontWeight.Black,
             letterSpacing = 8.sp,
-            modifier = Modifier.padding(top = 22.dp).graphicsLayer {
+            modifier = Modifier.padding(top = 16.dp).graphicsLayer {
                 alpha = reveal
-                translationY = (1f - reveal) * 22.dp.toPx()
+                translationY = (1f - reveal) * 20.dp.toPx()
             }
         )
         Text(
