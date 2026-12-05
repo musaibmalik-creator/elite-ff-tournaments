@@ -598,7 +598,7 @@ private fun EsporTixApp(deepLink: String? = null) {
                             email = email, userId = userId, balance = wallet, name = ffName, uid = ffUid,
                             joined = joinedMatches, played = playedMatches, kills = totalKills, wins = totalWins, earnings = earnings,
                             onName = { ffName = it }, onUid = { ffUid = it },
-                            onWallet = { walletStartTab = "HISTORY"; page = "WALLET" },
+                            onWallet = { walletStartTab = "DEPOSIT"; page = "WALLET" },
                             onWithdraw = { walletStartTab = "WITHDRAW"; page = "WALLET" },
                             onSettings = { page = "SETTINGS" },
                             onSupport = { page = "SUPPORT" }, onTerms = { page = "TERMS" }, onContact = { page = "CONTACT" },
