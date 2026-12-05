@@ -1908,7 +1908,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.LeaderboardScreen(row
         }
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             if (totals.isEmpty()) item { Text("No tournament winnings recorded yet.", color = Muted, fontSize = 12.sp) }
-            itemsIndexed(totals) { index, item ->
+            items(totals.size) { index ->
+                val item = totals[index]
                 Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(when (index) { 0 -> "🥇"; 1 -> "🥈"; 2 -> "🥉"; else -> "#${index + 1}" }, fontSize = 20.sp, fontWeight = FontWeight.Black, color = Gold)
