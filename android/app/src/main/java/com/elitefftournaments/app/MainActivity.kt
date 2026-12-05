@@ -776,7 +776,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                             OutlinedButton(onClick = { screenshotPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (proofUri == null) "ADD PAYMENT SCREENSHOT (OPTIONAL)" else "SCREENSHOT SELECTED") }
                             Button(onClick = {
                                 scope.launch {
-                                    if (numeric < 10 || utr.trim().isBlank()) { note = "Minimum ₹10 aur UTR required hai."; return@launch }
+                                    if (numeric < 10 || !Regex("^[0-9]{12}$").matches(utr.trim())) { note = "Minimum ₹10 aur valid 12-digit UTR required hai."; return@launch }
                                     busy = true; note = "Submitting deposit request..."
                                     try {
                                         val body = JSONObject().put("user_id", userId).put("amount", numeric)
