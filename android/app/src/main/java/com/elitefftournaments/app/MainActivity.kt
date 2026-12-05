@@ -566,7 +566,7 @@ private fun EsporTixApp(deepLink: String? = null) {
                             if (it.startsWith("MATCHES_")) { matchModeFilter = it.substringAfter("MATCHES_"); page = "MATCHES" }
                             else { if (it == "MATCHES") matchModeFilter = "ALL"; page = it }
                         })
-                        "MATCHES" -> MatchesScreen(tournaments, busy, token!!, userId, matchModeFilter, pendingTournamentId, onTournamentOpened = { pendingTournamentId = null }, onRefresh = { loadAppData(token!!, userId) }, onJoin = { tournamentId, slot ->
+                        "MATCHES" -> MatchesScreen(tournaments, busy, token!!, userId, ffName, ffUid, matchModeFilter, pendingTournamentId, onTournamentOpened = { pendingTournamentId = null }, onRefresh = { loadAppData(token!!, userId) }, onJoin = { tournamentId, slot ->
                             val resultText = Backend.rpc("join_tournament_with_wallet", token!!,
                                 JSONObject().put("p_tournament_id", tournamentId).put("p_slot_number", slot))
                             val resultJson = try {
@@ -1020,7 +1020,7 @@ private fun TournamentPoster(mode: String) {
 
 @Composable
 private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
-    matches: List<JSONObject>, busy: Boolean, token: String, userId: String, modeFilter: String,
+    matches: List<JSONObject>, busy: Boolean, token: String, userId: String, playerName: String, playerUid: String, modeFilter: String,
     openTournamentId: String?, onTournamentOpened: () -> Unit,
     onRefresh: () -> Unit, onJoin: suspend (String, Int) -> String
 ) {
@@ -1258,6 +1258,16 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                                     Text("• " + it, color = Muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 6.dp))
                                 }
                                 Text("PLAY FAIR • RESPECT ALL • GOOD LUCK!", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp))
+                            }
+                        }
+                    }
+                    item {
+                        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(13.dp)) {
+                                Text("YOUR FREE FIRE PLAYER DETAILS", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                                Text("Name: " + playerName.ifBlank { "Not added — open Profile to save" }, color = Color.White, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
+                                Text("UID: " + playerUid.ifBlank { "Not added — open Profile to save" }, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                                if (playerName.isBlank() || playerUid.isBlank()) Text("Save your Free Fire Name and UID in Profile before joining.", color = Color(0xFFFFB52E), fontSize = 10.sp, modifier = Modifier.padding(top = 7.dp))
                             }
                         }
                     }
