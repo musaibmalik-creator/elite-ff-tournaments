@@ -274,6 +274,7 @@ private fun EsporTixApp() {
     var showNativeSplash by remember { mutableStateOf(true) }
     var authMode by remember { mutableStateOf("LOGIN") }
     var page by remember { mutableStateOf("HOME") }
+    var matchModeFilter by remember { mutableStateOf("ALL") }
     var walletStartTab by remember { mutableStateOf("DEPOSIT") }
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -463,8 +464,11 @@ private fun EsporTixApp() {
                     }
                     if (message.isNotBlank()) Text(message, color = Gold, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 12.sp)
                     when (page) {
-                        "HOME" -> HomeScreen(wallet, tournaments.count { it.optString("status", "").lowercase() in listOf("open", "upcoming", "registration_open") }, onNavigate = { page = it })
-                        "MATCHES" -> MatchesScreen(tournaments, busy, token!!, userId, onRefresh = { loadAppData(token!!, userId) }, onJoin = { tournamentId, slot ->
+                        "HOME" -> HomeScreen(wallet, tournaments.count { it.optString("status", "").lowercase() in listOf("open", "upcoming", "registration_open") }, onNavigate = {
+                            if (it.startsWith("MATCHES_")) { matchModeFilter = it.substringAfter("MATCHES_"); page = "MATCHES" }
+                            else { if (it == "MATCHES") matchModeFilter = "ALL"; page = it }
+                        })
+                        "MATCHES" -> MatchesScreen(tournaments, busy, token!!, userId, matchModeFilter, onRefresh = { loadAppData(token!!, userId) }, onJoin = { tournamentId, slot ->
                             val resultText = Backend.rpc("join_tournament_with_wallet", token!!,
                                 JSONObject().put("p_tournament_id", tournamentId).put("p_slot_number", slot))
                             val resultJson = try {
@@ -498,7 +502,7 @@ private fun EsporTixApp() {
                             SecureSessionStore.clear(context); token = null; refreshToken = ""; userId = ""; email = ""; page = "HOME"
                         })
                     }
-                    NativeBottomNav(page) { page = it }
+                    NativeBottomNav(page) { if (it == "MATCHES") matchModeFilter = "ALL"; page = it }
                 }
             }
             availableUpdate?.let { update ->
@@ -793,18 +797,18 @@ private fun androidx.compose.foundation.layout.ColumnScope.HomeScreen(wallet: St
         }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GameModeTile("BATTLE ROYALE", "BR TOURNAMENTS", com.elitefftournaments.app.R.drawable.battle_royale, Modifier.weight(1f)) { onNavigate("MATCHES") }
-                GameModeTile("CLASH SQUAD", "CS TOURNAMENTS", com.elitefftournaments.app.R.drawable.clash_squad, Modifier.weight(1f)) { onNavigate("MATCHES") }
+                GameModeTile("BATTLE ROYALE", "BR TOURNAMENTS", com.elitefftournaments.app.R.drawable.battle_royale, Modifier.weight(1f)) { onNavigate("MATCHES_BR") }
+                GameModeTile("CLASH SQUAD", "CS TOURNAMENTS", com.elitefftournaments.app.R.drawable.clash_squad, Modifier.weight(1f)) { onNavigate("MATCHES_CS") }
             }
         }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GameModeTile("LONE WOLF", "1V1 BATTLES", com.elitefftournaments.app.R.drawable.lone_wolf, Modifier.weight(1f)) { onNavigate("MATCHES") }
-                GameModeTile("BR SURVIVAL", "SURVIVAL MATCHES", com.elitefftournaments.app.R.drawable.br_survival, Modifier.weight(1f)) { onNavigate("MATCHES") }
+                GameModeTile("LONE WOLF", "1V1 BATTLES", com.elitefftournaments.app.R.drawable.lone_wolf, Modifier.weight(1f)) { onNavigate("MATCHES_LONE_WOLF") }
+                GameModeTile("BR SURVIVAL", "SURVIVAL MATCHES", com.elitefftournaments.app.R.drawable.br_survival, Modifier.weight(1f)) { onNavigate("MATCHES_BR") }
             }
         }
         item {
-            GameModeTile("CS ARENA", "SQUAD BATTLES", com.elitefftournaments.app.R.drawable.cs_arena, Modifier.fillMaxWidth()) { onNavigate("MATCHES") }
+            GameModeTile("CS ARENA", "SQUAD BATTLES", com.elitefftournaments.app.R.drawable.cs_arena, Modifier.fillMaxWidth()) { onNavigate("MATCHES_CS") }
         }
         item {
             Card(
@@ -895,7 +899,7 @@ private fun RemoteTournamentPoster(url: String) {
 
 @Composable
 private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
-    matches: List<JSONObject>, busy: Boolean, token: String, userId: String,
+    matches: List<JSONObject>, busy: Boolean, token: String, userId: String, modeFilter: String,
     onRefresh: () -> Unit, onJoin: suspend (String, Int) -> String
 ) {
     var selectedMatch by remember { mutableStateOf<JSONObject?>(null) }
@@ -1005,14 +1009,23 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
             }
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
-        val visibleMatches = matches.filter { match ->
+        val modeMatches = matches.filter { match ->
+            val mode = match.optString("sport").lowercase()
+            when (modeFilter) {
+                "BR" -> mode.startsWith("br_")
+                "CS" -> mode.startsWith("cs_")
+                "LONE_WOLF" -> mode == "lone_wolf"
+                else -> true
+            }
+        }
+        val visibleMatches = modeMatches.filter { match ->
             when (statusFilter) {
                 "UPCOMING" -> upcoming(match)
                 "ONGOING" -> ongoing(match)
                 else -> complete(match)
             }
         }
-        if (matches.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No tournaments available right now.", color = Muted) }
+        if (modeMatches.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No tournaments available for this game mode.", color = Muted) }
         else if (visibleMatches.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No " + statusFilter.lowercase() + " tournaments right now.", color = Muted) }
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(visibleMatches) { match ->
