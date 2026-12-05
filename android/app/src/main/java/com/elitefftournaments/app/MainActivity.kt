@@ -216,7 +216,6 @@ private fun EsporTixApp() {
     var userId by remember { mutableStateOf(SecureSessionStore.get(context, "user_id").orEmpty()) }
     var email by remember { mutableStateOf(SecureSessionStore.get(context, "email").orEmpty()) }
     var refreshToken by remember { mutableStateOf(SecureSessionStore.get(context, "refresh_token").orEmpty()) }
-    var pageLoading by remember { mutableStateOf(false) }
     var showNativeSplash by remember { mutableStateOf(true) }
     var authMode by remember { mutableStateOf("LOGIN") }
     var page by remember { mutableStateOf("HOME") }
