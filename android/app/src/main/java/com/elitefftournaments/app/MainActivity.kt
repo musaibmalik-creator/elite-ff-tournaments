@@ -521,10 +521,19 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
     var joining by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    Column(Modifier.fillMaxWidth().weight(1f).padding(16.dp)) {
+    Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 15.dp, vertical = 12.dp)) {
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF17130A)), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("COMPETE & WIN", color = Gold, fontSize = 19.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                    Text("Choose a tournament and secure your slot", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+                }
+                Text("⚔", color = Gold, fontSize = 28.sp)
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("MATCHES", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
-            TextButton(onClick = onRefresh) { Text("REFRESH", color = Gold) }
+            Text("LIVE TOURNAMENTS", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f), letterSpacing = 1.sp)
+            TextButton(onClick = onRefresh) { Text("↻ REFRESH", color = Gold, fontSize = 10.sp) }
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
         if (matches.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No tournaments available right now.", color = Muted) }
@@ -729,8 +738,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     val total = numeric + fee
 
     Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 14.dp, vertical = 12.dp)) {
-        Text("MY WALLET", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(18.dp)) {
+        Text("WALLET & PAYMENTS", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
+        Text("Manage your balance and payment activity", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp, bottom = 12.dp))
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(20.dp)) {
                 Text("AVAILABLE BALANCE", color = Muted, fontSize = 11.sp)
                 Text(balance, color = Gold, fontSize = 34.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
@@ -924,9 +934,16 @@ private fun androidx.compose.foundation.layout.ColumnScope.MyTournamentsScreen(t
     }
     LaunchedEffect(token, userId) { reload() }
 
-    Column(Modifier.fillMaxWidth().weight(1f).padding(14.dp)) {
+    Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 14.dp, vertical = 12.dp)) {
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+            Column(Modifier.padding(16.dp)) {
+                Text("YOUR ARENA", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                Text("MY TOURNAMENTS", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 4.dp))
+                Text("Track your registrations and secure room access", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("MY TOURNAMENTS", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+            Text("REGISTERED MATCHES", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
             TextButton(onClick = { scope.launch { reload() } }) { Text("REFRESH", color = Gold) }
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
@@ -1101,8 +1118,17 @@ private fun androidx.compose.foundation.layout.ColumnScope.LeaderboardScreen(row
     val totals = rows.groupBy { it.optString("user_id", it.optString("player_uid")) }
         .map { (_, values) -> values.first() to values.sumOf { it.optDouble("amount", 0.0) } }
         .sortedByDescending { it.second }.take(100)
-    Column(Modifier.fillMaxWidth().weight(1f).padding(16.dp)) {
-        Text("TOP EARNERS", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(bottom = 12.dp))
+    Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 15.dp, vertical = 12.dp)) {
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 13.dp)) {
+            Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("HALL OF FAME", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                    Text("TOP PLAYERS", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 4.dp))
+                    Text("The players leading the ESPORTIX arena", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+                }
+                Text("♛", color = Gold, fontSize = 31.sp)
+            }
+        }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
             items(totals) { item ->
                 Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
@@ -1219,8 +1245,18 @@ private fun androidx.compose.foundation.layout.ColumnScope.ContactScreen(onBack:
 @Composable
 private fun androidx.compose.foundation.layout.ColumnScope.ProfileScreen(email: String, userId: String, name: String, uid: String, joined: Int, played: Int, kills: Int, wins: Int, earnings: String, onName: (String) -> Unit, onUid: (String) -> Unit, onEarn: () -> Unit, onSupport: () -> Unit, onTerms: () -> Unit, onContact: () -> Unit, onSave: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("MY PROFILE", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
+    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 15.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
+                Image(painterResource(com.elitefftournaments.app.R.drawable.ic_launcher), contentDescription = "ESPORTIX", modifier = Modifier.size(54.dp))
+                Column(Modifier.padding(start = 13.dp).weight(1f)) {
+                    Text("PLAYER PROFILE", color = Muted, fontSize = 9.sp, letterSpacing = 1.4.sp)
+                    Text(name.ifBlank { "ESPORTIX PLAYER" }, color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                    Text("FOUNDER · MALIK MUSAIB", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 3.dp))
+                }
+            }
+        }
+        Text("YOUR PROFILE & STATS", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
         Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
             Column(Modifier.padding(18.dp)) {
                 Text("PLAYER STATS", color = Gold, fontWeight = FontWeight.Bold)
