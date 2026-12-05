@@ -514,8 +514,29 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     var deposits by remember { mutableStateOf(listOf<JSONObject>()) }
     var withdrawals by remember { mutableStateOf(listOf<JSONObject>()) }
     var proofUri by remember { mutableStateOf<Uri?>(null) }
+    var proofFor by remember { mutableStateOf("") }
+    var ledger by remember { mutableStateOf(listOf<JSONObject>()) }
     var statementFor by remember { mutableStateOf("") }
-    val screenshotPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { proofUri = it }
+    val screenshotPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        proofUri = uri
+        if (uri != null && proofFor.isNotBlank()) {
+            scope.launch {
+                busy = true
+                try {
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw IOException("Screenshot could not be read.")
+                    if (bytes.size > 8*1024*1024) throw IOException("Screenshot maximum size is 8 MB.")
+                    val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+                    val ext = if (mime.contains("png")) "png" else if (mime.contains("webp")) "webp" else "jpg"
+                    val path = "$userId/$proofFor/${System.currentTimeMillis()}.$ext"
+                    Backend.uploadObject("deposit-proofs", path, bytes, mime, token)
+                    Backend.rpc("update_pending_deposit_proof", token, JSONObject().put("p_deposit_id", proofFor).put("p_payment_proof_path", path))
+                    note = "Payment screenshot uploaded."
+                    loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+                } catch (e: Exception) { note = e.message ?: "Screenshot upload failed." }
+                finally { busy = false; proofFor = "" }
+            }
+        }
+    }
     val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null && statementFor.isNotBlank()) {
             scope.launch {
@@ -539,7 +560,16 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
         }
     }
 
-    LaunchedEffect(token, userId) { loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it }) }
+    suspend fun reloadLedger() {
+        try {
+            val data = Backend.loadRows("/rest/v1/wallet_transactions?select=id,amount,type,status,description,created_at&user_id=eq.$userId&order=created_at.desc&limit=100", token)
+            ledger = (0 until data.length()).map { data.getJSONObject(it) }
+        } catch (_: Exception) { ledger = emptyList() }
+    }
+    LaunchedEffect(token, userId) {
+        loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+        reloadLedger()
+    }
 
     val numeric = amount.toDoubleOrNull() ?: 0.0
     val fee = kotlin.math.round(numeric * 10.0) / 100.0
@@ -599,6 +629,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                         if (note.startsWith("Submitting")) note = "Deposit request submitted. Admin UTR verification ke baad wallet credit hoga."
                                         utr = ""; amount = ""; proofUri = null
                                         loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+                                        reloadLedger()
                                     } catch (e: Exception) { note = e.message ?: "Deposit request failed." }
                                     finally { busy = false; onRefresh() }
                                 }
@@ -626,6 +657,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                         amount = ""; upi = ""
                                         onRefresh()
                                         loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+                                        reloadLedger()
                                     } catch (e: Exception) { note = e.message ?: "Withdrawal request failed." }
                                     finally { busy = false }
                                 }
@@ -650,6 +682,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                             Text(row.optString("rejection_reason", ""), color = Color(0xFFFF7777), fontSize = 11.sp)
                             if (!row.isNull("payment_proof_path")) {
                                 Button(onClick = { scope.launch { try { val url = Backend.signedUrl("deposit-proofs", row.optString("payment_proof_path"), token); context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) { note = e.message ?: "Could not open proof." } } }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF174B39))) { Text("VIEW PAYMENT PROOF") }
+                            } else if (row.optString("status") == "pending") {
+                                OutlinedButton(onClick = { proofFor = row.optString("id"); screenshotPicker.launch("image/*") }) { Text("UPLOAD PAYMENT SCREENSHOT", color = Gold) }
                             }
                         }
                     }
@@ -672,6 +706,20 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                             if (!row.isNull("payment_proof_path")) {
                                 TextButton(onClick = { scope.launch { try { val url = Backend.signedUrl("withdrawal-proofs", row.optString("payment_proof_path"), token); context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) { note = e.message ?: "Could not open proof." } } }) { Text("VIEW PAYMENT PROOF", color = Gold) }
                             }
+                        }
+                    }
+                }
+                item { Text("WALLET ACTIVITY", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp)) }
+                if (ledger.isEmpty()) item { Text("No wallet activity yet.", color = Muted) }
+                items(ledger) { row ->
+                    Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
+                        Column(Modifier.padding(12.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(row.optString("type", "activity").replace('_',' ').uppercase(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                Text((if (row.optDouble("amount", 0.0) >= 0) "+" else "") + "₹" + row.optString("amount", "0"), color = if (row.optDouble("amount", 0.0) >= 0) Color(0xFF58D68D) else Gold)
+                            }
+                            Text(row.optString("description", row.optString("status", "")), color = Muted, fontSize = 10.sp)
+                            Text(row.optString("created_at", ""), color = Muted, fontSize = 9.sp)
                         }
                     }
                 }
