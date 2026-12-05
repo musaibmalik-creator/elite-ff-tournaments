@@ -104,3 +104,5 @@ jobs:
           path: android/app/build/outputs/apk/release/ESPORTIX.apk
           if-no-files-found: error
           retention-days: 14
+
+# Native feature-port build validation trigger.
