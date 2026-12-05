@@ -110,3 +110,5 @@ jobs:
 # Native match detail verification build trigger.
 
 # Dark system-bar validation build.
+
+# Native splash and auth validation build.
