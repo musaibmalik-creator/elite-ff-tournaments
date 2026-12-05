@@ -80,7 +80,7 @@ jobs:
         with:
           tag_name: android-native-beta
           name: ESPORTIX Native Android App
-          body: "Native Jetpack Compose player app. Existing production website and admin panel remain unchanged."
+          body: "Native Jetpack Compose player app. Existing production website and admin panel remain unchanged. versionCode=9;versionName=2.4.0"
           prerelease: true
           make_latest: false
           overwrite_files: true
