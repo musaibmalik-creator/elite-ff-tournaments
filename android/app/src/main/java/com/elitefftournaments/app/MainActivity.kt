@@ -482,7 +482,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
             title = { Text("SELECT YOUR SLOT", color = Gold, fontWeight = FontWeight.Black) },
             text = {
                 Column {
-                    Text(selectedMatch?.optString("title", "Tournament") ?: "Tournament", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(selectedMatch?.optString("name", "Tournament") ?: "Tournament", color = Color.White, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
                     if (loadingSlots) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
                     else if (totalSlots > 0 && slotMessage.isBlank()) {
