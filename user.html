@@ -435,6 +435,71 @@ button:active{transform:scale(.985)}
  #esportixSplash{transition:none}
 }
 
+
+/* ESPORTIX RGB NEON LIGHTS — LOGIN + SIGN-UP CARDS */
+@keyframes esportixAuthRgbFlow{
+  0%{background-position:0% 50%;filter:hue-rotate(0deg)}
+  50%{background-position:100% 50%;filter:hue-rotate(35deg)}
+  100%{background-position:0% 50%;filter:hue-rotate(0deg)}
+}
+@keyframes esportixAuthAura{
+  to{transform:rotate(360deg)}
+}
+#loginSection .loginBox,
+#signupSection .loginBox{
+  position:relative;
+  isolation:isolate;
+  border:1.5px solid transparent;
+  background:
+    linear-gradient(155deg,#101010 0%,#0b0b0b 58%,#141414 100%) padding-box,
+    linear-gradient(120deg,#00f5ff,#7657ff,#ff35a8,#ffb52e,#00f58b,#00f5ff) border-box;
+  background-size:100% 100%,300% 300%;
+  animation:esportixAuthRgbFlow 7s linear infinite;
+  box-shadow:
+    0 0 8px rgba(0,245,255,.35),
+    0 0 18px rgba(125,65,255,.25),
+    0 0 32px rgba(255,45,160,.16),
+    0 18px 55px rgba(0,0,0,.58);
+}
+#loginSection .loginBox::before,
+#signupSection .loginBox::before{
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:-38%;
+  border-radius:50%;
+  pointer-events:none;
+  opacity:.32;
+  background:conic-gradient(from 0deg,
+    transparent 0 12%,
+    rgba(0,245,255,.42) 19%,
+    transparent 27%,
+    rgba(130,65,255,.42) 39%,
+    transparent 48%,
+    rgba(255,45,160,.38) 60%,
+    transparent 69%,
+    rgba(0,255,145,.35) 82%,
+    transparent 91%);
+  filter:blur(27px);
+  animation:esportixAuthAura 10s linear infinite;
+}
+#loginSection .loginBox>*,
+#signupSection .loginBox>*{
+  position:relative;
+  z-index:1;
+}
+#loginSection .loginBox .input:focus,
+#signupSection .loginBox .input:focus{
+  border-color:#00eaff;
+  box-shadow:0 0 0 2px rgba(0,234,255,.12),0 0 16px rgba(0,234,255,.18);
+}
+@media(prefers-reduced-motion:reduce){
+  #loginSection .loginBox,
+  #signupSection .loginBox,
+  #loginSection .loginBox::before,
+  #signupSection .loginBox::before{animation:none}
+}
+
 </style>
 </head>
 
