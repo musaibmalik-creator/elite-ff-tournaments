@@ -371,16 +371,22 @@ private fun AuthScreen(mode: String, email: String, password: String, message: S
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("ESPORTIX", color = Gold, fontSize = 34.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
-        Text("PLAY  ·  COMPETE  ·  WIN", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp, modifier = Modifier.padding(top = 8.dp, bottom = 34.dp))
-        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+        Image(painterResource(com.elitefftournaments.app.R.drawable.ic_launcher), contentDescription = "ESPORTIX logo", modifier = Modifier.size(86.dp))
+        Text("ESPORTIX", color = Gold, fontSize = 34.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp, modifier = Modifier.padding(top = 12.dp))
+        Text("THE NEXT LEVEL OF MOBILE ESPORTS", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp, modifier = Modifier.padding(top = 7.dp, bottom = 25.dp))
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF17130A)), shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(22.dp)) {
-                Text(when (mode) { "LOGIN" -> "WELCOME BACK"; "RESET" -> "RESET PASSWORD"; else -> "CREATE ACCOUNT" }, color = Gold, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text("PLAYER ACCOUNT", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                Text(when (mode) { "LOGIN" -> "WELCOME BACK"; "RESET" -> "RESET PASSWORD"; else -> "CREATE ACCOUNT" }, color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
                 Spacer(Modifier.height(16.dp))
                 OutlinedTextField(email, onEmail, Modifier.fillMaxWidth(), label = { Text("Email") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
                 Spacer(Modifier.height(10.dp))
                 if (mode != "RESET") OutlinedTextField(password, onPassword, Modifier.fillMaxWidth(), label = { Text("Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
-                if (message.isNotBlank()) Text(message, color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+                if (message.isNotBlank()) {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF29200A)), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                        Text(message, color = Gold, fontSize = 11.sp, modifier = Modifier.padding(11.dp))
+                    }
+                }
                 Button(onClick = onSubmit, enabled = !busy && email.isNotBlank() && (mode == "RESET" || password.isNotBlank()), modifier = Modifier.fillMaxWidth().padding(top = 18.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
                     Text(if (busy) "PLEASE WAIT…" else if (mode == "LOGIN") "LOGIN" else if (mode == "RESET") "SEND RESET EMAIL" else "CREATE ACCOUNT", fontWeight = FontWeight.Black)
                 }
@@ -390,7 +396,7 @@ private fun AuthScreen(mode: String, email: String, password: String, message: S
                 if (mode == "LOGIN") TextButton(onClick = { onMode("RESET") }, modifier = Modifier.fillMaxWidth()) { Text("Forgot password?", color = Muted, fontSize = 11.sp) }
             }
         }
-        Text("ORIGINAL ESPORTIX ANDROID EXPERIENCE", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 22.dp))
+        Text("SECURE LOGIN  ·  FAIR PLAY  ·  COMPETE TO WIN", color = Muted, fontSize = 8.sp, letterSpacing = 0.8.sp, modifier = Modifier.padding(top = 22.dp))
     }
 }
 
