@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -205,6 +206,8 @@ private fun EsporTixApp() {
         }
     }
 
+    BackHandler(enabled = !token.isNullOrBlank() && page != "HOME" && !showNativeSplash) { page = "HOME" }
+
     LaunchedEffect(Unit) {
         delay(1100)
         showNativeSplash = false
@@ -276,6 +279,7 @@ private fun EsporTixApp() {
             } else {
                 Column(Modifier.fillMaxSize()) {
                     Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Image(painterResource(com.elitefftournaments.app.R.drawable.ic_launcher), contentDescription = "ESPORTIX", modifier = Modifier.size(38.dp).padding(end = 8.dp))
                         Column(Modifier.weight(1f)) {
                             Text("ESPORTIX", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
                             Text("FOUNDER · MALIK MUSAIB", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
