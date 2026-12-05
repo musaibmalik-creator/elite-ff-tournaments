@@ -153,6 +153,32 @@ private object AppUpdateChecker {
             AppUpdateInfo(code, name, apkUrl, body.substringBefore("versionCode=").trim())
         }
     }
+
+    suspend fun download(context: android.content.Context, update: AppUpdateInfo): java.io.File = withContext(Dispatchers.IO) {
+        val request = Request.Builder().url(update.apkUrl).header("Accept", "application/octet-stream").build()
+        OkHttpClient().newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw IOException("Update download failed: HTTP ${response.code}")
+            val body = response.body ?: throw IOException("Update file is empty.")
+            if (body.contentLength() in 1..500_000) throw IOException("Downloaded update file is incomplete.")
+            val folder = java.io.File(context.cacheDir, "updates")
+            if (!folder.exists() && !folder.mkdirs()) throw IOException("Cannot prepare update folder.")
+            val apk = java.io.File(folder, "ESPORTIX-${update.versionCode}.apk")
+            body.byteStream().use { input -> apk.outputStream().use { output -> input.copyTo(output) } }
+            if (!apk.exists() || apk.length() < 500_000L) {
+                apk.delete()
+                throw IOException("Update download incomplete. Please retry.")
+            }
+            apk
+        }
+    }
+
+    fun install(context: android.content.Context, apk: java.io.File) {
+        val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".fileprovider", apk)
+        val intent = Intent(Intent.ACTION_INSTALL_PACKAGE).setDataAndType(uri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            .putExtra(Intent.EXTRA_RETURN_RESULT, true)
+        context.startActivity(intent)
+    }
 }
 
 private object Backend {
@@ -262,6 +288,8 @@ private fun EsporTixApp() {
     var totalWins by remember { mutableIntStateOf(0) }
     var earnings by remember { mutableStateOf("₹0") }
     var availableUpdate by remember { mutableStateOf<AppUpdateInfo?>(null) }
+    var updateDownloading by remember { mutableStateOf(false) }
+    var updateMessage by remember { mutableStateOf("") }
     var emailInput by remember { mutableStateOf("") }
     var passwordInput by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -437,23 +465,41 @@ private fun EsporTixApp() {
             }
             availableUpdate?.let { update ->
                 AlertDialog(
-                    onDismissRequest = { availableUpdate = null },
+                    onDismissRequest = { if (!updateDownloading) availableUpdate = null },
                     containerColor = Panel,
                     title = { Text("ESPORTIX UPDATE AVAILABLE", color = Gold, fontWeight = FontWeight.Black) },
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("New version ${update.versionName} is ready.", color = Color.White)
-                            Text("Update karke latest features aur improvements paayein. Aapka account aur wallet data safe rahega.", color = Muted, fontSize = 12.sp)
+                            Text("App update file automatically download karegi. Aapka account, wallet aur tournament data safe rahega.", color = Muted, fontSize = 12.sp)
+                            if (updateDownloading) {
+                                LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
+                                Text("Downloading update… Please wait.", color = Gold, fontSize = 11.sp)
+                            }
+                            if (updateMessage.isNotBlank()) Text(updateMessage, color = Color(0xFFFF7777), fontSize = 11.sp)
                         }
                     },
                     confirmButton = {
-                        TextButton(onClick = {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.apkUrl)))
-                            availableUpdate = null
-                        }) { Text("UPDATE NOW", color = Gold, fontWeight = FontWeight.Black) }
+                        TextButton(enabled = !updateDownloading, onClick = {
+                            if (android.os.Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
+                                val settingsIntent = Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + context.packageName))
+                                context.startActivity(settingsIntent)
+                            } else {
+                                scope.launch {
+                                    updateDownloading = true
+                                    updateMessage = ""
+                                    try {
+                                        val apk = AppUpdateChecker.download(context, update)
+                                        AppUpdateChecker.install(context, apk)
+                                    } catch (e: Exception) {
+                                        updateMessage = e.message ?: "Update install start nahi ho saka."
+                                    } finally { updateDownloading = false }
+                                }
+                            }
+                        }) { Text(if (updateDownloading) "DOWNLOADING…" else "UPDATE NOW", color = Gold, fontWeight = FontWeight.Black) }
                     },
                     dismissButton = {
-                        TextButton(onClick = { availableUpdate = null }) { Text("LATER", color = Muted) }
+                        TextButton(enabled = !updateDownloading, onClick = { availableUpdate = null; updateMessage = "" }) { Text("LATER", color = Muted) }
                     }
                 )
             }
