@@ -437,7 +437,7 @@ private fun EsporTixApp() {
                             "Payment successful! ₹${resultJson.optDouble("charged", 0.0)} charged. Slot ${resultJson.optInt("slot_number", slot)} · ${resultJson.optString("team_status", "confirmed").uppercase()}"
                         })
                         "WALLET", "DEPOSIT", "WITHDRAW" -> WalletScreen(token!!, userId, wallet, initialTab = when (page) { "DEPOSIT" -> "DEPOSIT"; "WITHDRAW" -> "WITHDRAW"; else -> walletStartTab }, onRefresh = { loadAppData(token!!, userId) }, onStatus = { message = it })
-                        "TOP" -> LeaderboardScreen(leaderboard)
+                        "TOP" -> LeaderboardScreen(leaderboard, onRefresh = { loadAppData(token!!, userId) })
                         "MY_MATCHES" -> MyTournamentsScreen(token!!, userId)
                         "NOTIFICATIONS" -> NotificationsScreen(token!!, userId)
                         "EARN" -> EarnScreen(userId, onWatchEarn = { page = "WATCH_EARN" })
@@ -1634,7 +1634,7 @@ private fun PrefRow(label: String, checked: Boolean, onChecked: (Boolean) -> Uni
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.LeaderboardScreen(rows: List<JSONObject>) {
+private fun androidx.compose.foundation.layout.ColumnScope.LeaderboardScreen(rows: List<JSONObject>, onRefresh: () -> Unit) {
     val totals = rows.groupBy { it.optString("user_id", it.optString("player_uid")) }
         .map { (_, values) -> values.first() to values.sumOf { it.optDouble("amount", 0.0) } }
         .sortedByDescending { it.second }.take(100)
@@ -1649,7 +1649,12 @@ private fun androidx.compose.foundation.layout.ColumnScope.LeaderboardScreen(row
                 Text("♛", color = Gold, fontSize = 31.sp)
             }
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("TOP EARNERS", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+            TextButton(onClick = onRefresh) { Text("↻ REFRESH LEADERBOARD", color = Gold, fontSize = 10.sp) }
+        }
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            if (totals.isEmpty()) item { Text("No tournament winnings recorded yet.", color = Muted, fontSize = 12.sp) }
             items(totals) { item ->
                 Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
