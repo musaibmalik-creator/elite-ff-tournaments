@@ -598,8 +598,6 @@ private fun EsporTixApp(deepLink: String? = null) {
                             email = email, userId = userId, balance = wallet, name = ffName, uid = ffUid,
                             joined = joinedMatches, played = playedMatches, kills = totalKills, wins = totalWins, earnings = earnings,
                             onName = { ffName = it }, onUid = { ffUid = it },
-                            onWallet = { walletStartTab = "DEPOSIT"; page = "WALLET" },
-                            onWithdraw = { walletStartTab = "WITHDRAW"; page = "WALLET" },
                             onSettings = { page = "SETTINGS" },
                             onSupport = { page = "SUPPORT" }, onTerms = { page = "TERMS" }, onContact = { page = "CONTACT" },
                             onSave = { scope.launch { try { Backend.saveProfile(token!!, userId, ffName, ffUid); message = "Free Fire details saved." } catch (e: Exception) { message = e.message ?: "Profile save failed." } } },
@@ -2156,7 +2154,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.ContactScreen(onBack:
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.PlayerProfileScreen(email: String, userId: String, balance: String, name: String, uid: String, joined: Int, played: Int, kills: Int, wins: Int, earnings: String, onName: (String) -> Unit, onUid: (String) -> Unit, onWallet: () -> Unit, onWithdraw: () -> Unit, onSettings: () -> Unit, onSupport: () -> Unit, onTerms: () -> Unit, onContact: () -> Unit, onSave: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
+private fun androidx.compose.foundation.layout.ColumnScope.PlayerProfileScreen(email: String, userId: String, balance: String, name: String, uid: String, joined: Int, played: Int, kills: Int, wins: Int, earnings: String, onName: (String) -> Unit, onUid: (String) -> Unit, onSettings: () -> Unit, onSupport: () -> Unit, onTerms: () -> Unit, onContact: () -> Unit, onSave: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
             .padding(horizontal = 15.dp, vertical = 12.dp),
@@ -2225,10 +2223,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.PlayerProfileScreen(e
                     shape = RoundedCornerShape(9.dp)
                 ) { Text("SAVE FREE FIRE DETAILS", color = Color.Black, fontWeight = FontWeight.Black) }
 
-                Text("ACCOUNT & WALLET", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
+                Text("ACCOUNT", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
                 ProfileActionButton("🏆  MY TOURNAMENTS", "View your registered matches and room details", onMyMatches)
-                ProfileActionButton("💰  WALLET & TRANSACTIONS", "View balance and complete payment history", onWallet)
-                ProfileActionButton("💸  WITHDRAW", "Request a wallet withdrawal", onWithdraw)
                 ProfileActionButton("👤  ACCOUNT SETTINGS", "Manage account name, email address and password", onSettings)
                 Text("HELP & SETTINGS", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
                 ProfileActionButton("🔔  NOTIFICATIONS", "Inbox and notification preferences", onNotifications)
