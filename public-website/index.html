@@ -157,6 +157,13 @@ footer{border-top:1px solid var(--line);padding:25px 0;color:#777;font-size:11px
 <footer><div class="wrap footer-inner"><span>© <span id="year"></span> Elite FF Tournaments. All rights reserved.</span><div class="footer-links"><a href="https://elite-ff-tournaments-nine.vercel.app/user.html">Player App</a><a href="https://elite-ff-admin.vercel.app/">Admin Portal</a></div></div></footer>
 <script>
 document.getElementById("year").textContent=new Date().getFullYear();
+// Carry a referral ID from the public landing page into the player signup flow.
+const referralId=new URLSearchParams(window.location.search).get("ref");
+if(referralId && /^[0-9a-f-]{36}$/i.test(referralId)){
+ document.querySelectorAll('a[href^="https://elite-ff-tournaments-nine.vercel.app/user.html"]').forEach(link=>{
+  link.href="https://elite-ff-tournaments-nine.vercel.app/signup.html?ref="+encodeURIComponent(referralId);
+ });
+}
 let installPrompt=null;
 const installBtn=document.getElementById("installAppBtn");
 window.addEventListener("beforeinstallprompt",event=>{
