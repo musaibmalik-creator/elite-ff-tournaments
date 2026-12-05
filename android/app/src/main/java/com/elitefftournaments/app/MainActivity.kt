@@ -11,6 +11,7 @@ import androidx.core.view.WindowCompat
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.Image
@@ -26,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -348,8 +350,14 @@ private fun EsporTixApp() {
 
 @Composable
 private fun NativeSplashScreen() {
+    val pulse = rememberInfiniteTransition(label = "esportix-logo-pulse")
+    val logoScale by pulse.animateFloat(
+        initialValue = 0.94f, targetValue = 1.05f,
+        animationSpec = infiniteRepeatable(animation = tween(1250, easing = FastOutSlowInEasing), repeatMode = RepeatMode.Reverse),
+        label = "logo-scale"
+    )
     Column(Modifier.fillMaxSize().background(Black), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Image(painterResource(com.elitefftournaments.app.R.drawable.ic_launcher), contentDescription = "ESPORTIX logo", modifier = Modifier.size(112.dp))
+        Image(painterResource(com.elitefftournaments.app.R.drawable.ic_launcher), contentDescription = "ESPORTIX logo", modifier = Modifier.size(112.dp).graphicsLayer { scaleX = logoScale; scaleY = logoScale })
         Text("ESPORTIX", color = Gold, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp, modifier = Modifier.padding(top = 18.dp))
         Text("PLAY  ·  COMPETE  ·  WIN", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp, modifier = Modifier.padding(top = 8.dp))
     }
@@ -367,7 +375,7 @@ private fun AuthScreen(mode: String, email: String, password: String, message: S
         Text("PLAY  ·  COMPETE  ·  WIN", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp, modifier = Modifier.padding(top = 8.dp, bottom = 34.dp))
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(22.dp)) {
-                Text(if (mode == "LOGIN") "WELCOME BACK" else "CREATE ACCOUNT", color = Gold, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text(when (mode) { "LOGIN" -> "WELCOME BACK"; "RESET" -> "RESET PASSWORD"; else -> "CREATE ACCOUNT" }, color = Gold, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(16.dp))
                 OutlinedTextField(email, onEmail, Modifier.fillMaxWidth(), label = { Text("Email") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
                 Spacer(Modifier.height(10.dp))
