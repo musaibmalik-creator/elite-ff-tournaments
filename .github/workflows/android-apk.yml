@@ -48,7 +48,7 @@ jobs:
       - name: Upload debug APK for testing only
         uses: actions/upload-artifact@v4
         with:
-          name: esportix-android-debug-test-only
+          name: esportix-native-debug-test-only
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
@@ -74,20 +74,20 @@ jobs:
         if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         run: cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/ESPORTIX.apk
 
-      - name: Publish restored full-screen ESPORTIX APK
-        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+      - name: Publish native ESPORTIX APK
+        if: ${{ github.ref == 'refs/heads/main' && env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-native-beta
-          name: ESPORTIX Full-Screen Android App
-          body: "Full-screen ESPORTIX player app launcher, restored to the previous full-screen experience. The existing production website remains unchanged."
+          name: ESPORTIX Native Android App
+          body: "Native Jetpack Compose player app. Existing production website and admin panel remain unchanged."
           prerelease: true
           make_latest: false
           overwrite_files: true
           files: android/app/build/outputs/apk/release/ESPORTIX.apk
 
       - name: Publish signed APK as a direct website download
-        if: ${{ vars.ESPORTIX_NATIVE_RELEASE_READY == 'true' && env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+        if: ${{ github.ref == 'refs/heads/main' && vars.ESPORTIX_NATIVE_RELEASE_READY == 'true' && env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
@@ -100,7 +100,15 @@ jobs:
         if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: esportix-android-release
+          name: esportix-native-release-test
           path: android/app/build/outputs/apk/release/ESPORTIX.apk
           if-no-files-found: error
           retention-days: 14
+
+# Native feature-port build validation trigger.
+
+# Native match detail verification build trigger.
+
+# Dark system-bar validation build.
+
+# Native splash and auth validation build.
