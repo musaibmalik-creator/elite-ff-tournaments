@@ -291,6 +291,10 @@ private fun EsporTixApp() {
                         "NOTIFICATIONS" -> NotificationsScreen(token!!, userId)
                         else -> ProfileScreen(email, userId, ffName, ffUid, joinedMatches, playedMatches, totalKills, totalWins, earnings, onName = { ffName = it }, onUid = { ffUid = it }, onSave = {
                             scope.launch {
+                                if (ffName.trim().isBlank() || !Regex("^[0-9]{6,15}$").matches(ffUid.trim())) {
+                                    message = "Free Fire Name enter karo aur valid 6–15 digit UID likho."
+                                    return@launch
+                                }
                                 busy = true
                                 try { Backend.saveProfile(token!!, userId, ffName.trim(), ffUid.trim()); message = "Free Fire details saved." }
                                 catch (e: Exception) { message = e.message ?: "Save failed" }
@@ -713,6 +717,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                             if (!row.isNull("payment_proof_path")) {
                                 TextButton(onClick = { scope.launch { try { val url = Backend.signedUrl("withdrawal-proofs", row.optString("payment_proof_path"), token); context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) { note = e.message ?: "Could not open proof." } } }) { Text("VIEW PAYMENT PROOF", color = Gold) }
                             }
+                            if (!row.isNull("user_bank_statement_path")) {
+                                TextButton(onClick = { scope.launch { try { val url = Backend.signedUrl("withdrawal-bank-statements", row.optString("user_bank_statement_path"), token); context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) { note = e.message ?: "Could not open bank statement." } } }) { Text("VIEW YOUR BANK STATEMENT", color = Gold) }
+                            }
                         }
                     }
                 }
@@ -934,7 +941,7 @@ private fun UpiQrCode(totalAmount: Double) {
         }
         Bitmap.createBitmap(360, 360, Bitmap.Config.ARGB_8888).also { it.setPixels(pixels, 0, 360, 0, 0, 360, 360) }
     }
-    Image(bitmap.asImageBitmap(), contentDescription = "ESPORTIX UPI payment QR", modifier = Modifier.fillMaxWidth().height(220.dp).padding(8.dp))
+    Image(bitmap.asImageBitmap(), contentDescription = "ESPORTIX UPI payment QR", modifier = Modifier.size(220.dp).padding(8.dp))
 }
 
 @Composable
