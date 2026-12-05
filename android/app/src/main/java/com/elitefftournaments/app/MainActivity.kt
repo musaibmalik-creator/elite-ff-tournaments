@@ -341,7 +341,7 @@ private fun EsporTixApp(deepLink: String? = null) {
                 }
                 val walletRows = Backend.loadRows("/rest/v1/wallets?select=balance&user_id=eq.$activeUserId&limit=1", activeToken)
                 wallet = if (walletRows.length() > 0) "₹" + walletRows.getJSONObject(0).optDouble("balance", 0.0).let { String.format("%.2f", it) } else "₹0.00"
-                val matches = Backend.loadRows("/rest/v1/tournaments?select=id,name,sport,description,entry_fee,prize_pool,max_teams,status,starts_at,cs_mode,image_url,per_kill,map_name,booyah_reward&order=starts_at.desc&limit=50", activeToken)
+                val matches = Backend.loadRows("/rest/v1/tournaments?select=id,name,sport,description,entry_fee,prize_pool,max_teams,status,starts_at,cs_mode,image_url,per_kill,map_name,booyah_reward&order=starts_at.asc&limit=50", activeToken)
                 tournaments = (0 until matches.length()).map { matches.getJSONObject(it) }
                 val profile = Backend.loadRows("/rest/v1/profiles?select=ff_name,ff_uid&id=eq.$activeUserId&limit=1", activeToken)
                 if (profile.length() > 0) {
@@ -986,29 +986,36 @@ private fun GameModeTile(title: String, subtitle: String, imageRes: Int, modifie
     }
 }
 
+private data class TournamentModePresentation(
+    val banner: String, val type: String, val version: String, val match: String, val poster: Int
+)
+
+private fun tournamentPresentation(modeValue: String): TournamentModePresentation {
+    return when (modeValue.lowercase()) {
+        "br_solo" -> TournamentModePresentation("BATTLE ROYALE", "SOLO", "BATTLE ROYALE", "Solo vs Solo Battle Royale", com.elitefftournaments.app.R.drawable.battle_royale)
+        "br_duo" -> TournamentModePresentation("BATTLE ROYALE", "DUO", "BATTLE ROYALE", "Duo vs Duo Battle Royale", com.elitefftournaments.app.R.drawable.battle_royale)
+        "br_squad" -> TournamentModePresentation("BATTLE ROYALE", "SQUAD", "BATTLE ROYALE", "Squad vs Squad Battle Royale", com.elitefftournaments.app.R.drawable.battle_royale)
+        "cs_1v1" -> TournamentModePresentation("CLASH SQUAD", "1 VS 1", "CLASH SQUAD", "1v1 Clash Squad", com.elitefftournaments.app.R.drawable.clash_squad)
+        "cs_2v2" -> TournamentModePresentation("CLASH SQUAD", "2 VS 2", "CLASH SQUAD", "2v2 Clash Squad", com.elitefftournaments.app.R.drawable.clash_squad)
+        "cs_4v4" -> TournamentModePresentation("CLASH SQUAD", "4 VS 4", "CLASH SQUAD", "4v4 Clash Squad", com.elitefftournaments.app.R.drawable.clash_squad)
+        else -> TournamentModePresentation("LONE WOLF", "1 VS 1", "LONE WOLF", "Lone Wolf Battle", com.elitefftournaments.app.R.drawable.lone_wolf)
+    }
+}
+
+private fun tournamentMatchNumber(id: String): String {
+    val unsignedHash = Integer.toUnsignedLong(id.hashCode())
+    return (10000L + unsignedHash % 90000L).toString()
+}
+
 @Composable
-private fun RemoteTournamentPoster(url: String) {
-    var bitmap by remember(url) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(url) {
-        bitmap = null
-        if (url.startsWith("https://") || url.startsWith("http://")) {
-            bitmap = withContext(Dispatchers.IO) {
-                try {
-                    val request = Request.Builder().url(url).build()
-                    OkHttpClient().newCall(request).execute().use { response ->
-                        if (response.isSuccessful) response.body?.byteStream()?.use { android.graphics.BitmapFactory.decodeStream(it) } else null
-                    }
-                } catch (_: Exception) { null }
-            }
-        }
-    }
-    if (bitmap != null) {
-        Image(bitmap!!.asImageBitmap(), contentDescription = "Tournament poster", contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
-    } else {
-        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF302400), Color(0xFF111111), Color(0xFF1B1B1B)))), contentAlignment = Alignment.Center) {
-            Text("ESPORTIX", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
-        }
-    }
+private fun TournamentPoster(mode: String) {
+    val presentation = tournamentPresentation(mode)
+    Image(
+        painterResource(presentation.poster),
+        contentDescription = presentation.banner,
+        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+        modifier = Modifier.fillMaxSize()
+    )
 }
 
 @Composable
@@ -1160,24 +1167,36 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                     selectedMatch = match
                     scope.launch { loadDetails(match) }
                 }) {
+                    val presentation = tournamentPresentation(match.optString("sport"))
+                    val matchTitle = presentation.match + " Match #" + tournamentMatchNumber(match.optString("id"))
                     Column {
                         Box(Modifier.fillMaxWidth().height(145.dp)) {
-                            RemoteTournamentPoster(match.optString("image_url"))
+                            TournamentPoster(match.optString("sport"))
                             Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0xDD000000)))))
                             Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
-                                Text(match.optString("sport", "Tournament").replace('_', ' ').uppercase(), color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                                Text(match.optString("title", match.optString("name", "Tournament")), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                                Text(presentation.banner, color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                                Text(matchTitle, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black)
                             }
                         }
                         Column(Modifier.padding(15.dp)) {
+                            Text(date(match.optString("starts_at")), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(bottom = 10.dp))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Metric("ENTRY", "₹" + match.optString("entry_fee", "0"))
-                                Metric("PRIZE", "₹" + match.optString("prize_pool", "0"))
-                                Metric("STATUS", match.optString("status", "open").uppercase())
+                                Metric("PRIZE POOL", "₹" + match.optString("prize_pool", "0"))
+                                Metric("PER KILL", "₹" + match.optString("per_kill", "0"))
+                                Metric("ENTRY FEE", "₹" + match.optString("entry_fee", "0"))
                             }
-                            Text(date(match.optString("starts_at")), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
+                            if (match.optString("sport").startsWith("br_")) Text("🏆 BOOYAH REWARD: ₹" + match.optString("booyah_reward", "0"), color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 9.dp))
+                            Row(Modifier.fillMaxWidth().padding(top = 11.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(Modifier.weight(1f)) { Text("TYPE", color = Muted, fontSize = 9.sp); Text(presentation.type, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                                Column(Modifier.weight(1f)) { Text("VERSION", color = Muted, fontSize = 9.sp); Text(presentation.version, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                                Column(Modifier.weight(1f)) { Text("MAP", color = Muted, fontSize = 9.sp); Text(match.optString("map_name", "Not set").ifBlank { "Not set" }, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                            }
+                            Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text(match.optString("status", "open").uppercase(), color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                                Text(match.optInt("max_teams", 0).toString() + " slots/groups", color = Muted, fontSize = 10.sp)
+                            }
                             Button(onClick = { selectedMatch = match; scope.launch { loadDetails(match) } }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
-                                Text("VIEW TOURNAMENT DETAILS", fontWeight = FontWeight.Black)
+                                Text("VIEW TOURNAMENT", fontWeight = FontWeight.Black)
                             }
                         }
                     }
@@ -1196,7 +1215,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("TOURNAMENT DASHBOARD", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                        Text(selected.optString("name", selected.optString("title", "Tournament")), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
+                        val presentation = tournamentPresentation(selected.optString("sport"))
+                        Text(presentation.match + " Match #" + tournamentMatchNumber(selected.optString("id")), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
                     }
                     TextButton(onClick = { if (!joining) selectedMatch = null }) { Text("CLOSE ✕", color = Muted) }
                 }
@@ -1204,7 +1224,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                     item {
                         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(14.dp)) {
-                                Text(selected.optString("sport").replace('_', ' ').uppercase() + " MATCH", color = Gold, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                                Text(tournamentPresentation(selected.optString("sport")).match.uppercase(), color = Gold, fontSize = 19.sp, fontWeight = FontWeight.Black)
                                 Text("📅 " + date(selected.optString("starts_at")), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
                                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     listOf("PRIZE POOL" to "₹" + selected.optString("prize_pool", "0"), "PER KILL" to "₹" + selected.optString("per_kill", "0"), "ENTRY FEE" to "₹" + selected.optString("entry_fee", "0")).forEach { pair ->
@@ -1216,8 +1236,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                                 }
                                 if (selected.optString("sport").startsWith("br_")) Text("🏆 BOOYAH REWARD: ₹" + selected.optString("booyah_reward", "0"), color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 9.dp))
                                 Row(Modifier.fillMaxWidth().padding(top = 11.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Column(Modifier.weight(1f)) { Text("TYPE", color = Muted, fontSize = 9.sp); Text(selected.optString("sport").replace('_', ' ').uppercase(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
-                                    Column(Modifier.weight(1f)) { Text("VERSION", color = Muted, fontSize = 9.sp); Text("Free Fire", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                                    val presentation = tournamentPresentation(selected.optString("sport"))
+                                    Column(Modifier.weight(1f)) { Text("TYPE", color = Muted, fontSize = 9.sp); Text(presentation.type, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                                    Column(Modifier.weight(1f)) { Text("VERSION", color = Muted, fontSize = 9.sp); Text(presentation.version, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
                                     Column(Modifier.weight(1f)) { Text("MAP", color = Muted, fontSize = 9.sp); Text(selected.optString("map_name", "Not set").ifBlank { "Not set" }, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
                                 }
                                 Text("📌 STATUS: " + selected.optString("status", "open").uppercase(), color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
