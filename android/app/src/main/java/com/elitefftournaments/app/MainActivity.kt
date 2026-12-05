@@ -1886,7 +1886,9 @@ private fun PrefRow(label: String, checked: Boolean, onChecked: (Boolean) -> Uni
 
 @Composable
 private fun androidx.compose.foundation.layout.ColumnScope.LeaderboardScreen(rows: List<JSONObject>, onRefresh: () -> Unit) {
-    val totals = rows.groupBy { it.optString("user_id", it.optString("player_uid")) }
+    val totals = rows
+        .groupBy { row -> row.optString("user_id").trim().ifBlank { row.optString("player_uid").trim() } }
+        .filterKeys { it.isNotBlank() }
         .map { (_, values) -> values.first() to values.sumOf { it.optDouble("amount", 0.0) } }
         .sortedByDescending { it.second }.take(100)
     Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 15.dp, vertical = 12.dp)) {
@@ -1906,10 +1908,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.LeaderboardScreen(row
         }
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             if (totals.isEmpty()) item { Text("No tournament winnings recorded yet.", color = Muted, fontSize = 12.sp) }
-            items(totals) { item ->
+            itemsIndexed(totals) { index, item ->
                 Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
                     Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("🏆", fontSize = 20.sp)
+                        Text(when (index) { 0 -> "🥇"; 1 -> "🥈"; 2 -> "🥉"; else -> "#${index + 1}" }, fontSize = 20.sp, fontWeight = FontWeight.Black, color = Gold)
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
                             Text(item.first.optString("player_name", "Player"), color = Color.White, fontWeight = FontWeight.Bold)
                             Text("UID: " + item.first.optString("player_uid", "-"), color = Muted, fontSize = 10.sp)
