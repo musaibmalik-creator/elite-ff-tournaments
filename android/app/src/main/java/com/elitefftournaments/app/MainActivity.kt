@@ -522,7 +522,6 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                             slotMessage = "Processing wallet payment…"
                             try {
                                 slotMessage = onJoin(tournamentId, selectedSlot)
-                                selectedMatch = null
                             } catch (e: Exception) { slotMessage = e.message ?: "Tournament join failed." }
                             finally { joining = false }
                         }
