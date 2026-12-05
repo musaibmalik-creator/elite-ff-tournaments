@@ -644,18 +644,18 @@ private fun androidx.compose.foundation.layout.ColumnScope.HomeScreen(wallet: St
         }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GameModeTile("BATTLE ROYALE", "BR TOURNAMENTS", "🎯", Modifier.weight(1f)) { onNavigate("MATCHES") }
-                GameModeTile("CLASH SQUAD", "CS TOURNAMENTS", "⚔️", Modifier.weight(1f)) { onNavigate("MATCHES") }
+                GameModeTile("BATTLE ROYALE", "BR TOURNAMENTS", com.elitefftournaments.app.R.drawable.battle_royale, Modifier.weight(1f)) { onNavigate("MATCHES") }
+                GameModeTile("CLASH SQUAD", "CS TOURNAMENTS", com.elitefftournaments.app.R.drawable.clash_squad, Modifier.weight(1f)) { onNavigate("MATCHES") }
             }
         }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GameModeTile("LONE WOLF", "1V1 BATTLES", "🐺", Modifier.weight(1f)) { onNavigate("MATCHES") }
-                GameModeTile("BR SURVIVAL", "SURVIVAL MATCHES", "🔥", Modifier.weight(1f)) { onNavigate("MATCHES") }
+                GameModeTile("LONE WOLF", "1V1 BATTLES", com.elitefftournaments.app.R.drawable.lone_wolf, Modifier.weight(1f)) { onNavigate("MATCHES") }
+                GameModeTile("BR SURVIVAL", "SURVIVAL MATCHES", com.elitefftournaments.app.R.drawable.br_survival, Modifier.weight(1f)) { onNavigate("MATCHES") }
             }
         }
         item {
-            GameModeTile("CS ARENA", "SQUAD BATTLES", "🏟️", Modifier.fillMaxWidth()) { onNavigate("MATCHES") }
+            GameModeTile("CS ARENA", "SQUAD BATTLES", com.elitefftournaments.app.R.drawable.cs_arena, Modifier.fillMaxWidth()) { onNavigate("MATCHES") }
         }
         item {
             Card(
@@ -691,25 +691,28 @@ private fun HomeQuickAction(icon: String, title: String, modifier: Modifier = Mo
 }
 
 @Composable
-private fun GameModeTile(title: String, subtitle: String, icon: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun GameModeTile(title: String, subtitle: String, imageRes: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Card(
-        modifier = modifier.height(142.dp).clickable(onClick = onClick),
+        modifier = modifier.height(145.dp).clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF151515)),
         shape = RoundedCornerShape(16.dp)
     ) {
         Box(Modifier.fillMaxSize()) {
+            Image(
+                painterResource(imageRes),
+                contentDescription = title,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
             Box(
                 Modifier.fillMaxSize().background(
-                    androidx.compose.ui.graphics.Brush.linearGradient(
-                        listOf(Color(0xFF2B2100), Color(0xFF171717), Color(0xFF0D0D0D))
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(Color.Transparent, Color(0x22000000), Color(0xF0000000))
                     )
                 )
             )
-            Column(
-                Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(13.dp)
-            ) {
-                Text(icon, fontSize = 28.sp)
-                Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
+            Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(12.dp)) {
+                Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black)
                 Text(subtitle, color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 3.dp))
             }
         }
