@@ -436,7 +436,7 @@ private fun EsporTixApp() {
                             loadAppData(token!!, userId)
                             "Payment successful! ₹${resultJson.optDouble("charged", 0.0)} charged. Slot ${resultJson.optInt("slot_number", slot)} · ${resultJson.optString("team_status", "confirmed").uppercase()}"
                         })
-                        "WALLET" -> WalletScreen(token!!, userId, wallet, initialTab = walletStartTab, onRefresh = { loadAppData(token!!, userId) }, onStatus = { message = it })
+                        "WALLET", "DEPOSIT", "WITHDRAW" -> WalletScreen(token!!, userId, wallet, initialTab = when (page) { "DEPOSIT" -> "DEPOSIT"; "WITHDRAW" -> "WITHDRAW"; else -> walletStartTab }, onRefresh = { loadAppData(token!!, userId) }, onStatus = { message = it })
                         "TOP" -> LeaderboardScreen(leaderboard)
                         "MY_MATCHES" -> MyTournamentsScreen(token!!, userId)
                         "NOTIFICATIONS" -> NotificationsScreen(token!!, userId)
@@ -721,13 +721,13 @@ private fun androidx.compose.foundation.layout.ColumnScope.HomeScreen(wallet: St
                     Text(wallet, color = Gold, fontSize = 32.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 6.dp, bottom = 14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedButton(
-                            onClick = { onNavigate("WALLET") },
+                            onClick = { onNavigate("DEPOSIT") },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(11.dp),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Gold)
                         ) { Text("💰  DEPOSIT", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                         OutlinedButton(
-                            onClick = { onNavigate("WALLET") },
+                            onClick = { onNavigate("WITHDRAW") },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(11.dp),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
@@ -739,8 +739,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.HomeScreen(wallet: St
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 HomeQuickAction("🏆", "Matches", Modifier.weight(1f)) { onNavigate("MATCHES") }
-                HomeQuickAction("➕", "Deposit", Modifier.weight(1f)) { onNavigate("WALLET") }
-                HomeQuickAction("💸", "Withdraw", Modifier.weight(1f)) { onNavigate("WALLET") }
+                HomeQuickAction("➕", "Deposit", Modifier.weight(1f)) { onNavigate("DEPOSIT") }
+                HomeQuickAction("💸", "Withdraw", Modifier.weight(1f)) { onNavigate("WITHDRAW") }
             }
         }
         item {
@@ -1862,9 +1862,19 @@ private fun androidx.compose.foundation.layout.ColumnScope.ProfileScreen(email: 
                     shape = RoundedCornerShape(9.dp)
                 ) { Text("SAVE FREE FIRE DETAILS", color = Color.Black, fontWeight = FontWeight.Black) }
 
-                ProfileActionButton("🔔  NOTIFICATIONS", "Tap to open your notification inbox", onNotifications)
+                Text("ACCOUNT & WALLET", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
+                ProfileActionButton("🏆  MY TOURNAMENTS", "View your registered matches and room details", onMyMatches)
+                ProfileActionButton("💰  WALLET & TRANSACTIONS", "View balance and complete payment history", onWallet)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onDeposit, modifier = Modifier.weight(1f), border = androidx.compose.foundation.BorderStroke(1.dp, Gold)) { Text("➕ DEPOSIT", color = Gold, fontSize = 10.sp) }
+                    OutlinedButton(onClick = onWithdraw, modifier = Modifier.weight(1f), border = androidx.compose.foundation.BorderStroke(1.dp, Gold)) { Text("💸 WITHDRAW", color = Gold, fontSize = 10.sp) }
+                }
+                ProfileActionButton("🎁  INVITE FRIENDS & EARN", "Share your personal referral link", onEarn)
+                Text("HELP & SETTINGS", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
+                ProfileActionButton("🔔  NOTIFICATIONS", "Inbox and notification preferences", onNotifications)
                 ProfileActionButton("📜  TERMS & CONDITIONS", null, onTerms)
                 ProfileActionButton("💬  CUSTOMER SUPPORT", null, onSupport)
+                ProfileActionButton("✉️  CONTACT", "Contact ESPORTIX support", onContact)
                 OutlinedButton(
                     onClick = onLogout,
                     modifier = Modifier.fillMaxWidth(),
