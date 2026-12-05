@@ -787,32 +787,100 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
     var occupiedSlots by remember { mutableStateOf(setOf<Int>()) }
     var selectedSlot by remember { mutableIntStateOf(0) }
     var joinedPlayers by remember { mutableStateOf(listOf<JSONObject>()) }
-    var slotMessage by remember { mutableStateOf("") }
-    var rulesAccepted by remember { mutableStateOf(false) }
-    var loadingSlots by remember { mutableStateOf(false) }
+    var teams by remember { mutableStateOf(listOf<JSONObject>()) }
+    var results by remember { mutableStateOf(listOf<JSONObject>()) }
+    var room by remember { mutableStateOf<JSONObject?>(null) }
+    var registered by remember { mutableStateOf(false) }
+    var loading by remember { mutableStateOf(false) }
     var joining by remember { mutableStateOf(false) }
+    var rulesAccepted by remember { mutableStateOf(false) }
+    var detailMessage by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
+
+    fun capacity(mode: String): Int = when (mode.lowercase()) {
+        "cs_2v2", "br_duo" -> 2
+        "cs_4v4", "br_squad" -> 4
+        else -> 1
+    }
+    fun upcoming(m: JSONObject) = m.optString("status").lowercase() in listOf("open", "upcoming", "registration_open")
+    fun ongoing(m: JSONObject) = m.optString("status").lowercase() in listOf("ongoing", "live", "started")
+    fun complete(m: JSONObject) = m.optString("status").lowercase() in listOf("complete", "completed", "finished")
+    fun date(value: String): String = try {
+        java.time.OffsetDateTime.parse(value).format(java.time.format.DateTimeFormatter.ofPattern("EEE, dd MMM yyyy · hh:mm a"))
+    } catch (_: Exception) { try {
+        java.time.Instant.parse(value).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("EEE, dd MMM yyyy · hh:mm a"))
+    } catch (_: Exception) { value.ifBlank { "Schedule to be announced" } } }
+
+    suspend fun loadDetails(m: JSONObject) {
+        loading = true
+        detailMessage = ""
+        selectedSlot = 0
+        rulesAccepted = false
+        joinedPlayers = emptyList()
+        teams = emptyList()
+        results = emptyList()
+        room = null
+        registered = false
+        try {
+            val id = m.optString("id")
+            val raw = Backend.rpc("get_tournament_slot_status", token, JSONObject().put("p_tournament_id", id))
+            val status = try { val arr = JSONArray(raw); if (arr.length() > 0) arr.getJSONObject(0) else JSONObject() } catch (_: Exception) { JSONObject(raw) }
+            val mode = m.optString("sport").lowercase()
+            val cap = capacity(mode)
+            totalSlots = if (mode.startsWith("cs_") || mode == "lone_wolf") cap * 2
+                else status.optInt("total_slots", m.optInt("max_teams", 0) * cap)
+            val occupied = status.optJSONArray("occupied_slots")
+            occupiedSlots = if (occupied == null) emptySet() else (0 until occupied.length()).mapNotNull { occupied.optInt(it).takeIf { v -> v > 0 } }.toSet()
+            registered = status.optBoolean("is_registered")
+            val rows = Backend.loadRows("/rest/v1/players?select=id,team_id,user_id,name,uid,slot_number,status&tournament_id=eq." + id + "&order=slot_number.asc", token)
+            joinedPlayers = (0 until rows.length()).map { rows.getJSONObject(it) }
+            val teamRows = Backend.loadRows("/rest/v1/teams?select=id,name,created_at&tournament_id=eq." + id + "&order=created_at.asc", token)
+            teams = (0 until teamRows.length()).map { teamRows.getJSONObject(it) }
+            registered = registered || joinedPlayers.any { it.optString("status").equals("confirmed", true) && it.optString("user_id").isNotBlank() }
+            if (complete(m)) {
+                try {
+                    val resultRows = Backend.loadRows("/rest/v1/player_match_results?select=user_id,kills,is_winner,prize_amount,results_submitted&tournament_id=eq." + id + "&results_submitted=eq.true", token)
+                    results = (0 until resultRows.length()).map { resultRows.getJSONObject(it) }
+                } catch (_: Exception) { results = emptyList() }
+            }
+            if (registered) {
+                val startAt = try { java.time.OffsetDateTime.parse(m.optString("starts_at")).toInstant().toEpochMilli() } catch (_: Exception) { try { java.time.Instant.parse(m.optString("starts_at")).toEpochMilli() } catch (_: Exception) { Long.MAX_VALUE } }
+                if (startAt != Long.MAX_VALUE && System.currentTimeMillis() >= startAt - 7L * 60L * 1000L) {
+                    try {
+                        val roomRows = Backend.loadRows("/rest/v1/tournament_room_details?select=room_id,room_password,custom_id,custom_password&tournament_id=eq." + id + "&limit=1", token)
+                        if (roomRows.length() > 0) room = roomRows.getJSONObject(0)
+                    } catch (_: Exception) { room = null }
+                }
+            }
+            if (totalSlots <= 0) detailMessage = "Admin ne tournament capacity set nahi ki."
+            else if (registered) detailMessage = "You are already registered in this tournament."
+            else if (occupiedSlots.size >= totalSlots) detailMessage = "SLOT FULL — registration closed."
+        } catch (e: Exception) { detailMessage = e.message ?: "Tournament details load nahi hui." }
+        finally { loading = false }
+    }
 
     Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 15.dp, vertical = 12.dp)) {
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF17130A)), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("COMPETE & WIN", color = Gold, fontSize = 19.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                    Text("Choose a tournament and secure your slot", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+                    Text("COMPETE & WIN", color = Gold, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                    Text("Choose a tournament and secure your slot", color = Muted, fontSize = 10.sp)
                 }
                 Text("⚔", color = Gold, fontSize = 28.sp)
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("TOURNAMENT SCHEDULE", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f), letterSpacing = 1.sp)
-            TextButton(onClick = onRefresh) { Text("↻ REFRESH", color = Gold, fontSize = 10.sp) }
+            Text("TOURNAMENT SCHEDULE", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+            TextButton(onClick = onRefresh) { Text("↻ REFRESH", color = Gold) }
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
         if (matches.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("No tournaments available right now.", color = Muted) }
         else LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(matches) { match ->
-                val matchId = match.optString("id")
-                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().clickable {
+                    selectedMatch = match
+                    scope.launch { loadDetails(match) }
+                }) {
                     Column(Modifier.padding(16.dp)) {
                         Text(match.optString("title", match.optString("name", "Tournament")), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                         Text(match.optString("sport", "Tournament").replace('_', ' ').uppercase(), color = Gold, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
@@ -821,114 +889,216 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                             Metric("PRIZE", "₹" + match.optString("prize_pool", "0"))
                             Metric("STATUS", match.optString("status", "open").uppercase())
                         }
-                        Text(match.optString("starts_at", "Schedule to be announced"), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
-                        val registrationOpen = match.optString("status", "").lowercase() in listOf("open", "upcoming", "registration_open")
-                        Button(
-                            enabled = registrationOpen,
-                            onClick = {
-                                selectedMatch = match
-                                selectedSlot = 0
-                                rulesAccepted = false
-                                slotMessage = ""
-                                loadingSlots = true
-                                scope.launch {
-                                    try {
-                                        val raw = Backend.rpc("get_tournament_slot_status", token, JSONObject().put("p_tournament_id", matchId))
-                                        val status = try {
-                                            val arr = JSONArray(raw)
-                                            if (arr.length() > 0) arr.getJSONObject(0) else JSONObject()
-                                        } catch (_: Exception) { JSONObject(raw) }
-                                        totalSlots = status.optInt("total_slots", 0)
-                                        val playerRows = Backend.loadRows("/rest/v1/players?select=slot_number,name,uid,status&tournament_id=eq.$matchId&order=slot_number.asc", token)
-                                        joinedPlayers = (0 until playerRows.length()).map { playerRows.getJSONObject(it) }
-                                        val occupied = status.optJSONArray("occupied_slots")
-                                        occupiedSlots = if (occupied == null) emptySet() else (0 until occupied.length()).mapNotNull { occupied.optInt(it).takeIf { n -> n > 0 } }.toSet()
-                                        if (status.optBoolean("is_registered")) slotMessage = "You are already registered in this tournament."
-                                        else if (totalSlots == 0) slotMessage = "Slot capacity is not available."
-                                    } catch (e: Exception) { slotMessage = e.message ?: "Could not load slots." }
-                                    finally { loadingSlots = false }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)
-                        ) { Text(if (registrationOpen) "VIEW SLOTS / JOIN" else "REGISTRATION CLOSED", fontWeight = FontWeight.Black) }
+                        Text(date(match.optString("starts_at")), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
+                        Button(onClick = { selectedMatch = match; scope.launch { loadDetails(match) } }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
+                            Text("VIEW TOURNAMENT DETAILS", fontWeight = FontWeight.Black)
+                        }
                     }
                 }
             }
         }
     }
 
-    if (selectedMatch != null) {
-        AlertDialog(
+    val selected = selectedMatch
+    if (selected != null) {
+        androidx.compose.ui.window.Dialog(
             onDismissRequest = { if (!joining) selectedMatch = null },
-            containerColor = Panel,
-            title = { Text("SELECT YOUR SLOT", color = Gold, fontWeight = FontWeight.Black) },
-            text = {
-                Column {
-                    Text(selectedMatch?.optString("name", "Tournament") ?: "Tournament", color = Color.White, fontWeight = FontWeight.Bold)
-                    val selected = selectedMatch
-                    if (selected != null) {
-                        val desc = selected.optString("description")
-                        if (desc.isNotBlank() && desc != "null") Text(desc, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
-                        val map = selected.optString("map_name")
-                        if (map.isNotBlank() && map != "null") Text("MAP: $map", color = Gold, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp))
-                        Text("ENTRY ₹${selected.optString("entry_fee", "0")}  ·  PRIZE ₹${selected.optString("prize_pool", "0")}", color = Muted, fontSize = 10.sp)
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Column(Modifier.fillMaxWidth(.96f).fillMaxHeight(.92f).background(Black, RoundedCornerShape(20.dp)).border(1.dp, Color(0xFF5A4510), RoundedCornerShape(20.dp)).padding(15.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("TOURNAMENT DASHBOARD", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                        Text(selected.optString("name", selected.optString("title", "Tournament")), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Black)
                     }
-                    Spacer(Modifier.height(8.dp))
-                    if (loadingSlots) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
-                    else if (totalSlots > 0 && slotMessage.isBlank()) {
-                        Text("Available slots: ${(1..totalSlots).count { it !in occupiedSlots }} / $totalSlots", color = Muted, fontSize = 12.sp)
-                        if (occupiedSlots.size >= totalSlots) Text("SLOT FULL — registration closed", color = Color(0xFFFF7777), fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 6.dp))
-                        Spacer(Modifier.height(10.dp))
-                        LazyColumn(Modifier.heightIn(max = 230.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            items((1..totalSlots).toList()) { slot ->
-                                val occupied = slot in occupiedSlots
-                                val chosen = slot == selectedSlot
-                                OutlinedButton(
-                                    onClick = { selectedSlot = slot },
-                                    enabled = !occupied,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = ButtonDefaults.outlinedButtonColors(
-                                        containerColor = if (chosen) Gold else Color.Transparent,
-                                        contentColor = if (chosen) Color.Black else Color.White,
-                                        disabledContentColor = Muted
-                                    )
-                                ) { Text(if (occupied) "SLOT $slot · FULL" else if (chosen) "SLOT $slot · SELECTED" else "SLOT $slot") }
+                    TextButton(onClick = { if (!joining) selectedMatch = null }) { Text("CLOSE ✕", color = Muted) }
+                }
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    item {
+                        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(14.dp)) {
+                                Text(selected.optString("sport").replace('_', ' ').uppercase() + " MATCH", color = Gold, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                                Text("📅 " + date(selected.optString("starts_at")), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
+                                Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    listOf("PRIZE POOL" to "₹" + selected.optString("prize_pool", "0"), "PER KILL" to "₹" + selected.optString("per_kill", "0"), "ENTRY FEE" to "₹" + selected.optString("entry_fee", "0")).forEach { pair ->
+                                        Column(Modifier.weight(1f).background(Color(0xFF211B0B), RoundedCornerShape(9.dp)).padding(8.dp)) {
+                                            Text(pair.first, color = Muted, fontSize = 8.sp)
+                                            Text(pair.second, color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Black)
+                                        }
+                                    }
+                                }
+                                if (selected.optString("sport").startsWith("br_")) Text("🏆 BOOYAH REWARD: ₹" + selected.optString("booyah_reward", "0"), color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 9.dp))
+                                Row(Modifier.fillMaxWidth().padding(top = 11.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Column(Modifier.weight(1f)) { Text("TYPE", color = Muted, fontSize = 9.sp); Text(selected.optString("sport").replace('_', ' ').uppercase(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                                    Column(Modifier.weight(1f)) { Text("VERSION", color = Muted, fontSize = 9.sp); Text("Free Fire", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                                    Column(Modifier.weight(1f)) { Text("MAP", color = Muted, fontSize = 9.sp); Text(selected.optString("map_name", "Not set").ifBlank { "Not set" }, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                                }
+                                Text("📌 STATUS: " + selected.optString("status", "open").uppercase(), color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+                                val description = selected.optString("description")
+                                if (description.isNotBlank() && description != "null") {
+                                    Text("TOURNAMENT DESCRIPTION", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 12.dp))
+                                    Text(description, color = Muted, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 5.dp))
+                                }
                             }
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = rulesAccepted, onCheckedChange = { rulesAccepted = it }, colors = CheckboxDefaults.colors(checkedColor = Gold))
-                            Text("I agree to tournament rules", color = Muted, fontSize = 11.sp)
+                    }
+                    item {
+                        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(13.dp)) {
+                                Text("⚠ MATCH INSTRUCTIONS", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                                listOf("Room ID & Password match se 5–7 minutes pehle release honge.", "Room details sirf registered players ko milengi.", "Apne registered Free Fire Name aur UID se entry karein.", "Room ID aur Password kisi ke saath share na karein.", "Hacks, scripts, configs aur unfair gameplay prohibited hain.", "Match start hone se pehle room join karein.", "Late entry aur rule violations par disqualification ho sakti hai.").forEach {
+                                    Text("• " + it, color = Muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 6.dp))
+                                }
+                                Text("PLAY FAIR • RESPECT ALL • GOOD LUCK!", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp))
+                            }
                         }
                     }
-                    if (joinedPlayers.isNotEmpty()) {
-                        Text("JOINED PLAYERS", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
-                        joinedPlayers.take(12).forEach { player ->
-                            Text("Slot ${player.optInt("slot_number", 0)} · ${player.optString("name", "Player")} · ${player.optString("status", "pending").uppercase()}", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp))
+                    item {
+                        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(13.dp)) {
+                                Text("SLOT AVAILABILITY", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                                if (loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = Gold)
+                                else {
+                                    val available = (totalSlots - occupiedSlots.size).coerceAtLeast(0)
+                                    Text("Total Slots: " + totalSlots + "  •  Joined Players: " + occupiedSlots.size, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
+                                    Text(available.toString() + " SLOTS LEFT", color = if (available > 0) Color(0xFF55D68B) else Color(0xFFFF7777), fontSize = 18.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
+                                    if (registered) Text("✅ YOU HAVE JOINED THIS TOURNAMENT", color = Color(0xFF55D68B), fontSize = 11.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
+                                    else if (available == 0) Text("🔒 SLOT FULL — REGISTRATION CLOSED", color = Color(0xFFFF7777), fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                    else if (upcoming(selected)) {
+                                        Text("Select any available slot. Occupied slots are disabled.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 7.dp))
+                                        val mode = selected.optString("sport").lowercase()
+                                        val cap = capacity(mode)
+                                        val grouped = mode == "br_duo" || mode == "br_squad" || mode.startsWith("cs_") || mode == "lone_wolf"
+                                        val groupCount = if (mode.startsWith("cs_") || mode == "lone_wolf") 2 else (totalSlots + cap - 1) / cap
+                                        if (grouped) {
+                                            repeat(groupCount) { group ->
+                                                val heading = when {
+                                                    mode.startsWith("cs_") || mode == "lone_wolf" -> if (group == 0) "TEAM A" else "TEAM B"
+                                                    mode == "br_duo" -> "DUO " + (group + 1)
+                                                    else -> "SQUAD " + (group + 1)
+                                                }
+                                                Text(heading, color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 10.dp))
+                                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                                    repeat(cap) { local ->
+                                                        val slot = group * cap + local + 1
+                                                        if (slot <= totalSlots) {
+                                                            val full = slot in occupiedSlots
+                                                            val chosen = selectedSlot == slot
+                                                            OutlinedButton(onClick = { selectedSlot = slot }, enabled = !full, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 1.dp, vertical = 3.dp), colors = ButtonDefaults.outlinedButtonColors(containerColor = if (chosen) Gold else Color.Transparent, contentColor = if (chosen) Color.Black else Color.White, disabledContentColor = Color(0xFFFF7777))) {
+                                                                Text(if (full) "FULL" else if (chosen) "✓ " + slot else slot.toString(), fontSize = 9.sp)
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        } else {
+                                            repeat((totalSlots + 3) / 4) { rowIndex ->
+                                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                                    repeat(4) { col ->
+                                                        val slot = rowIndex * 4 + col + 1
+                                                        if (slot <= totalSlots) {
+                                                            val full = slot in occupiedSlots
+                                                            val chosen = selectedSlot == slot
+                                                            OutlinedButton(onClick = { selectedSlot = slot }, enabled = !full, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 1.dp, vertical = 3.dp), colors = ButtonDefaults.outlinedButtonColors(containerColor = if (chosen) Gold else Color.Transparent, contentColor = if (chosen) Color.Black else Color.White, disabledContentColor = Color(0xFFFF7777))) {
+                                                                Text(if (full) "FULL" else if (chosen) "✓ " + slot else slot.toString(), fontSize = 9.sp)
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Checkbox(checked = rulesAccepted, onCheckedChange = { rulesAccepted = it }, colors = CheckboxDefaults.colors(checkedColor = Gold))
+                                            Text("I agree to tournament rules", color = Muted, fontSize = 10.sp)
+                                        }
+                                    }
+                                }
+                                if (detailMessage.isNotBlank()) Text(detailMessage, color = Gold, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
+                            }
                         }
                     }
-                    if (slotMessage.isNotBlank()) Text(slotMessage, color = Gold, fontSize = 12.sp)
+                    if (upcoming(selected) || ongoing(selected)) {
+                        item {
+                            Column {
+                                Text(if (ongoing(selected)) "PLAYER PARTICIPATION" else "JOINED PLAYERS", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                                if (joinedPlayers.isEmpty()) Text("Abhi kisi player ne join nahi kiya.", color = Muted, fontSize = 11.sp)
+                                joinedPlayers.forEachIndexed { index, player ->
+                                    val teamName = teams.firstOrNull { it.optString("id") == player.optString("team_id") }?.optString("name").orEmpty()
+                                    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(9.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                                        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Text((index + 1).toString() + ".", color = Gold, fontWeight = FontWeight.Black)
+                                            Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                                                Text(player.optString("name", "Player"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                                Text((teamName.ifBlank { "Player" }) + " • Slot " + player.optInt("slot_number", 0), color = Muted, fontSize = 10.sp)
+                                            }
+                                            Text(if (player.optString("status").equals("confirmed", true)) "CONFIRMED" else "WAITING", color = if (player.optString("status").equals("confirmed", true)) Color(0xFF55D68B) else Gold, fontSize = 8.sp, fontWeight = FontWeight.Black)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (registered) {
+                        item {
+                            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(12.dp)) {
+                                    val startAt = try { java.time.OffsetDateTime.parse(selected.optString("starts_at")).toInstant().toEpochMilli() } catch (_: Exception) { try { java.time.Instant.parse(selected.optString("starts_at")).toEpochMilli() } catch (_: Exception) { 0L } }
+                                    val releaseAt = startAt - 7L * 60L * 1000L
+                                    Text(if (startAt > 0 && System.currentTimeMillis() < releaseAt) "🔒 ROOM DETAILS LOCKED" else "🎮 YOUR ROOM DETAILS", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                                    if (startAt <= 0) Text("Admin ne match ka start time set nahi kiya hai.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
+                                    else if (System.currentTimeMillis() < releaseAt) Text("Room ID aur Password match start hone se 7 minutes pehle release honge.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
+                                    else if (room == null) Text("Release time aa gaya hai, lekin admin ne abhi room details add nahi ki hain.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
+                                    else listOf("Room ID" to "room_id", "Room Password" to "room_password", "Custom ID" to "custom_id", "Custom Password" to "custom_password").forEach { pair ->
+                                        Text(pair.first + ": " + room!!.optString(pair.second).takeIf { it.isNotBlank() && it != "null" }.orEmpty().ifBlank { "Not released" }, color = Color.White, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (complete(selected)) {
+                        item {
+                            Column {
+                                Text("🏆 MATCH WINNINGS", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                                val winners = results.filter { it.optDouble("prize_amount", 0.0) > 0 }.sortedByDescending { it.optDouble("prize_amount", 0.0) }
+                                if (winners.isEmpty()) Text("Abhi koi winning amount submit nahi hua.", color = Muted, fontSize = 11.sp)
+                                winners.forEachIndexed { index, result ->
+                                    val playerName = joinedPlayers.firstOrNull { it.optString("user_id") == result.optString("user_id") }?.optString("name") ?: "Player"
+                                    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(9.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                                        Row(Modifier.padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Text("#" + (index + 1), color = Gold, fontWeight = FontWeight.Black)
+                                            Column(Modifier.weight(1f).padding(start = 9.dp)) {
+                                                Text(playerName, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                                Text("Kills: " + result.optInt("kills", 0), color = Muted, fontSize = 10.sp)
+                                            }
+                                            Text("₹" + result.optString("prize_amount", "0"), color = Gold, fontWeight = FontWeight.Black)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val tournamentId = selectedMatch?.optString("id").orEmpty()
-                        scope.launch {
-                            joining = true
-                            slotMessage = "Processing wallet payment…"
-                            try {
-                                slotMessage = onJoin(tournamentId, selectedSlot)
-                            } catch (e: Exception) { slotMessage = e.message ?: "Tournament join failed." }
-                            finally { joining = false }
-                        }
-                    },
-                    enabled = !loadingSlots && !joining && selectedSlot > 0 && rulesAccepted && selectedSlot !in occupiedSlots && slotMessage.isBlank(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)
-                ) { Text(if (joining) "PROCESSING…" else "JOIN & PAY") }
-            },
-            dismissButton = { TextButton(onClick = { if (!joining) selectedMatch = null }) { Text("CLOSE", color = Muted) } }
-        )
+                if (upcoming(selected) && !registered && !loading && totalSlots > 0 && occupiedSlots.size < totalSlots) {
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                joining = true
+                                detailMessage = "Processing wallet payment…"
+                                try {
+                                    detailMessage = onJoin(selected.optString("id"), selectedSlot)
+                                    onRefresh()
+                                    loadDetails(selected)
+                                } catch (e: Exception) { detailMessage = e.message ?: "Tournament join failed." }
+                                finally { joining = false }
+                            }
+                        },
+                        enabled = !joining && selectedSlot > 0 && selectedSlot !in occupiedSlots && rulesAccepted,
+                        modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)
+                    ) { Text(if (joining) "PROCESSING PAYMENT…" else "JOIN TOURNAMENT & PAY", fontWeight = FontWeight.Black) }
+                }
+            }
+        }
     }
 }
 
