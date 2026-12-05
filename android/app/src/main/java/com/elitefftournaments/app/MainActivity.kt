@@ -1453,29 +1453,33 @@ private fun androidx.compose.foundation.layout.ColumnScope.LeaderboardScreen(row
 @Composable
 private fun androidx.compose.foundation.layout.ColumnScope.EarnScreen(userId: String, onWatchEarn: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val referralLink = "https://elite-ff-tournaments-nine.vercel.app/?ref=" + userId
+    val referralLink = "https://elite-ff-tournaments-nine.vercel.app/?ref=" + java.net.URLEncoder.encode(userId, "UTF-8")
     Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(15.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(18.dp)) {
-                Text("GROW THE ARENA", color = Muted, fontSize = 9.sp, letterSpacing = 1.4.sp)
-                Text("INVITE FRIENDS", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
-                Text("Bring your squad into the ESPORTIX community.", color = Color.White, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+        Text("Invite Friends & Rewards", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black)
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().clickable {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_SUBJECT, "Join ESPORTIX")
+                    .putExtra(Intent.EXTRA_TEXT, "Join me on ESPORTIX! Sign up using my referral link: $referralLink")
+                context.startActivity(Intent.createChooser(send, "Share ESPORTIX"))
+            }.padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text("👥  INVITE FRIENDS", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Black)
+                    Text("Share your personal invite link with friends", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+                }
+                Text("›", color = Gold, fontSize = 28.sp, fontWeight = FontWeight.Bold)
             }
         }
-        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
-            Column(Modifier.padding(18.dp)) {
-                Text("INVITE FRIENDS", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text("Share your personal ESPORTIX invite link with friends.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
-                Button(onClick = {
-                    val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                        .putExtra(Intent.EXTRA_SUBJECT, "Join ESPORTIX")
-                        .putExtra(Intent.EXTRA_TEXT, "Join me on ESPORTIX! Sign up using my referral link: $referralLink")
-                    context.startActivity(Intent.createChooser(send, "Share ESPORTIX"))
-                }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("SHARE INVITE LINK") }
+        Text("Referral rewards will be announced when the reward programme is activated.", color = Muted, fontSize = 11.sp, modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp))
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().clickable(onClick = onWatchEarn).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("▶  WATCH & EARN", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text("Watch videos and earn rewards", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+                }
+                Text("›", color = Muted, fontSize = 28.sp, fontWeight = FontWeight.Bold)
             }
         }
-        Text("Referral rewards will be announced when the reward programme is activated.", color = Muted, fontSize = 11.sp)
-        OutlinedButton(onClick = onWatchEarn, modifier = Modifier.fillMaxWidth()) { Text("▶  WATCH & EARN", color = Gold) }
     }
 }
 
@@ -1691,7 +1695,7 @@ private fun ProfileActionButton(title: String, subtitle: String?, onClick: () ->
 
 @Composable
 private fun NativeBottomNav(current: String, onPage: (String) -> Unit) {
-    val pages = listOf("HOME" to "⌂", "MATCHES" to "⚔", "TOP" to "♛", "WALLET" to "₹", "PROFILE" to "●")
+    val pages = listOf("HOME" to "⌂", "MATCHES" to "⚔", "TOP" to "♛", "EARN" to "↗", "PROFILE" to "●")
     Row(
         Modifier.fillMaxWidth().background(Color(0xFF0D0D0D)).navigationBarsPadding()
             .padding(horizontal = 7.dp, vertical = 7.dp),
