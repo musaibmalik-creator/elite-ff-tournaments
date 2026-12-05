@@ -279,7 +279,7 @@ private fun EsporTixApp() {
                     }
                 )
             } else {
-                Column(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize().statusBarsPadding()) {
                     Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Image(painterResource(com.elitefftournaments.app.R.drawable.ic_launcher), contentDescription = "ESPORTIX", modifier = Modifier.size(38.dp).padding(end = 8.dp))
                         Column(Modifier.weight(1f)) {
@@ -341,7 +341,7 @@ private fun NativeSplashScreen() {
 private fun AuthScreen(mode: String, email: String, password: String, message: String, busy: Boolean,
                        onEmail: (String) -> Unit, onPassword: (String) -> Unit, onMode: (String) -> Unit, onSubmit: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().background(Black).imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        Modifier.fillMaxSize().statusBarsPadding().background(Black).imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
