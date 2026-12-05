@@ -12,11 +12,11 @@
 <meta name="theme-color" content="#08090d">
 <meta name="description" content="Elite FF Tournaments secure admin workspace.">
 <meta name="robots" content="noindex,nofollow">
-<meta name="application-name" content="ESPORTIX Admin">
+<meta name="application-name" content="Elite FF Admin">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/app-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/app-icon.svg">
-<title>ESPORTIX Admin</title>
+<title>Elite FF Admin</title>
 
 <style>
 
@@ -1126,109 +1126,6 @@ button:focus-visible{
 .payment-proof-link{background:#1b4d3d;color:#a7f3d0}
 @media(max-width:480px){.payment-history-stats{grid-template-columns:1fr 1fr}.payment-history-tools{grid-template-columns:1fr}.payment-history-stat strong{font-size:16px}}
 
-
-/* ESPORTIX ADMIN VISUAL REFRESH — presentation only */
-:root{
-  --bg:#070707;--bg2:#101010;--card:#141414;--card2:#1b1b1b;
-  --border:rgba(255,193,7,.16);--text:#f8f7f2;--muted:#aaa;
-  --primary:#ffc107;--primary2:#ffe082;
-}
-html{background:#070707}
-body{
-  background:
-    radial-gradient(ellipse at 50% -12%,rgba(255,193,7,.14),transparent 38%),
-    radial-gradient(ellipse at 0% 35%,rgba(255,193,7,.035),transparent 30%),
-    #070707!important;
-  color:#f8f7f2;
-}
-.container{max-width:1160px;padding-top:clamp(18px,4vw,38px)}
-.card{
-  background:linear-gradient(145deg,rgba(25,25,25,.98),rgba(13,13,13,.98))!important;
-  border:1px solid rgba(255,193,7,.14)!important;
-  border-radius:20px!important;
-  box-shadow:0 18px 48px rgba(0,0,0,.32)!important;
-}
-.card::before{border-color:rgba(255,193,7,.08)!important}
-h1,h2,h3,h4{color:#fff}
-input,select,textarea{
-  background:#0d0d0d!important;color:#f8f7f2!important;
-  border:1px solid #38332a!important;border-radius:12px!important;
-}
-input:focus,select:focus,textarea:focus{
-  border-color:#ffc107!important;outline:0!important;
-  box-shadow:0 0 0 3px rgba(255,193,7,.10)!important;
-}
-button{
-  border-radius:12px;
-  transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease;
-}
-button:active{transform:scale(.985)}
-button:focus-visible{outline:2px solid #ffe082!important;outline-offset:3px}
-.admin-hero{
-  border:1px solid rgba(255,193,7,.25)!important;
-  background:linear-gradient(125deg,#211a08 0%,#15130e 43%,#101010 100%)!important;
-  box-shadow:0 18px 50px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.035)!important;
-}
-.admin-brand-mark{
-  background:transparent!important;box-shadow:none!important;
-  object-fit:contain;padding:0;border-radius:14px;
-  filter:drop-shadow(0 5px 15px rgba(255,193,7,.16));
-}
-.admin-eyebrow{color:#e7c35d!important;letter-spacing:2px}
-.admin-brand h1{letter-spacing:-.6px}
-.admin-stats .stat{
-  background:linear-gradient(145deg,#1c1a14,#111)!important;
-  border:1px solid rgba(255,193,7,.14)!important;
-  box-shadow:0 12px 30px rgba(0,0,0,.22)!important;
-}
-.admin-stats .stat-number{color:#ffd45c!important}
-.workspace-badge{
-  color:#ffe08a!important;background:rgba(255,193,7,.08)!important;
-  border-color:rgba(255,193,7,.22)!important;
-}
-.admin-action{
-  background:linear-gradient(145deg,#1b1b1b,#111)!important;
-  border:1px solid rgba(255,255,255,.075)!important;
-  box-shadow:0 10px 26px rgba(0,0,0,.22)!important;
-}
-.admin-action:hover{
-  border-color:rgba(255,193,7,.42)!important;
-  background:linear-gradient(145deg,#242015,#141414)!important;
-  box-shadow:0 14px 30px rgba(0,0,0,.3)!important;
-}
-.admin-action.action-gold{
-  border-color:rgba(255,193,7,.3)!important;
-  background:linear-gradient(120deg,rgba(100,74,12,.28),#171717 76%)!important;
-}
-.action-icon{background:rgba(255,193,7,.10)!important;border:1px solid rgba(255,193,7,.10)}
-.action-arrow{color:#ffd45c!important}
-.admin-logout{border-color:rgba(239,68,68,.28)!important}
-#loginCard,#adminResetRequestCard,#adminSetPasswordCard{
-  max-width:470px;margin:clamp(36px,10vh,100px) auto 24px;
-  padding:clamp(22px,5vw,34px)!important;
-  text-align:center;
-}
-#loginCard h1,#adminResetRequestCard h1,#adminSetPasswordCard h1{
-  color:#ffd45c;font-size:clamp(24px,5vw,30px);letter-spacing:1px;
-}
-#loginCard h2,#adminResetRequestCard h2,#adminSetPasswordCard h2{margin:10px 0 22px}
-#loginCard button:not(#adminForgotPasswordButton),
-#adminResetRequestCard button,#adminSetPasswordCard button{
-  background:linear-gradient(135deg,#ffe082,#ffc107)!important;color:#17130a!important;
-  font-weight:900;border:0!important;box-shadow:0 8px 22px rgba(255,193,7,.14);
-}
-.admin-account{border-color:rgba(255,193,7,.12)!important}
-.payment-history-card,.payment-history-stat{
-  background:linear-gradient(145deg,#1b1b1b,#111)!important;
-  border-color:rgba(255,193,7,.13)!important;
-}
-@media(max-width:600px){
-  .container{width:94%;padding-top:16px}
-  .admin-hero{background:linear-gradient(145deg,#201a0b,#111)!important}
-  #loginCard,#adminResetRequestCard,#adminSetPasswordCard{margin:38px auto 20px}
-}
-@media(prefers-reduced-motion:reduce){button{transition:none!important}}
-
 </style>
 
 </head>
@@ -1246,7 +1143,7 @@ button:focus-visible{outline:2px solid #ffe082!important;outline-offset:3px}
 
 <div id="loginCard" class="card">
 
-  <h1>ESPORTIX Admin</h1>
+  <h1>⚡ Elite FF Tournaments</h1>
 
   <h2>Admin Login</h2>
 
@@ -1283,7 +1180,7 @@ button:focus-visible{outline:2px solid #ffe082!important;outline-offset:3px}
 
 
 <div id="adminResetRequestCard" class="card hidden">
-  <h1>ESPORTIX Admin</h1>
+  <h1>⚡ Elite FF Tournaments</h1>
   <h2>Reset Admin Password</h2>
   <p style="color:#aaa;margin:10px 0 18px;">Enter your registered Admin email. We will send a secure reset link.</p>
   <input id="adminResetEmail" type="email" placeholder="Admin Email">
@@ -1293,7 +1190,7 @@ button:focus-visible{outline:2px solid #ffe082!important;outline-offset:3px}
 </div>
 
 <div id="adminSetPasswordCard" class="card hidden">
-  <h1>ESPORTIX Admin</h1>
+  <h1>⚡ Elite FF Tournaments</h1>
   <h2>Set New Password</h2>
   <p style="color:#aaa;margin:10px 0 18px;">Create a new password for your Admin account.</p>
   <input id="adminNewPassword" type="password" placeholder="New Password" autocomplete="new-password">
@@ -1310,9 +1207,9 @@ button:focus-visible{outline:2px solid #ffe082!important;outline-offset:3px}
 
   <div class="admin-hero">
     <div class="admin-brand">
-      <div class="admin-brand-mark" src="/app-icon.svg" alt="ESPORTIX">
+      <div class="admin-brand-mark">ELITE</div>
       <div>
-        <div class="admin-eyebrow">ESPORTIX</div>
+        <div class="admin-eyebrow">ELITE FF TOURNAMENTS</div>
         <h1>Admin Control Center</h1>
         <p>Manage your tournaments, players and payments</p>
       </div>
@@ -6016,7 +5913,7 @@ async function checkSession(){
 checkSession();
 
 console.log(
-  "ESPORTIX Admin Panel loaded successfully."
+  "Elite FF Admin Panel loaded successfully."
 );
   </script>
 
