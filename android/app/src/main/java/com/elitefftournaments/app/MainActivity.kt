@@ -279,7 +279,7 @@ private fun EsporTixApp() {
     BackHandler(enabled = !token.isNullOrBlank() && page != "HOME" && !showNativeSplash) { page = "HOME" }
 
     LaunchedEffect(Unit) {
-        delay(1100)
+        delay(2700)
         showNativeSplash = false
     }
 
@@ -406,16 +406,127 @@ private fun EsporTixApp() {
 
 @Composable
 private fun NativeSplashScreen() {
-    val pulse = rememberInfiniteTransition(label = "esportix-logo-pulse")
-    val logoScale by pulse.animateFloat(
-        initialValue = 0.94f, targetValue = 1.05f,
-        animationSpec = infiniteRepeatable(animation = tween(1250, easing = FastOutSlowInEasing), repeatMode = RepeatMode.Reverse),
-        label = "logo-scale"
+    val reveal by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.tween(1050, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        label = "native-intro-reveal"
     )
-    Column(Modifier.fillMaxSize().background(Black), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Image(painterResource(com.elitefftournaments.app.R.drawable.ic_launcher), contentDescription = "ESPORTIX logo", modifier = Modifier.size(112.dp).graphicsLayer { scaleX = logoScale; scaleY = logoScale })
-        Text("ESPORTIX", color = Gold, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp, modifier = Modifier.padding(top = 18.dp))
-        Text("PLAY  ·  COMPETE  ·  WIN", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp, modifier = Modifier.padding(top = 8.dp))
+    val pulse = rememberInfiniteTransition(label = "native-intro-pulse")
+    val logoGlow by pulse.animateFloat(
+        initialValue = 0.78f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(950, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "native-logo-glow"
+    )
+    val spin by pulse.animateFloat(
+        initialValue = 0f, targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(8000, easing = LinearEasing)),
+        label = "native-energy-spin"
+    )
+    Column(
+        Modifier.fillMaxSize().background(
+            androidx.compose.ui.graphics.Brush.radialGradient(
+                colors = listOf(Color(0xFF332400), Color(0xFF111111), Color(0xFF050505)),
+                radius = 900f
+            )
+        ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        androidx.compose.foundation.Canvas(
+            Modifier.fillMaxWidth().height(150.dp).padding(horizontal = 22.dp)
+        ) {
+            val w = size.width
+            val h = size.height
+            drawCircle(
+                color = Gold.copy(alpha = 0.20f * reveal),
+                radius = size.minDimension * 0.47f,
+                center = androidx.compose.ui.geometry.Offset(w / 2f, h / 2f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx())
+            )
+            val left = androidx.compose.ui.graphics.Path().apply {
+                moveTo(w * .5f, h * .76f)
+                cubicTo(w * .40f, h * .55f, w * .24f, h * .25f, w * .04f, h * .22f)
+                cubicTo(w * .15f, h * .42f, w * .24f, h * .62f, w * .39f, h * .79f)
+                cubicTo(w * .26f, h * .70f, w * .14f, h * .73f, w * .08f, h * .84f)
+                cubicTo(w * .25f, h * .91f, w * .39f, h * .87f, w * .5f, h * .80f)
+            }
+            val right = androidx.compose.ui.graphics.Path().apply {
+                moveTo(w * .5f, h * .76f)
+                cubicTo(w * .60f, h * .55f, w * .76f, h * .25f, w * .96f, h * .22f)
+                cubicTo(w * .85f, h * .42f, w * .76f, h * .62f, w * .61f, h * .79f)
+                cubicTo(w * .74f, h * .70f, w * .86f, h * .73f, w * .92f, h * .84f)
+                cubicTo(w * .75f, h * .91f, w * .61f, h * .87f, w * .5f, h * .80f)
+            }
+            val core = androidx.compose.ui.graphics.Path().apply {
+                moveTo(w * .44f, h * .53f)
+                lineTo(w * .5f, h * .31f)
+                lineTo(w * .56f, h * .53f)
+                lineTo(w * .535f, h * .70f)
+                lineTo(w * .5f, h * .80f)
+                lineTo(w * .465f, h * .70f)
+                close()
+            }
+            val phase = 700f * (1f - reveal)
+            val goldBrush = androidx.compose.ui.graphics.Brush.linearGradient(
+                listOf(Color(0xFFFFF4BD), Gold, Color(0xFF9D6500))
+            )
+            val wingStyle = androidx.compose.ui.graphics.drawscope.Stroke(
+                width = 3.dp.toPx(),
+                cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                join = androidx.compose.ui.graphics.StrokeJoin.Round,
+                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(700f, 1400f), phase)
+            )
+            drawPath(left, goldBrush, style = wingStyle)
+            drawPath(right, goldBrush, style = wingStyle)
+            drawPath(core, goldBrush, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+            drawCircle(
+                color = Gold.copy(alpha = 0.10f),
+                radius = size.minDimension * .42f,
+                center = androidx.compose.ui.geometry.Offset(w / 2f, h / 2f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 8.dp.toPx())
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        Image(
+            painterResource(com.elitefftournaments.app.R.drawable.ic_launcher),
+            contentDescription = "ESPORTIX logo",
+            modifier = Modifier.size(116.dp)
+                .graphicsLayer {
+                    val scale = 0.35f + 0.65f * reveal * logoGlow
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = reveal
+                    rotationZ = (1f - reveal) * -18f
+                }
+        )
+        Text(
+            "ESPORTIX",
+            color = Color(0xFFFFE083),
+            fontSize = 30.sp,
+            fontWeight = FontWeight.Black,
+            letterSpacing = 8.sp,
+            modifier = Modifier.padding(top = 22.dp).graphicsLayer {
+                alpha = reveal
+                translationY = (1f - reveal) * 22.dp.toPx()
+            }
+        )
+        Text(
+            "PLAY  ·  COMPETE  ·  WIN",
+            color = Color(0xFFC4B994),
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 3.sp,
+            modifier = Modifier.padding(top = 9.dp).graphicsLayer { alpha = reveal }
+        )
+        Box(
+            Modifier.padding(top = 24.dp).width(150.dp).height(2.dp)
+                .graphicsLayer { scaleX = reveal; alpha = reveal }
+                .background(
+                    androidx.compose.ui.graphics.Brush.horizontalGradient(
+                        listOf(Color.Transparent, Color(0xFFFFF0A3), Gold, Color(0xFFFFF0A3), Color.Transparent)
+                    )
+                )
+        )
     }
 }
 
@@ -459,109 +570,147 @@ private fun AuthScreen(mode: String, email: String, password: String, message: S
 @Composable
 private fun androidx.compose.foundation.layout.ColumnScope.HomeScreen(wallet: String, matchCount: Int, onNavigate: (String) -> Unit) {
     LazyColumn(
-        Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        Modifier.weight(1f).fillMaxWidth().padding(horizontal = 15.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(15.dp)
     ) {
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)),
-                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF171717)),
+                shape = RoundedCornerShape(20.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                Column(
+                    Modifier.fillMaxWidth().background(
+                        androidx.compose.ui.graphics.Brush.linearGradient(
+                            listOf(Color(0xFF241B00), Color(0xFF111111), Color(0xFF171717))
+                        )
+                    ).padding(19.dp)
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("✦  OFFICIAL TOURNAMENT ARENA", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
-                        Spacer(Modifier.weight(1f))
-                        Text("● PLAYER ARENA", color = Color(0xFF58D68D), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                        Image(
+                            painterResource(com.elitefftournaments.app.R.drawable.ic_launcher),
+                            contentDescription = "ESPORTIX logo",
+                            modifier = Modifier.size(76.dp)
+                        )
+                        Column(Modifier.padding(start = 13.dp)) {
+                            Text("ESPORTIX", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
+                            Text("OFFICIAL TOURNAMENT ARENA", color = Muted, fontSize = 9.sp, letterSpacing = 1.1.sp, modifier = Modifier.padding(top = 5.dp))
+                        }
                     }
-                    Text("WELCOME TO", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp, modifier = Modifier.padding(top = 18.dp))
-                    Text("ESPORTIX", color = Gold, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                    Text("Compete with the best. Play smart. Win big.", color = Color(0xFFD0C9B8), fontSize = 13.sp, modifier = Modifier.padding(top = 7.dp))
-                    Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Button(
-                            onClick = { onNavigate("MATCHES") },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)
-                        ) { Text("EXPLORE MATCHES", fontSize = 10.sp, fontWeight = FontWeight.Black) }
-                        OutlinedButton(
-                            onClick = { onNavigate("MY_MATCHES") },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp)
-                        ) { Text("MY TOURNAMENTS", color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold) }
-                    }
+                    Text("Welcome to ESPORTIX", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 19.dp))
+                    Text(
+                        "Play tournaments, compete with players and manage your wallet easily.",
+                        color = Color(0xFFBBBBBB), fontSize = 12.sp, lineHeight = 18.sp,
+                        modifier = Modifier.padding(top = 7.dp)
+                    )
                 }
             }
         }
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(18.dp)) {
-                    Text("YOUR WALLET", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                    Text(wallet, color = Gold, fontSize = 31.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp, bottom = 13.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Button(onClick = { onNavigate("WALLET") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(11.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
-                            Text("＋  DEPOSIT", fontSize = 11.sp, fontWeight = FontWeight.Black)
-                        }
-                        OutlinedButton(onClick = { onNavigate("WALLET") }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(11.dp)) {
-                            Text("WITHDRAW  ↗", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                StatCard("AVAILABLE MATCHES", matchCount.toString(), Modifier.weight(1f))
-                StatCard("PLATFORM", "ANDROID", Modifier.weight(1f))
-                StatCard("STATUS", "● ACTIVE", Modifier.weight(1f))
-            }
-        }
-        item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("QUICK ACCESS", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                Spacer(Modifier.weight(1f))
-                Text("YOUR ESPORTIX HUB", color = Muted, fontSize = 8.sp, letterSpacing = 1.sp)
-            }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                listOf(Triple("⚔", "Matches", "MATCHES"), Triple("♛", "Top Players", "TOP"), Triple("▣", "Inbox", "NOTIFICATIONS")).forEach { item ->
-                    Card(
-                        modifier = Modifier.weight(1f).clickable { onNavigate(item.third) },
-                        colors = CardDefaults.cardColors(containerColor = Panel),
-                        shape = RoundedCornerShape(15.dp)
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(vertical = 15.dp, horizontal = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(item.first, color = Gold, fontSize = 22.sp)
-                            Text(item.second, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
-                        }
-                    }
-                }
-            }
-        }
-        item { Text("GAME MODES", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp) }
-        items(listOf("BATTLE ROYALE" to "SOLO  ·  DUO  ·  SQUAD", "CLASH SQUAD" to "1V1  ·  2V2  ·  4V4", "LONE WOLF" to "DUEL YOUR OPPONENT")) { mode ->
             Card(
-                Modifier.fillMaxWidth().clickable { onNavigate("MATCHES") },
-                colors = CardDefaults.cardColors(containerColor = Panel),
-                shape = RoundedCornerShape(15.dp)
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF121212)),
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("✦", color = Gold, fontSize = 23.sp, modifier = Modifier.padding(end = 13.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(mode.first, color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp)
-                        Text(mode.second, color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 4.dp))
+                Column(Modifier.fillMaxWidth().padding(19.dp)) {
+                    Text("AVAILABLE BALANCE", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = .5.sp)
+                    Text(wallet, color = Gold, fontSize = 32.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 6.dp, bottom = 14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedButton(
+                            onClick = { onNavigate("WALLET") },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(11.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Gold)
+                        ) { Text("💰  DEPOSIT", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                        OutlinedButton(
+                            onClick = { onNavigate("WALLET") },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(11.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                        ) { Text("💸  WITHDRAW", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                     }
-                    Text("VIEW  ›", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF111111)), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                HomeQuickAction("🏆", "Matches", Modifier.weight(1f)) { onNavigate("MATCHES") }
+                HomeQuickAction("➕", "Deposit", Modifier.weight(1f)) { onNavigate("WALLET") }
+                HomeQuickAction("💸", "Withdraw", Modifier.weight(1f)) { onNavigate("WALLET") }
+            }
+        }
+        item {
+            Text("GAME MODES", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = .4.sp)
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GameModeTile("BATTLE ROYALE", "BR TOURNAMENTS", "🎯", Modifier.weight(1f)) { onNavigate("MATCHES") }
+                GameModeTile("CLASH SQUAD", "CS TOURNAMENTS", "⚔️", Modifier.weight(1f)) { onNavigate("MATCHES") }
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GameModeTile("LONE WOLF", "1V1 BATTLES", "🐺", Modifier.weight(1f)) { onNavigate("MATCHES") }
+                GameModeTile("BR SURVIVAL", "SURVIVAL MATCHES", "🔥", Modifier.weight(1f)) { onNavigate("MATCHES") }
+            }
+        }
+        item {
+            GameModeTile("CS ARENA", "SQUAD BATTLES", "🏟️", Modifier.fillMaxWidth()) { onNavigate("MATCHES") }
+        }
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF111111)),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Column(Modifier.padding(15.dp)) {
                     Text("ESPORTIX  ·  PLAY  COMPETE  WIN", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                    Text("Fair play. Secure payments. Competitive tournaments.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+                    Text("Fair play • Secure payments • Competitive tournaments", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp))
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeQuickAction(icon: String, title: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Card(
+        modifier = modifier.height(82.dp).clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF191919)),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 11.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(icon, fontSize = 22.sp)
+            Text(title, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
+        }
+    }
+}
+
+@Composable
+private fun GameModeTile(title: String, subtitle: String, icon: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Card(
+        modifier = modifier.height(142.dp).clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF151515)),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            Box(
+                Modifier.fillMaxSize().background(
+                    androidx.compose.ui.graphics.Brush.linearGradient(
+                        listOf(Color(0xFF2B2100), Color(0xFF171717), Color(0xFF0D0D0D))
+                    )
+                )
+            )
+            Column(
+                Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(13.dp)
+            ) {
+                Text(icon, fontSize = 28.sp)
+                Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
+                Text(subtitle, color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 3.dp))
             }
         }
     }
