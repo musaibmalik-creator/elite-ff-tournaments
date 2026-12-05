@@ -1389,6 +1389,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         }
                     }
                 }
+            }
         }
         if (note.isNotBlank()) Text(note, color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
     }
