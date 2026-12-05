@@ -53,6 +53,64 @@ private val Black = Color(0xFF080808)
 private val Panel = Color(0xFF151515)
 private val Muted = Color(0xFFAAAAAA)
 
+private object SecureSessionStore {
+    private const val PREFS = "esportix_native_session"
+    private const val KEY_ALIAS = "esportix_session_aes_v1"
+    private fun preferences(context: android.content.Context) = context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+
+    private fun secretKey(): javax.crypto.SecretKey {
+        val store = java.security.KeyStore.getInstance("AndroidKeyStore")
+        store.load(null)
+        (store.getKey(KEY_ALIAS, null) as? javax.crypto.SecretKey)?.let { return it }
+        val generator = javax.crypto.KeyGenerator.getInstance("AES", "AndroidKeyStore")
+        val spec = android.security.keystore.KeyGenParameterSpec.Builder(
+            KEY_ALIAS,
+            android.security.keystore.KeyProperties.PURPOSE_ENCRYPT or android.security.keystore.KeyProperties.PURPOSE_DECRYPT
+        ).setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setRandomizedEncryptionRequired(true).build()
+        generator.init(spec)
+        return generator.generateKey()
+    }
+
+    private fun encrypt(value: String): String {
+        val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, secretKey())
+        return android.util.Base64.encodeToString(cipher.iv + cipher.doFinal(value.toByteArray(Charsets.UTF_8)), android.util.Base64.NO_WRAP)
+    }
+
+    private fun decrypt(value: String): String {
+        val payload = android.util.Base64.decode(value, android.util.Base64.NO_WRAP)
+        if (payload.size <= 12) throw java.io.IOException("Invalid encrypted session")
+        val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(javax.crypto.Cipher.DECRYPT_MODE, secretKey(), javax.crypto.spec.GCMParameterSpec(128, payload.copyOfRange(0, 12)))
+        return String(cipher.doFinal(payload.copyOfRange(12, payload.size)), Charsets.UTF_8)
+    }
+
+    fun get(context: android.content.Context, name: String): String? {
+        val prefs = preferences(context)
+        val encrypted = prefs.getString("secure_$name", null)
+        if (!encrypted.isNullOrBlank()) return try { decrypt(encrypted) } catch (_: Exception) {
+            prefs.edit().remove("secure_$name").apply()
+            null
+        }
+        val legacy = prefs.getString(name, null)
+        if (!legacy.isNullOrBlank()) {
+            save(context, mapOf(name to legacy))
+            prefs.edit().remove(name).apply()
+        }
+        return legacy
+    }
+
+    fun save(context: android.content.Context, values: Map<String, String>) {
+        val editor = preferences(context).edit()
+        values.forEach { (name, value) -> editor.putString("secure_$name", encrypt(value)).remove(name) }
+        editor.apply()
+    }
+
+    fun clear(context: android.content.Context) { preferences(context).edit().clear().apply() }
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -155,10 +213,10 @@ private object Backend {
 private fun EsporTixApp() {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("esportix_native_session", android.content.Context.MODE_PRIVATE) }
-    var token by remember { mutableStateOf(prefs.getString("access_token", null)) }
-    var userId by remember { mutableStateOf(prefs.getString("user_id", null).orEmpty()) }
-    var email by remember { mutableStateOf(prefs.getString("email", null).orEmpty()) }
-    var refreshToken by remember { mutableStateOf(prefs.getString("refresh_token", null).orEmpty()) }
+    var token by remember { mutableStateOf(SecureSessionStore.get(context, "access_token")) }
+    var userId by remember { mutableStateOf(SecureSessionStore.get(context, "user_id").orEmpty()) }
+    var email by remember { mutableStateOf(SecureSessionStore.get(context, "email").orEmpty()) }
+    var refreshToken by remember { mutableStateOf(SecureSessionStore.get(context, "refresh_token").orEmpty()) }
     var pageLoading by remember { mutableStateOf(false) }
     var showNativeSplash by remember { mutableStateOf(true) }
     var authMode by remember { mutableStateOf("LOGIN") }
@@ -186,7 +244,7 @@ private fun EsporTixApp() {
             try {
                 val access = JSONObject(Backend.rpc("get_my_access_status", activeToken, JSONObject()))
                 if (access.optBoolean("is_banned")) {
-                    prefs.edit().clear().apply()
+                    SecureSessionStore.clear(context)
                     token = null; refreshToken = ""; userId = ""; email = ""
                     message = "Account restricted: " + access.optString("reason", "Please contact ESPORTIX support.")
                     return@launch
@@ -233,7 +291,7 @@ private fun EsporTixApp() {
                 val refreshed = Backend.refreshSession(refreshToken)
                 token = refreshed.optString("access_token", token)
                 refreshToken = refreshed.optString("refresh_token", refreshToken)
-                prefs.edit().putString("access_token", token).putString("refresh_token", refreshToken).apply()
+                SecureSessionStore.save(context, mapOf("access_token" to token.orEmpty(), "refresh_token" to refreshToken))
             } catch (_: Exception) {
                 prefs.edit().clear().apply()
                 token = null; refreshToken = ""; userId = ""; email = ""
@@ -282,7 +340,7 @@ private fun EsporTixApp() {
                                         refreshToken = result.optString("refresh_token")
                                         userId = user.optString("id")
                                         email = user.optString("email", emailInput.trim())
-                                        prefs.edit().putString("access_token", token).putString("refresh_token", refreshToken).putString("user_id", userId).putString("email", email).apply()
+                                        SecureSessionStore.save(context, mapOf("access_token" to token.orEmpty(), "refresh_token" to refreshToken, "user_id" to userId, "email" to email))
                                     }
                                 }
                             } catch (e: Exception) { message = e.message ?: "Authentication failed" }
