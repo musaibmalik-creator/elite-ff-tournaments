@@ -291,6 +291,15 @@ private object Backend {
     suspend fun updatePassword(token: String, password: String) = withContext(Dispatchers.IO) {
         request("/auth/v1/user", token, "PUT", JSONObject().put("password", password))
     }
+
+    suspend fun updateAccount(token: String, name: String, newEmail: String, newPassword: String) = withContext(Dispatchers.IO) {
+        val body = JSONObject()
+        if (name.isNotBlank()) body.put("data", JSONObject().put("display_name", name.trim()))
+        if (newEmail.isNotBlank()) body.put("email", newEmail.trim())
+        if (newPassword.isNotBlank()) body.put("password", newPassword)
+        if (body.length() == 0) throw IOException("Koi change enter karo.")
+        request("/auth/v1/user", token, "PUT", body)
+    }
 }
 
 @Composable
@@ -585,8 +594,28 @@ private fun EsporTixApp(deepLink: String? = null) {
                         "WATCH_EARN" -> WatchEarnScreen(onBack = { page = "EARN" })
                         "SUPPORT" -> SupportScreen()
                         "TERMS" -> TermsScreen()
-                        "CONTACT" -> ContactScreen(onBack = { page = "PROFILE" })
-                        else -> ProfileScreen(email, userId, wallet, ffName, ffUid, joinedMatches, playedMatches, totalKills, totalWins, earnings, onName = { ffName = it }, onUid = { ffUid = it }, onSupport = { page = "SUPPORT" }, onTerms = { page = "TERMS" }, onContact = { page = "CONTACT" }, onSave = {
+                        "PROFILE" -> ProfileLandingScreen(onSettings = { page = "SETTINGS" }, onMyProfile = { page = "MY_PROFILE" }, onLogout = {
+                            SecureSessionStore.clear(context); token = null; refreshToken = ""; userId = ""; email = ""; page = "HOME"
+                        })
+                        "SETTINGS" -> AccountSettingsScreen(email = email, onBack = { page = "PROFILE" }, onSave = { accountName, newEmail, newPassword ->
+                            scope.launch {
+                                busy = true; message = ""
+                                try {
+                                    if (newEmail.isNotBlank() && !android.util.Patterns.EMAIL_ADDRESS.matcher(newEmail.trim()).matches()) throw IOException("Valid email address enter karo.")
+                                    if (newPassword.isNotBlank()) passwordValidationError(newPassword)?.let { throw IOException(it) }
+                                    Backend.updateAccount(token!!, accountName, newEmail, newPassword)
+                                    message = when {
+                                        newEmail.isNotBlank() && newPassword.isNotBlank() -> "Account update request sent. Email change ke liye confirmation link check karo; password updated."
+                                        newEmail.isNotBlank() -> "Email change confirmation link bhej diya gaya hai. Inbox check karo."
+                                        newPassword.isNotBlank() -> "Password successfully update ho gaya."
+                                        else -> "Account name successfully update ho gaya."
+                                    }
+                                    if (newEmail.isNotBlank()) { email = newEmail.trim(); SecureSessionStore.save(context, mapOf("email" to email)) }
+                                } catch (e: Exception) { message = e.message ?: "Account update failed." }
+                                finally { busy = false }
+                            }
+                        })
+                        "MY_PROFILE" -> PlayerProfileScreen(email, userId, wallet, ffName, ffUid, joinedMatches, playedMatches, totalKills, totalWins, earnings, onName = { ffName = it }, onUid = { ffUid = it }, onSupport = { page = "SUPPORT" }, onTerms = { page = "TERMS" }, onContact = { page = "CONTACT" }, onSave = {
                             scope.launch {
                                 if (ffName.trim().isBlank() || !Regex("^[0-9]{6,15}$").matches(ffUid.trim())) {
                                     message = "Free Fire Name enter karo aur valid 6–15 digit UID likho."
@@ -598,6 +627,9 @@ private fun EsporTixApp(deepLink: String? = null) {
                                 finally { busy = false }
                             }
                         }, onMyMatches = { page = "MY_MATCHES" }, onNotifications = { page = "NOTIFICATIONS" }, onLogout = {
+                            SecureSessionStore.clear(context); token = null; refreshToken = ""; userId = ""; email = ""; page = "HOME"
+                        })
+                        else -> ProfileLandingScreen(onSettings = { page = "SETTINGS" }, onMyProfile = { page = "MY_PROFILE" }, onLogout = {
                             SecureSessionStore.clear(context); token = null; refreshToken = ""; userId = ""; email = ""; page = "HOME"
                         })
                     }
@@ -2089,7 +2121,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.ContactScreen(onBack:
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.ProfileScreen(email: String, userId: String, balance: String, name: String, uid: String, joined: Int, played: Int, kills: Int, wins: Int, earnings: String, onName: (String) -> Unit, onUid: (String) -> Unit, onSupport: () -> Unit, onTerms: () -> Unit, onContact: () -> Unit, onSave: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
+private fun androidx.compose.foundation.layout.ColumnScope.PlayerProfileScreen(email: String, userId: String, balance: String, name: String, uid: String, joined: Int, played: Int, kills: Int, wins: Int, earnings: String, onName: (String) -> Unit, onUid: (String) -> Unit, onSupport: () -> Unit, onTerms: () -> Unit, onContact: () -> Unit, onSave: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
             .padding(horizontal = 15.dp, vertical = 12.dp),
@@ -2173,6 +2205,51 @@ private fun androidx.compose.foundation.layout.ColumnScope.ProfileScreen(email: 
                 ) { Text("LOGOUT", color = Color.White, fontWeight = FontWeight.Bold) }
             }
         }
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.ProfileLandingScreen(onSettings: () -> Unit, onMyProfile: () -> Unit, onLogout: () -> Unit) {
+    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("PROFILE", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("YOUR ESPORTIX ACCOUNT", color = Gold, fontWeight = FontWeight.Black, fontSize = 14.sp)
+                Text("Manage your account details and player profile.", color = Muted, fontSize = 12.sp)
+            }
+        }
+        ProfileActionButton("⚙  SETTING", "Change account name, email address and password", onSettings)
+        ProfileActionButton("👤  MY PROFILE", "Player details, Free Fire UID, statistics and tournaments", onMyProfile)
+        OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF444444))) {
+            Text("LOGOUT", color = Color.White, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.AccountSettingsScreen(email: String, onBack: () -> Unit, onSave: (String, String, String) -> Unit) {
+    var accountName by remember { mutableStateOf("") }
+    var newEmail by remember { mutableStateOf("") }
+    var newPassword by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("SETTING", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
+        Text("ACCOUNT SETTINGS", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text("Current email: $email", color = Muted, fontSize = 11.sp)
+        OutlinedTextField(value = accountName, onValueChange = { accountName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("New account name") }, singleLine = true)
+        OutlinedTextField(value = newEmail, onValueChange = { newEmail = it }, modifier = Modifier.fillMaxWidth(), label = { Text("New email address (optional)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+        OutlinedTextField(value = newPassword, onValueChange = { newPassword = it }, modifier = Modifier.fillMaxWidth(), label = { Text("New password (optional)") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+        OutlinedTextField(value = confirmPassword, onValueChange = { confirmPassword = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Confirm new password") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+        Text("Email change ke liye confirmation email aayegi. Password kam az kam 10 characters ka hona chahiye.", color = Muted, fontSize = 11.sp)
+        Button(onClick = {
+            if (newPassword.isNotBlank() && newPassword != confirmPassword) return@Button
+            onSave(accountName, newEmail, newPassword)
+            newPassword = ""; confirmPassword = ""
+        }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold), shape = RoundedCornerShape(10.dp)) {
+            Text("SAVE ACCOUNT SETTINGS", color = Color.Black, fontWeight = FontWeight.Black)
+        }
+        if (newPassword.isNotBlank() && newPassword != confirmPassword) Text("Passwords match nahi karte.", color = Color(0xFFFF7777), fontSize = 11.sp)
+        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("BACK TO PROFILE", color = Gold) }
     }
 }
 
