@@ -441,7 +441,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                             Metric("STATUS", match.optString("status", "open").uppercase())
                         }
                         Text(match.optString("starts_at", "Schedule to be announced"), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
+                        val registrationOpen = match.optString("status", "").lowercase() in listOf("open", "upcoming", "registration_open")
                         Button(
+                            enabled = registrationOpen,
                             onClick = {
                                 selectedMatch = match
                                 selectedSlot = 0
@@ -466,7 +468,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                             },
                             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)
-                        ) { Text("VIEW SLOTS / JOIN", fontWeight = FontWeight.Black) }
+                        ) { Text(if (registrationOpen) "VIEW SLOTS / JOIN" else "REGISTRATION CLOSED", fontWeight = FontWeight.Black) }
                     }
                 }
             }
