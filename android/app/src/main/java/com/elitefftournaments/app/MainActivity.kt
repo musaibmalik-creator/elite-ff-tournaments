@@ -464,7 +464,7 @@ private fun EsporTixApp() {
                     if (message.isNotBlank()) Text(message, color = Gold, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 12.sp)
                     when (page) {
                         "HOME" -> HomeScreen(wallet, tournaments.count { it.optString("status", "").lowercase() in listOf("open", "upcoming", "registration_open") }, onNavigate = { page = it })
-                        "MATCHES" -> MatchesScreen(tournaments, busy, token!!, onRefresh = { loadAppData(token!!, userId) }, onJoin = { tournamentId, slot ->
+                        "MATCHES" -> MatchesScreen(tournaments, busy, token!!, userId, onRefresh = { loadAppData(token!!, userId) }, onJoin = { tournamentId, slot ->
                             val resultText = Backend.rpc("join_tournament_with_wallet", token!!,
                                 JSONObject().put("p_tournament_id", tournamentId).put("p_slot_number", slot))
                             val resultJson = try {
@@ -895,7 +895,7 @@ private fun RemoteTournamentPoster(url: String) {
 
 @Composable
 private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
-    matches: List<JSONObject>, busy: Boolean, token: String,
+    matches: List<JSONObject>, busy: Boolean, token: String, userId: String,
     onRefresh: () -> Unit, onJoin: suspend (String, Int) -> String
 ) {
     var selectedMatch by remember { mutableStateOf<JSONObject?>(null) }
@@ -953,7 +953,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
             joinedPlayers = (0 until rows.length()).map { rows.getJSONObject(it) }
             val teamRows = Backend.loadRows("/rest/v1/teams?select=id,name,created_at&tournament_id=eq." + id + "&order=created_at.asc", token)
             teams = (0 until teamRows.length()).map { teamRows.getJSONObject(it) }
-            registered = registered || joinedPlayers.any { it.optString("status").equals("confirmed", true) && it.optString("user_id").isNotBlank() }
+            registered = registered || joinedPlayers.any { it.optString("user_id") == userId }
             if (complete(m)) {
                 try {
                     val resultRows = Backend.loadRows("/rest/v1/player_match_results?select=user_id,kills,is_winner,prize_amount,results_submitted&tournament_id=eq." + id + "&results_submitted=eq.true", token)
