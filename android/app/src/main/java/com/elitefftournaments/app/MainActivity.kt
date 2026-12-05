@@ -311,7 +311,12 @@ private fun EsporTixApp() {
                         "TOP" -> LeaderboardScreen(leaderboard)
                         "MY_MATCHES" -> MyTournamentsScreen(token!!, userId)
                         "NOTIFICATIONS" -> NotificationsScreen(token!!, userId)
-                        else -> ProfileScreen(email, userId, ffName, ffUid, joinedMatches, playedMatches, totalKills, totalWins, earnings, onName = { ffName = it }, onUid = { ffUid = it }, onSave = {
+                        "EARN" -> EarnScreen(userId, onWatchEarn = { page = "WATCH_EARN" })
+                        "WATCH_EARN" -> WatchEarnScreen(onBack = { page = "EARN" })
+                        "SUPPORT" -> SupportScreen()
+                        "TERMS" -> TermsScreen()
+                        "CONTACT" -> ContactScreen(onBack = { page = "PROFILE" })
+                        else -> ProfileScreen(email, userId, ffName, ffUid, joinedMatches, playedMatches, totalKills, totalWins, earnings, onName = { ffName = it }, onUid = { ffUid = it }, onEarn = { page = "EARN" }, onSupport = { page = "SUPPORT" }, onTerms = { page = "TERMS" }, onContact = { page = "CONTACT" }, onSave = {
                             scope.launch {
                                 if (ffName.trim().isBlank() || !Regex("^[0-9]{6,15}$").matches(ffUid.trim())) {
                                     message = "Free Fire Name enter karo aur valid 6–15 digit UID likho."
@@ -1016,7 +1021,103 @@ private fun androidx.compose.foundation.layout.ColumnScope.LeaderboardScreen(row
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.ProfileScreen(email: String, userId: String, name: String, uid: String, joined: Int, played: Int, kills: Int, wins: Int, earnings: String, onName: (String) -> Unit, onUid: (String) -> Unit, onSave: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
+private fun androidx.compose.foundation.layout.ColumnScope.EarnScreen(userId: String, onWatchEarn: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val referralLink = "https://elite-ff-website.vercel.app/?ref=" + userId
+    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("INVITE FRIENDS & REWARDS", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black)
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.padding(18.dp)) {
+                Text("INVITE FRIENDS", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("Share your personal ESPORTIX invite link with friends.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                Button(onClick = {
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_SUBJECT, "Join ESPORTIX")
+                        .putExtra(Intent.EXTRA_TEXT, "Join me on ESPORTIX! Sign up using my referral link: $referralLink")
+                    context.startActivity(Intent.createChooser(send, "Share ESPORTIX"))
+                }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("SHARE INVITE LINK") }
+            }
+        }
+        Text("Referral rewards will be announced when the reward programme is activated.", color = Muted, fontSize = 11.sp)
+        OutlinedButton(onClick = onWatchEarn, modifier = Modifier.fillMaxWidth()) { Text("▶  WATCH & EARN", color = Gold) }
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.WatchEarnScreen(onBack: () -> Unit) {
+    Column(Modifier.fillMaxWidth().weight(1f).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("WATCH & EARN", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("▶", color = Gold, fontSize = 42.sp)
+                Text("COMING SOON", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 12.dp))
+                Text("Watch & Earn feature is under development. Stay tuned!", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("← BACK TO EARN", color = Gold) }
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.SupportScreen() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("CUSTOMER SUPPORT", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
+        Text("Choose a platform to contact ESPORTIX support.", color = Muted, fontSize = 12.sp)
+        Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
+            Column(Modifier.padding(16.dp)) {
+                Text("INSTAGRAM", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("Coming Soon", color = Muted, fontSize = 11.sp)
+            }
+        }
+        Button(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/NocTyx001"))) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF168BC5))) { Text("✈  CONTACT ON TELEGRAM") }
+        Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
+            Column(Modifier.padding(16.dp)) {
+                Text("WHATSAPP", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("Coming Soon", color = Muted, fontSize = 11.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.TermsScreen() {
+    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("TERMS & CONDITIONS", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
+        Text("Please read these terms carefully before joining tournaments or using wallet services on ESPORTIX.", color = Muted, fontSize = 12.sp)
+        val terms = listOf(
+            "1. ACCOUNT & RESPONSIBILITY" to "You are responsible for keeping your account login details secure and for all activity carried out through your account. Keep your profile and Free Fire player details accurate and up to date. Do not create duplicate accounts or use another person's account.",
+            "2. TOURNAMENTS & FAIR PLAY" to "Players must follow the rules announced for each tournament and provide the correct Free Fire name and UID. Cheating, hacking, teaming where prohibited, abusive behaviour, match manipulation, or sharing private room details may lead to disqualification or account restrictions. Tournament slots and participation are subject to successful registration and the required player payments.",
+            "3. WALLET, PAYMENTS, REWARDS, AND WITHDRAWALS" to "Deposits, bonuses, winnings, referral rewards, and withdrawals are shown in the app wallet and transaction history for user convenience. Withdrawals may be reviewed for eligibility, fraud checks, payment processing, tournament-result verification, and compliance. ESPORTIX may reverse, hold, or reject rewards or withdrawals connected to cheating, duplicate accounts, invalid details, suspicious activity, chargebacks, or rule violations.",
+            "4. ELIGIBILITY AND LOCAL LAWS" to "You may use ESPORTIX only if you are legally eligible to participate in online gaming contests in your state, country, or region. Do not use ESPORTIX where paid gaming contests, rewards, or withdrawals are restricted or prohibited by applicable law.",
+            "5. ROOM DETAILS & NOTIFICATIONS" to "Tournament room ID and password are intended only for registered participants. Do not share them with other people or publish them. Room details may be released close to the scheduled match time and remain subject to tournament rules.",
+            "6. SUPPORT & UPDATES" to "For questions about your account, tournament, payment, or withdrawal, contact the support channel shown in the app. These terms may be updated when app features, tournament rules, or applicable requirements change."
+        )
+        terms.forEach { (heading, body) ->
+            Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
+                Column(Modifier.padding(14.dp)) {
+                    Text(heading, color = Gold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(body, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp))
+                }
+            }
+        }
+        Text("By using ESPORTIX, you confirm that you have read and agree to follow these terms and the rules displayed for each tournament.", color = Muted, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.ContactScreen(onBack: () -> Unit) {
+    Column(Modifier.fillMaxWidth().weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("CONTACT", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
+        Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
+            Text("Tournament ya wallet related issue ho to admin se contact karein.", color = Muted, modifier = Modifier.padding(18.dp))
+        }
+        OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("BACK TO PROFILE", color = Gold) }
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.ProfileScreen(email: String, userId: String, name: String, uid: String, joined: Int, played: Int, kills: Int, wins: Int, earnings: String, onName: (String) -> Unit, onUid: (String) -> Unit, onEarn: () -> Unit, onSupport: () -> Unit, onTerms: () -> Unit, onContact: () -> Unit, onSave: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("MY PROFILE", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
@@ -1054,6 +1155,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.ProfileScreen(email: 
         }, modifier = Modifier.fillMaxWidth()) { Text("INVITE FRIENDS", color = Gold) }
         OutlinedButton(onClick = onMyMatches, modifier = Modifier.fillMaxWidth()) { Text("MY TOURNAMENTS", color = Gold) }
         OutlinedButton(onClick = onNotifications, modifier = Modifier.fillMaxWidth()) { Text("NOTIFICATION INBOX & SETTINGS", color = Gold) }
+        OutlinedButton(onClick = onEarn, modifier = Modifier.fillMaxWidth()) { Text("INVITE FRIENDS & EARN", color = Gold) }
+        OutlinedButton(onClick = onSupport, modifier = Modifier.fillMaxWidth()) { Text("CUSTOMER SUPPORT", color = Gold) }
+        OutlinedButton(onClick = onTerms, modifier = Modifier.fillMaxWidth()) { Text("TERMS & CONDITIONS", color = Gold) }
+        OutlinedButton(onClick = onContact, modifier = Modifier.fillMaxWidth()) { Text("CONTACT", color = Gold) }
         OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("LOG OUT", color = Color.White) }
     }
 }
