@@ -1211,24 +1211,19 @@ private fun androidx.compose.foundation.layout.ColumnScope.SupportScreen() {
     Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp)) {
-                Text("WE ARE HERE TO HELP", color = Muted, fontSize = 9.sp, letterSpacing = 1.4.sp)
+                Text("ESPORTIX PLAYER CARE", color = Muted, fontSize = 9.sp, letterSpacing = 1.4.sp)
                 Text("CUSTOMER SUPPORT", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
-                Text("Need help with a match, payment or account?", color = Color.White, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+                Text("Get help with tournaments, wallet deposits, withdrawals and your account.", color = Color.White, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
             }
         }
-        Text("Choose a platform to contact ESPORTIX support.", color = Muted, fontSize = 12.sp)
-        Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
-                Text("INSTAGRAM", color = Color.White, fontWeight = FontWeight.Bold)
-                Text("Coming Soon", color = Muted, fontSize = 11.sp)
+                Text("BEFORE YOU MESSAGE US", color = Gold, fontWeight = FontWeight.Bold)
+                Text("Keep your registered email and transaction reference ready. Never share your password, OTP, or full payment credentials with anyone.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
             }
         }
-        Button(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/NocTyx001"))) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF168BC5))) { Text("✈  CONTACT ON TELEGRAM") }
-        Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
-            Column(Modifier.padding(16.dp)) {
-                Text("WHATSAPP", color = Color.White, fontWeight = FontWeight.Bold)
-                Text("Coming Soon", color = Muted, fontSize = 11.sp)
-            }
+        Button(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/NocTyx001"))) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
+            Text("OPEN TELEGRAM SUPPORT  ·  @NocTyx001", fontWeight = FontWeight.Black, fontSize = 11.sp)
         }
     }
 }
