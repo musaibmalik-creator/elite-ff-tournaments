@@ -395,11 +395,11 @@ button:active{transform:scale(.985)}
 }
 .esportixSplashInner{
   position:relative;z-index:1;display:flex;flex-direction:column;
-  align-items:center;text-align:center;width:100%;max-width:430px;
-  transform:translateY(-24px);
+  align-items:center;justify-content:center;text-align:center;
+  width:100%;max-width:430px;margin:0 auto;transform:none;
 }
 @media(max-height:700px){
-  .esportixSplashInner{transform:translateY(-10px) scale(.88)}
+  .esportixSplashInner{transform:scale(.86)}
   .esportixEagle{top:-55px}
 }
 #esportixSplash.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
@@ -409,13 +409,16 @@ button:active{transform:scale(.985)}
   filter:blur(35px);animation:esportixEnergySpin 8s linear infinite;
 }
 #esportixSplash:after{
-  content:"";position:absolute;width:min(82vw,390px);aspect-ratio:1;border-radius:50%;
-  border:1px solid rgba(255,193,7,.25);box-shadow:0 0 35px rgba(255,193,7,.12),inset 0 0 55px rgba(255,193,7,.08);
+  content:"";position:absolute;left:50%;top:50%;margin:0;
+  width:min(78vw,360px);aspect-ratio:1;border-radius:50%;
+  border:1px solid rgba(255,193,7,.25);
+  box-shadow:0 0 35px rgba(255,193,7,.12),inset 0 0 55px rgba(255,193,7,.08);
   animation:esportixSealReveal 2.4s cubic-bezier(.16,1,.3,1) both;
 }
 
 .esportixEagle{
-  position:absolute;top:-65px;width:min(92vw,430px);height:190px;overflow:visible;
+  position:absolute;left:50%;top:-65px;transform:translateX(-50%);
+  width:min(86vw,400px);height:auto;max-height:178px;overflow:visible;
   filter:drop-shadow(0 0 13px rgba(255,190,25,.38));pointer-events:none;
 }
 .esportixEagle path{fill:none;stroke:url(#eagleGold);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:700;stroke-dashoffset:700;animation:esportixWingDraw 1.45s cubic-bezier(.2,.75,.25,1) .15s forwards}
@@ -430,7 +433,7 @@ button:active{transform:scale(.985)}
 .esportixSplashLine{width:150px;height:2px;margin-top:24px;border-radius:4px;background:linear-gradient(90deg,transparent,#fff0a3,#ffc107,#fff0a3,transparent);box-shadow:0 0 15px #ffc107;transform:scaleX(0);animation:esportixBeam 1.1s ease 1.8s forwards}
 @keyframes esportixEnergySpin{to{transform:rotate(360deg)}}
 @keyframes esportixWingDraw{to{stroke-dashoffset:0}}
-@keyframes esportixSealReveal{0%{transform:scale(.55) rotate(-35deg);opacity:0}55%{opacity:.85}100%{transform:scale(1) rotate(0);opacity:.5}}
+@keyframes esportixSealReveal{0%{transform:translate(-50%,-50%) scale(.55) rotate(-35deg);opacity:0}55%{opacity:.85}100%{transform:translate(-50%,-50%) scale(1) rotate(0);opacity:.5}}
 @keyframes esportixEmblemReveal{0%{opacity:0;transform:translateY(28px) scale(.35) rotate(-18deg);filter:brightness(4)}70%{opacity:1;transform:translateY(-4px) scale(1.08) rotate(2deg);filter:brightness(1.8)}100%{opacity:1;transform:translateY(0) scale(1) rotate(0);filter:brightness(1)}}
 @keyframes esportixEmblemPulse{from{box-shadow:0 0 20px rgba(255,193,7,.25)}to{box-shadow:0 0 42px rgba(255,193,7,.6),0 0 105px rgba(255,193,7,.22)}}
 @keyframes esportixTitleReveal{from{opacity:0;transform:translateY(22px);letter-spacing:17px;filter:blur(8px)}to{opacity:1;transform:translateY(0);letter-spacing:8px;filter:blur(0)}}
