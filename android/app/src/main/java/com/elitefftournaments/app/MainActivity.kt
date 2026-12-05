@@ -318,6 +318,7 @@ private fun EsporTixApp(deepLink: String? = null) {
     var totalWins by remember { mutableIntStateOf(0) }
     var earnings by remember { mutableStateOf("₹0") }
     var unreadNotificationCount by remember { mutableIntStateOf(0) }
+    var homeBanNotice by remember { mutableStateOf("") }
     var availableUpdate by remember { mutableStateOf<AppUpdateInfo?>(null) }
     var updateDownloading by remember { mutableStateOf(false) }
     var updateMessage by remember { mutableStateOf("") }
@@ -366,7 +367,17 @@ private fun EsporTixApp(deepLink: String? = null) {
                     var count = unread.length()
                     try {
                         val bans = JSONArray(Backend.rpc("get_player_ban_announcements", activeToken, JSONObject()))
-                        for (i in 0 until bans.length()) if (!bans.getJSONObject(i).optBoolean("is_read", false)) count++
+                        for (i in 0 until bans.length()) {
+                            val item = bans.getJSONObject(i)
+                            if (!item.optBoolean("is_read", false)) {
+                                count++
+                                if (homeBanNotice.isBlank()) {
+                                    val name = item.optString("ff_name", item.optString("player_name", "Player"))
+                                    val reason = item.optString("reason", "Tournament rules violation")
+                                    homeBanNotice = "$name has been banned. Reason: $reason"
+                                }
+                            }
+                        }
                     } catch (_: Exception) { }
                     unreadNotificationCount = count
                 } catch (_: Exception) { unreadNotificationCount = 0 }
@@ -453,6 +464,7 @@ private fun EsporTixApp(deepLink: String? = null) {
             }
         } else {
             unreadNotificationCount = 0
+            homeBanNotice = ""
         }
     }
 
@@ -550,7 +562,7 @@ private fun EsporTixApp(deepLink: String? = null) {
                     }
                     if (message.isNotBlank()) Text(message, color = Gold, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 12.sp)
                     when (page) {
-                        "HOME" -> HomeScreen(wallet, tournaments.count { it.optString("status", "").lowercase() in listOf("open", "upcoming", "registration_open") }, onNavigate = {
+                        "HOME" -> HomeScreen(wallet, tournaments.count { it.optString("status", "").lowercase() in listOf("open", "upcoming", "registration_open") }, homeBanNotice, onNavigate = {
                             if (it.startsWith("MATCHES_")) { matchModeFilter = it.substringAfter("MATCHES_"); page = "MATCHES" }
                             else { if (it == "MATCHES") matchModeFilter = "ALL"; page = it }
                         })
@@ -813,7 +825,7 @@ private fun AuthScreen(mode: String, email: String, password: String, confirmPas
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.HomeScreen(wallet: String, matchCount: Int, onNavigate: (String) -> Unit) {
+private fun androidx.compose.foundation.layout.ColumnScope.HomeScreen(wallet: String, matchCount: Int, banNotice: String, onNavigate: (String) -> Unit) {
     LazyColumn(
         Modifier.weight(1f).fillMaxWidth().padding(horizontal = 15.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(15.dp)
@@ -848,6 +860,16 @@ private fun androidx.compose.foundation.layout.ColumnScope.HomeScreen(wallet: St
                         color = Color(0xFFBBBBBB), fontSize = 12.sp, lineHeight = 18.sp,
                         modifier = Modifier.padding(top = 7.dp)
                     )
+                }
+            }
+        }
+        if (banNotice.isNotBlank()) {
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF241800)), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFA16207), RoundedCornerShape(12.dp))) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text("🚫 PLAYER BAN NOTICE", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                        Text(banNotice, color = Color(0xFFFFE08A), fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 5.dp))
+                    }
                 }
             }
         }
