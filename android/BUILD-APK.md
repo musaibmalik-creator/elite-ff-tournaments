@@ -4,7 +4,9 @@ The player app is an original Android application built with Kotlin and Jetpack 
 
 ## Native features in this build
 
-- Native splash, login, signup, password reset, and saved Supabase session refresh
+- Native animated splash, premium black-and-gold login, signup, password reset, and saved Supabase session refresh
+- Premium native Compose styling across Home, Matches, Wallet, My Tournaments, Leaderboard, Profile, Notifications, Invite Friends, Support, and Terms screens
+- Native bottom navigation, responsive scrolling layouts, and edge-to-edge Android system bars
 - Home, tournament list, slot selection, wallet payment through the existing join RPC, and player profile
 - Deposit requests with the 10% fee, UPI QR/UPI ID, required UTR, optional payment screenshot, and deposit history
 - Withdrawals through the existing secure withdrawal RPC, 4% fee, transaction history, and delayed bank-statement PDF upload
