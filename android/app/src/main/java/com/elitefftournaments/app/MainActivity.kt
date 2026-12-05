@@ -147,6 +147,11 @@ private fun EsporTixApp() {
     var leaderboard by remember { mutableStateOf(listOf<JSONObject>()) }
     var ffName by remember { mutableStateOf("") }
     var ffUid by remember { mutableStateOf("") }
+    var joinedMatches by remember { mutableIntStateOf(0) }
+    var playedMatches by remember { mutableIntStateOf(0) }
+    var totalKills by remember { mutableIntStateOf(0) }
+    var totalWins by remember { mutableIntStateOf(0) }
+    var earnings by remember { mutableStateOf("₹0") }
     var emailInput by remember { mutableStateOf("") }
     var passwordInput by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -156,6 +161,13 @@ private fun EsporTixApp() {
             busy = true
             message = ""
             try {
+                val access = JSONObject(Backend.rpc("get_my_access_status", activeToken, JSONObject()))
+                if (access.optBoolean("is_banned")) {
+                    prefs.edit().clear().apply()
+                    token = null; refreshToken = ""; userId = ""; email = ""
+                    message = "Account restricted: " + access.optString("reason", "Please contact ESPORTIX support.")
+                    return@launch
+                }
                 val walletRows = Backend.loadRows("/rest/v1/wallets?select=balance&user_id=eq.$activeUserId&limit=1", activeToken)
                 wallet = if (walletRows.length() > 0) "₹" + walletRows.getJSONObject(0).optDouble("balance", 0.0).let { String.format("%.2f", it) } else "₹0.00"
                 val matches = Backend.loadRows("/rest/v1/tournaments?select=*&order=starts_at.desc&limit=50", activeToken)
@@ -165,6 +177,18 @@ private fun EsporTixApp() {
                     ffName = profile.getJSONObject(0).optString("ff_name")
                     ffUid = profile.getJSONObject(0).optString("ff_uid")
                 }
+                val joined = Backend.loadRows("/rest/v1/players?select=id&user_id=eq.$activeUserId&tournament_id=not.is.null", activeToken)
+                joinedMatches = joined.length()
+                val results = Backend.loadRows("/rest/v1/player_match_results?select=kills,is_winner,prize_amount&user_id=eq.$activeUserId&results_submitted=eq.true", activeToken)
+                playedMatches = results.length()
+                totalKills = 0; totalWins = 0; var totalEarnings = 0.0
+                for (i in 0 until results.length()) {
+                    val row = results.getJSONObject(i)
+                    totalKills += row.optInt("kills", 0)
+                    if (row.optBoolean("is_winner")) totalWins++
+                    totalEarnings += row.optDouble("prize_amount", 0.0)
+                }
+                earnings = "₹" + String.format("%.2f", totalEarnings)
                 val ranks = Backend.loadRows("/rest/v1/leaderboard_winnings?select=user_id,player_name,player_uid,amount&limit=500", activeToken)
                 leaderboard = (0 until ranks.length()).map { ranks.getJSONObject(it) }
             } catch (e: Exception) {
@@ -260,7 +284,7 @@ private fun EsporTixApp() {
                         "TOP" -> LeaderboardScreen(leaderboard)
                         "MY_MATCHES" -> MyTournamentsScreen(token!!, userId)
                         "NOTIFICATIONS" -> NotificationsScreen(token!!, userId)
-                        else -> ProfileScreen(email, ffName, ffUid, onName = { ffName = it }, onUid = { ffUid = it }, onSave = {
+                        else -> ProfileScreen(email, userId, ffName, ffUid, joinedMatches, playedMatches, totalKills, totalWins, earnings, onName = { ffName = it }, onUid = { ffUid = it }, onSave = {
                             scope.launch {
                                 busy = true
                                 try { Backend.saveProfile(token!!, userId, ffName.trim(), ffUid.trim()); message = "Free Fire details saved." }
@@ -428,6 +452,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                     if (loadingSlots) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
                     else if (totalSlots > 0 && slotMessage.isBlank()) {
                         Text("Available slots: ${(1..totalSlots).count { it !in occupiedSlots }} / $totalSlots", color = Muted, fontSize = 12.sp)
+                        if (occupiedSlots.size >= totalSlots) Text("SLOT FULL — registration closed", color = Color(0xFFFF7777), fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 6.dp))
                         Spacer(Modifier.height(10.dp))
                         LazyColumn(Modifier.heightIn(max = 230.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             items((1..totalSlots).toList()) { slot ->
@@ -875,11 +900,25 @@ private fun androidx.compose.foundation.layout.ColumnScope.LeaderboardScreen(row
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.ProfileScreen(email: String, name: String, uid: String, onName: (String) -> Unit, onUid: (String) -> Unit, onSave: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
+private fun androidx.compose.foundation.layout.ColumnScope.ProfileScreen(email: String, userId: String, name: String, uid: String, joined: Int, played: Int, kills: Int, wins: Int, earnings: String, onName: (String) -> Unit, onUid: (String) -> Unit, onSave: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     Column(Modifier.fillMaxWidth().weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("MY PROFILE", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
         Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
             Column(Modifier.padding(18.dp)) {
+                Text("PLAYER STATS", color = Gold, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    StatCard("JOINED", joined.toString(), Modifier.weight(1f))
+                    Spacer(Modifier.width(6.dp))
+                    StatCard("PLAYED", played.toString(), Modifier.weight(1f))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    StatCard("KILLS", kills.toString(), Modifier.weight(1f))
+                    Spacer(Modifier.width(6.dp))
+                    StatCard("WINS", wins.toString(), Modifier.weight(1f))
+                }
+                Text("TOTAL EARNINGS  $earnings", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+                Divider(color = Color(0xFF333333), modifier = Modifier.padding(vertical = 12.dp))
                 Text("EMAIL", color = Muted, fontSize = 10.sp)
                 Text(email, color = Color.White, modifier = Modifier.padding(top = 4.dp, bottom = 18.dp))
                 Text("FREE FIRE NAME", color = Muted, fontSize = 10.sp)
@@ -890,6 +929,13 @@ private fun androidx.compose.foundation.layout.ColumnScope.ProfileScreen(email: 
                 Button(onClick = onSave, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold)) { Text("SAVE FREE FIRE DETAILS", color = Color.Black) }
             }
         }
+        OutlinedButton(onClick = {
+            val link = "https://elite-ff-website.vercel.app/?ref=" + userId
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT, "Join ESPORTIX")
+                .putExtra(Intent.EXTRA_TEXT, "Join me on ESPORTIX! Sign up using my referral link: $link")
+            context.startActivity(Intent.createChooser(send, "Share ESPORTIX"))
+        }, modifier = Modifier.fillMaxWidth()) { Text("INVITE FRIENDS", color = Gold) }
         OutlinedButton(onClick = onMyMatches, modifier = Modifier.fillMaxWidth()) { Text("MY TOURNAMENTS", color = Gold) }
         OutlinedButton(onClick = onNotifications, modifier = Modifier.fillMaxWidth()) { Text("NOTIFICATION INBOX & SETTINGS", color = Gold) }
         OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("LOG OUT", color = Color.White) }
