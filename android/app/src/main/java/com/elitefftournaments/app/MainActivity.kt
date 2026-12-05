@@ -1038,9 +1038,18 @@ private fun androidx.compose.foundation.layout.ColumnScope.NotificationsScreen(t
     }
     LaunchedEffect(token, userId) { reload() }
 
-    Column(Modifier.fillMaxWidth().weight(1f).padding(14.dp)) {
+    Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 14.dp, vertical = 12.dp)) {
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("STAY IN THE LOOP", color = Muted, fontSize = 9.sp, letterSpacing = 1.3.sp)
+                    Text("NOTIFICATION INBOX", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 4.dp))
+                }
+                Text("♢", color = Gold, fontSize = 28.sp)
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("NOTIFICATION INBOX", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+            Text("YOUR UPDATES", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
             TextButton(onClick = { scope.launch { reload() } }) { Text("REFRESH", color = Gold) }
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
@@ -1156,8 +1165,14 @@ private fun androidx.compose.foundation.layout.ColumnScope.LeaderboardScreen(row
 private fun androidx.compose.foundation.layout.ColumnScope.EarnScreen(userId: String, onWatchEarn: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val referralLink = "https://elite-ff-website.vercel.app/?ref=" + userId
-    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("INVITE FRIENDS & REWARDS", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black)
+    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(15.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(18.dp)) {
+                Text("GROW THE ARENA", color = Muted, fontSize = 9.sp, letterSpacing = 1.4.sp)
+                Text("INVITE FRIENDS", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
+                Text("Bring your squad into the ESPORTIX community.", color = Color.White, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+            }
+        }
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
             Column(Modifier.padding(18.dp)) {
                 Text("INVITE FRIENDS", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -1193,8 +1208,14 @@ private fun androidx.compose.foundation.layout.ColumnScope.WatchEarnScreen(onBac
 @Composable
 private fun androidx.compose.foundation.layout.ColumnScope.SupportScreen() {
     val context = androidx.compose.ui.platform.LocalContext.current
-    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("CUSTOMER SUPPORT", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
+    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(18.dp)) {
+                Text("WE ARE HERE TO HELP", color = Muted, fontSize = 9.sp, letterSpacing = 1.4.sp)
+                Text("CUSTOMER SUPPORT", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
+                Text("Need help with a match, payment or account?", color = Color.White, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+            }
+        }
         Text("Choose a platform to contact ESPORTIX support.", color = Muted, fontSize = 12.sp)
         Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
             Column(Modifier.padding(16.dp)) {
@@ -1214,8 +1235,13 @@ private fun androidx.compose.foundation.layout.ColumnScope.SupportScreen() {
 
 @Composable
 private fun androidx.compose.foundation.layout.ColumnScope.TermsScreen() {
-    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("TERMS & CONDITIONS", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
+    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) {
+                Text("ESPORTIX POLICIES", color = Muted, fontSize = 9.sp, letterSpacing = 1.4.sp)
+                Text("TERMS & CONDITIONS", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
+            }
+        }
         Text("Please read these terms carefully before joining tournaments or using wallet services on ESPORTIX.", color = Muted, fontSize = 12.sp)
         val terms = listOf(
             "1. ACCOUNT & RESPONSIBILITY" to "You are responsible for keeping your account login details secure and for all activity carried out through your account. Keep your profile and Free Fire player details accurate and up to date. Do not create duplicate accounts or use another person's account.",
