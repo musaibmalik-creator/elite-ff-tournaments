@@ -90,6 +90,9 @@ private object Backend {
         }
     }
 
+    suspend fun requestAsync(path: String, token: String? = null, method: String = "GET", body: JSONObject? = null, prefer: String? = null): String =
+        withContext(Dispatchers.IO) { request(path, token, method, body, prefer) }
+
     suspend fun signIn(email: String, password: String): JSONObject = withContext(Dispatchers.IO) {
         val body = JSONObject().put("email", email).put("password", password)
         JSONObject(request("/auth/v1/token?grant_type=password", method = "POST", body = body))
@@ -658,7 +661,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                         val body = JSONObject().put("user_id", userId).put("amount", numeric)
                                             .put("fee_amount", fee).put("paid_amount", total)
                                             .put("transaction_id", utr.trim()).put("utr", utr.trim()).put("status", "pending")
-                                        val response = Backend.request("/rest/v1/deposits?select=id", token, "POST", body, "return=representation")
+                                        val response = Backend.requestAsync("/rest/v1/deposits?select=id", token, "POST", body, "return=representation")
                                         val rows = JSONArray(response)
                                         if (rows.length() == 0) throw IOException("Deposit request was not created.")
                                         val depositId = rows.getJSONObject(0).optString("id")
@@ -928,7 +931,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.NotificationsScreen(t
                         if (item.isNull("read_at")) TextButton(onClick = {
                             scope.launch {
                                 try {
-                                    Backend.request("/rest/v1/user_notifications?id=eq.${item.optString("id")}&user_id=eq.$userId", token, "PATCH", JSONObject().put("read_at", java.time.Instant.now().toString()), "return=minimal")
+                                    Backend.requestAsync("/rest/v1/user_notifications?id=eq.${item.optString("id")}&user_id=eq.$userId", token, "PATCH", JSONObject().put("read_at", java.time.Instant.now().toString()), "return=minimal")
                                     reload()
                                 } catch (e: Exception) { note = e.message ?: "Could not mark read." }
                             }
@@ -953,7 +956,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.NotificationsScreen(t
                                         .put("match_notifications", match).put("tournament_notifications", tournament)
                                         .put("room_notifications", room).put("wallet_notifications", wallet)
                                         .put("announcement_notifications", announcements)
-                                    Backend.request("/rest/v1/user_notification_preferences?on_conflict=user_id", token, "POST", body, "resolution=merge-duplicates,return=minimal")
+                                    Backend.requestAsync("/rest/v1/user_notification_preferences?on_conflict=user_id", token, "POST", body, "resolution=merge-duplicates,return=minimal")
                                     note = "Notification preferences saved."
                                 } catch (e: Exception) { note = e.message ?: "Settings save failed." }
                             }
