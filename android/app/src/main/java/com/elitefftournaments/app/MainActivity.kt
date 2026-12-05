@@ -3,11 +3,13 @@ package com.elitefftournaments.app
 import android.os.Bundle
 import android.content.Intent
 import android.net.Uri
+import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -34,6 +37,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
 
 private val Gold = Color(0xFFFFC107)
 private val Black = Color(0xFF080808)
@@ -597,7 +602,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                             Text("ADD MONEY", color = Gold, fontWeight = FontWeight.Black)
                             OutlinedTextField(amount, { amount = it.filter { ch -> ch.isDigit() || ch == '.' } }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text("Amount (minimum ₹10)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
                             Text("Wallet credit: ₹${"%.2f".format(numeric)}  ·  10% fee: ₹${"%.2f".format(fee)}  ·  Total pay: ₹${"%.2f".format(total)}", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
-                            Text("UPI ID", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 16.dp))
+                            Text("SCAN & PAY WITH ANY UPI APP", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
+                            if (numeric >= 10) UpiQrCode(numeric + fee)
+                            Text("UPI ID", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
                             Text("elightffarena@ptaxis", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                             OutlinedButton(onClick = { val clip = android.content.ClipData.newPlainText("ESPORTIX UPI", "elightffarena@ptaxis"); (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(clip); note = "UPI ID copied." }, modifier = Modifier.fillMaxWidth()) { Text("COPY UPI ID") }
                             Text("UPI app mein manually payment karo. App automatically UPI open nahi karega. Exact total amount pay karo.", color = Muted, fontSize = 11.sp)
@@ -913,6 +920,21 @@ private fun androidx.compose.foundation.layout.ColumnScope.NotificationsScreen(t
             }
         }
     }
+}
+
+
+@Composable
+private fun UpiQrCode(totalAmount: Double) {
+    val bitmap = remember(totalAmount) {
+        val payload = "upi://pay?pa=elightffarena@ptaxis&pn=ESPORTIX&am=${"%.2f".format(java.util.Locale.US, totalAmount)}&cu=INR&tn=ESPORTIX%20Wallet%20Deposit"
+        val matrix = QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, 360, 360)
+        val pixels = IntArray(360 * 360)
+        for (y in 0 until 360) for (x in 0 until 360) {
+            pixels[y * 360 + x] = if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+        }
+        Bitmap.createBitmap(360, 360, Bitmap.Config.ARGB_8888).also { it.setPixels(pixels, 0, 360, 0, 0, 360, 360) }
+    }
+    Image(bitmap.asImageBitmap(), contentDescription = "ESPORTIX UPI payment QR", modifier = Modifier.fillMaxWidth().height(220.dp).padding(8.dp))
 }
 
 @Composable
