@@ -1266,11 +1266,22 @@ private fun androidx.compose.foundation.layout.ColumnScope.ProfileScreen(email: 
 @Composable
 private fun NativeBottomNav(current: String, onPage: (String) -> Unit) {
     val pages = listOf("HOME" to "⌂", "MATCHES" to "⚔", "TOP" to "♛", "WALLET" to "₹", "PROFILE" to "●")
-    Row(Modifier.fillMaxWidth().background(Panel).navigationBarsPadding().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+    Row(
+        Modifier.fillMaxWidth().background(Color(0xFF0D0D0D)).navigationBarsPadding()
+            .padding(horizontal = 7.dp, vertical = 7.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         pages.forEach { (id, glyph) ->
-            Column(Modifier.weight(1f).clickable { onPage(id) }.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(glyph, color = if (current == id) Gold else Muted, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Text(id, color = if (current == id) Gold else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            val selected = current == id
+            Column(
+                Modifier.weight(1f).clickable { onPage(id) }
+                    .background(if (selected) Color(0xFF2A2100) else Color.Transparent, RoundedCornerShape(13.dp))
+                    .padding(vertical = 7.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(glyph, color = if (selected) Gold else Color(0xFF777777), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text(id, color = if (selected) Gold else Color(0xFF777777), fontSize = 8.sp, fontWeight = if (selected) FontWeight.Black else FontWeight.Medium, letterSpacing = 0.4.sp)
             }
         }
     }
