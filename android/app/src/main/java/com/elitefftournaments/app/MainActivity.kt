@@ -301,11 +301,11 @@ private fun EsporTixApp() {
                         TextButton(onClick = { page = "NOTIFICATIONS" }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)) {
                             Text("🔔", color = Gold, fontSize = 18.sp)
                         }
-                        Text(if (busy) "SYNCING…" else "● ONLINE", color = if (busy) Gold else Color(0xFF58D68D), fontSize = 10.sp)
+                        Text(if (busy) "SYNCING…" else "● READY", color = if (busy) Gold else Color(0xFF58D68D), fontSize = 10.sp)
                     }
                     if (message.isNotBlank()) Text(message, color = Gold, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 12.sp)
                     when (page) {
-                        "HOME" -> HomeScreen(wallet, tournaments.size, onNavigate = { page = it })
+                        "HOME" -> HomeScreen(wallet, tournaments.count { it.optString("status", "").lowercase() in listOf("open", "upcoming", "registration_open") }, onNavigate = { page = it })
                         "MATCHES" -> MatchesScreen(tournaments, busy, token!!, onRefresh = { loadAppData(token!!, userId) }, onJoin = { tournamentId, slot ->
                             val resultText = Backend.rpc("join_tournament_with_wallet", token!!,
                                 JSONObject().put("p_tournament_id", tournamentId).put("p_slot_number", slot))
@@ -416,7 +416,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.HomeScreen(wallet: St
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("✦  OFFICIAL TOURNAMENT ARENA", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
                         Spacer(Modifier.weight(1f))
-                        Text("● LIVE", color = Color(0xFF58D68D), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text("● PLAYER ARENA", color = Color(0xFF58D68D), fontSize = 8.sp, fontWeight = FontWeight.Bold)
                     }
                     Text("WELCOME TO", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp, modifier = Modifier.padding(top = 18.dp))
                     Text("ESPORTIX", color = Gold, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
