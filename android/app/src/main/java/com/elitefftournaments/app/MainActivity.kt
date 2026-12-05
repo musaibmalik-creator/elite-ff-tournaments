@@ -22,12 +22,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -143,6 +145,7 @@ private fun EsporTixApp() {
     var email by remember { mutableStateOf(prefs.getString("email", null).orEmpty()) }
     var refreshToken by remember { mutableStateOf(prefs.getString("refresh_token", null).orEmpty()) }
     var pageLoading by remember { mutableStateOf(false) }
+    var showNativeSplash by remember { mutableStateOf(true) }
     var authMode by remember { mutableStateOf("LOGIN") }
     var page by remember { mutableStateOf("HOME") }
     var message by remember { mutableStateOf("") }
@@ -203,6 +206,11 @@ private fun EsporTixApp() {
     }
 
     LaunchedEffect(Unit) {
+        delay(1100)
+        showNativeSplash = false
+    }
+
+    LaunchedEffect(Unit) {
         if (!token.isNullOrBlank() && refreshToken.isNotBlank()) {
             try {
                 val refreshed = Backend.refreshSession(refreshToken)
@@ -225,7 +233,9 @@ private fun EsporTixApp() {
         onBackground = Color.White, onSurface = Color.White
     )) {
         Surface(Modifier.fillMaxSize(), color = Black) {
-            if (token.isNullOrBlank() || userId.isBlank()) {
+            if (showNativeSplash) {
+                NativeSplashScreen()
+            } else if (token.isNullOrBlank() || userId.isBlank()) {
                 AuthScreen(
                     mode = authMode, email = emailInput, password = passwordInput,
                     message = message, busy = busy,
@@ -309,6 +319,16 @@ private fun EsporTixApp() {
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun NativeSplashScreen() {
+    Column(Modifier.fillMaxSize().background(Black), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Image(painterResource(com.elitefftournaments.app.R.drawable.ic_launcher), contentDescription = "ESPORTIX logo", modifier = Modifier.size(112.dp))
+        Text("ESPORTIX", color = Gold, fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp, modifier = Modifier.padding(top = 18.dp))
+        Text("PLAY  ·  COMPETE  ·  WIN", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
@@ -556,8 +576,11 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                     val item = row.getJSONObject(0)
                     val age = System.currentTimeMillis() - java.time.Instant.parse(item.optString("created_at")).toEpochMilli()
                     if (item.optString("status") != "approved" || age < 3L*24*60*60*1000 || !item.isNull("user_bank_statement_path")) throw IOException("PDF upload is allowed once, after 3 days on approved withdrawal.")
+                    val mime = context.contentResolver.getType(uri)
+                    if (mime != "application/pdf") throw IOException("Please select a valid PDF bank statement.")
                     val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw IOException("Could not read selected PDF.")
                     if (bytes.size > 5*1024*1024) throw IOException("PDF maximum size is 5 MB.")
+                    if (bytes.size < 5 || !String(bytes.copyOfRange(0, 5), Charsets.US_ASCII).startsWith("%PDF-")) throw IOException("Selected file is not a valid PDF.")
                     val path = "$userId/$statementFor/${System.currentTimeMillis()}.pdf"
                     Backend.uploadObject("withdrawal-bank-statements", path, bytes, "application/pdf", token)
                     Backend.rpc("submit_withdrawal_bank_statement", token, JSONObject().put("p_withdrawal_id", statementFor).put("p_file_path", path))
