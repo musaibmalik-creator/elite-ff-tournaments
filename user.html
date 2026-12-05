@@ -382,10 +382,59 @@ button:active{transform:scale(.985)}
   *,*::before,*::after{scroll-behavior:auto!important;transition:none!important}
 }
 
+
+/* ESPORTIX BLACK & GOLD APP INTRO */
+#esportixSplash{
+  position:fixed;inset:0;z-index:20000;display:flex;align-items:center;justify-content:center;
+  overflow:hidden;background:radial-gradient(circle at 50% 45%,#211900 0%,#0b0b0b 38%,#050505 78%);
+  opacity:1;visibility:visible;transition:opacity .65s ease,visibility .65s ease;
+}
+#esportixSplash.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+#esportixSplash:before,#esportixSplash:after{
+  content:"";position:absolute;width:260px;height:260px;border:1px solid rgba(255,193,7,.22);
+  border-radius:50%;box-shadow:0 0 45px rgba(255,193,7,.08),inset 0 0 35px rgba(255,193,7,.06);
+  animation:esportixOrbit 3.2s ease-in-out infinite;
+}
+#esportixSplash:after{width:320px;height:320px;border-color:rgba(255,193,7,.09);animation-delay:-1.2s}
+.esportixSplashInner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center}
+.esportixSplashLogo{
+  width:112px;height:112px;padding:13px;border-radius:29px;background:#090909;
+  border:1px solid rgba(255,193,7,.72);box-shadow:0 0 24px rgba(255,193,7,.25),0 0 75px rgba(255,193,7,.12);
+  animation:esportixLogoIn .9s cubic-bezier(.2,.8,.2,1) both,esportixLogoGlow 2s ease-in-out .9s infinite alternate;
+}
+.esportixSplashName{margin-top:24px;color:#ffd34d;font-size:27px;font-weight:1000;letter-spacing:5px;text-shadow:0 0 22px rgba(255,193,7,.28);animation:esportixTextIn .8s ease .25s both}
+.esportixSplashTag{margin-top:8px;color:#aaa;font-size:10px;letter-spacing:3px;font-weight:700;animation:esportixTextIn .8s ease .45s both}
+.esportixSplashLine{width:112px;height:2px;margin-top:25px;border-radius:4px;background:linear-gradient(90deg,transparent,#ffc107,transparent);transform-origin:center;animation:esportixLine 1.6s ease-in-out infinite}
+@keyframes esportixOrbit{0%,100%{transform:scale(.88);opacity:.35}50%{transform:scale(1.08);opacity:.9}}
+@keyframes esportixLogoIn{from{opacity:0;transform:translateY(22px) scale(.72) rotate(-9deg)}to{opacity:1;transform:translateY(0) scale(1) rotate(0)}}
+@keyframes esportixLogoGlow{from{box-shadow:0 0 18px rgba(255,193,7,.2)}to{box-shadow:0 0 34px rgba(255,193,7,.42),0 0 90px rgba(255,193,7,.17)}}
+@keyframes esportixTextIn{from{opacity:0;transform:translateY(10px);letter-spacing:9px}to{opacity:1;transform:translateY(0)}}
+@keyframes esportixLine{0%,100%{opacity:.35;transform:scaleX(.55)}50%{opacity:1;transform:scaleX(1)}}
+.homeBrandRow{display:flex;align-items:center;gap:13px;margin-bottom:16px}
+.homeBrandLogo{width:54px;height:54px;flex:0 0 54px;padding:5px;border-radius:15px;background:#090909;border:1px solid rgba(255,193,7,.5);box-shadow:0 0 18px rgba(255,193,7,.12)}
+.homeBrandText{min-width:0}
+.homeBrandText strong{display:block;color:#ffc107;font-size:17px;letter-spacing:1.8px;font-weight:1000}
+.homeBrandText span{display:block;margin-top:4px;color:#aaa;font-size:10px;letter-spacing:1.4px}
+@media(prefers-reduced-motion:reduce){
+ #esportixSplash:before,#esportixSplash:after,.esportixSplashLogo,.esportixSplashName,.esportixSplashTag,.esportixSplashLine{animation:none!important}
+ #esportixSplash{transition:none}
+}
+
 </style>
 </head>
 
 <body>
+
+<!-- ESPORTIX animated player-app opening screen -->
+<div id="esportixSplash" aria-label="ESPORTIX loading">
+ <div class="esportixSplashInner">
+  <img class="esportixSplashLogo" src="/app-icon.svg" alt="ESPORTIX logo">
+  <div class="esportixSplashName">ESPORTIX</div>
+  <div class="esportixSplashTag">PLAY · COMPETE · WIN</div>
+  <div class="esportixSplashLine"></div>
+ </div>
+</div>
+
 
 <!-- LOGIN -->
 
@@ -469,6 +518,10 @@ button:active{transform:scale(.985)}
 <div id="homeSection" class="section active">
 
 <div class="hero">
+<div class="homeBrandRow">
+<img class="homeBrandLogo" src="/app-icon.svg" alt="ESPORTIX logo">
+<div class="homeBrandText"><strong>ESPORTIX</strong><span>OFFICIAL TOURNAMENT ARENA</span></div>
+</div>
 <h1>Welcome to ESPORTIX</h1>
 <p>Play tournaments, compete with players and manage your wallet easily.</p>
 <div id="homeBanAnnouncement" style="display:none;margin-top:14px;padding:13px;border:1px solid #a16207;border-radius:12px;background:#241800;color:#ffe08a;line-height:1.5">
@@ -3659,6 +3712,19 @@ window.addEventListener("pageshow",()=>{
  btn.addEventListener("click",()=>{panel.style.display="flex";});
  close.addEventListener("click",()=>{panel.style.display="none";});
  panel.addEventListener("click",e=>{if(e.target===panel)panel.style.display="none";});
+})();
+</script>
+
+
+<script>
+/* Let the branded intro finish, then reveal the login or authenticated app. */
+(function(){
+ const splash=document.getElementById("esportixSplash");
+ if(!splash)return;
+ const hide=()=>{splash.classList.add("is-leaving");window.setTimeout(()=>splash.remove(),750);};
+ if(document.readyState==="complete")window.setTimeout(hide,2600);
+ else window.addEventListener("load",()=>window.setTimeout(hide,2600),{once:true});
+ window.setTimeout(hide,5200);
 })();
 </script>
 
