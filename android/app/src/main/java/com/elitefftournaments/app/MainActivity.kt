@@ -127,6 +127,34 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private data class AppUpdateInfo(val versionCode: Int, val versionName: String, val apkUrl: String, val notes: String)
+
+private object AppUpdateChecker {
+    suspend fun latest(currentVersionCode: Int): AppUpdateInfo? = withContext(Dispatchers.IO) {
+        val request = Request.Builder()
+            .url("https://api.github.com/repos/musaibmalik-creator/elite-ff-tournaments/releases/tags/android-native-beta")
+            .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28")
+            .build()
+        OkHttpClient().newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return@withContext null
+            val release = JSONObject(response.body?.string().orEmpty())
+            val body = release.optString("body")
+            val code = Regex("versionCode\\s*=\\s*(\\d+)", RegexOption.IGNORE_CASE).find(body)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: return@withContext null
+            val name = Regex("versionName\\s*=\\s*([0-9.]+)", RegexOption.IGNORE_CASE).find(body)?.groupValues?.getOrNull(1) ?: return@withContext null
+            if (code <= currentVersionCode) return@withContext null
+            val assets = release.optJSONArray("assets") ?: return@withContext null
+            var apkUrl = ""
+            for (i in 0 until assets.length()) {
+                val asset = assets.optJSONObject(i) ?: continue
+                if (asset.optString("name") == "ESPORTIX.apk") { apkUrl = asset.optString("browser_download_url"); break }
+            }
+            if (!apkUrl.startsWith("https://")) return@withContext null
+            AppUpdateInfo(code, name, apkUrl, body.substringBefore("versionCode=").trim())
+        }
+    }
+}
+
 private object Backend {
     private const val BASE = "https://yenhkcditizmcekjeswy.supabase.co"
     private const val KEY = "sb_publishable_W5nO87IBUz1ic5Z0G1ZVPw_3KY8U1qD"
@@ -233,6 +261,7 @@ private fun EsporTixApp() {
     var totalKills by remember { mutableIntStateOf(0) }
     var totalWins by remember { mutableIntStateOf(0) }
     var earnings by remember { mutableStateOf("₹0") }
+    var availableUpdate by remember { mutableStateOf<AppUpdateInfo?>(null) }
     var emailInput by remember { mutableStateOf("") }
     var passwordInput by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -283,6 +312,11 @@ private fun EsporTixApp() {
     LaunchedEffect(Unit) {
         delay(2700)
         showNativeSplash = false
+    }
+
+    LaunchedEffect(Unit) {
+        delay(3500)
+        availableUpdate = try { AppUpdateChecker.latest(BuildConfig.VERSION_CODE) } catch (_: Exception) { null }
     }
 
     LaunchedEffect(Unit) {
@@ -400,6 +434,28 @@ private fun EsporTixApp() {
                     }
                     NativeBottomNav(page) { page = it }
                 }
+            }
+            availableUpdate?.let { update ->
+                AlertDialog(
+                    onDismissRequest = { availableUpdate = null },
+                    containerColor = Panel,
+                    title = { Text("ESPORTIX UPDATE AVAILABLE", color = Gold, fontWeight = FontWeight.Black) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("New version ${update.versionName} is ready.", color = Color.White)
+                            Text("Update karke latest features aur improvements paayein. Aapka account aur wallet data safe rahega.", color = Muted, fontSize = 12.sp)
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.apkUrl)))
+                            availableUpdate = null
+                        }) { Text("UPDATE NOW", color = Gold, fontWeight = FontWeight.Black) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { availableUpdate = null }) { Text("LATER", color = Muted) }
+                    }
+                )
             }
         }
     }
