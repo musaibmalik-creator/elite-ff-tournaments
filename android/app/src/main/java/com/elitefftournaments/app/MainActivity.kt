@@ -123,7 +123,18 @@ class MainActivity : ComponentActivity() {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = false
         }
-        setContent { EsporTixApp() }
+        incomingDeepLink.value = intent?.dataString
+        setContent { EsporTixApp(incomingDeepLink.value) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        incomingDeepLink.value = intent.dataString
+    }
+
+    companion object {
+        private val incomingDeepLink = mutableStateOf<String?>(null)
     }
 }
 
@@ -260,12 +271,15 @@ private object Backend {
     }
 
     suspend fun sendPasswordReset(email: String) = withContext(Dispatchers.IO) {
-        request("/auth/v1/recover", method = "POST", body = JSONObject().put("email", email))
+        request("/auth/v1/recover?redirect_to=https%3A%2F%2Felite-ff-tournaments-nine.vercel.app%2Fuser.html", method = "POST", body = JSONObject().put("email", email))
     }
-}
+
+    suspend fun updatePassword(token: String, password: String) = withContext(Dispatchers.IO) {
+        request("/auth/v1/user", token, "PUT", JSONObject().put("password", password))
+    }
 
 @Composable
-private fun EsporTixApp() {
+private fun EsporTixApp(deepLink: String? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var token by remember { mutableStateOf(SecureSessionStore.get(context, "access_token")) }
     var userId by remember { mutableStateOf(SecureSessionStore.get(context, "user_id").orEmpty()) }
@@ -294,6 +308,7 @@ private fun EsporTixApp() {
     var updateMessage by remember { mutableStateOf("") }
     var emailInput by remember { mutableStateOf("") }
     var passwordInput by remember { mutableStateOf("") }
+    var confirmPasswordInput by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
     fun loadAppData(activeToken: String, activeUserId: String) {
@@ -347,6 +362,35 @@ private fun EsporTixApp() {
     }
 
     BackHandler(enabled = !token.isNullOrBlank() && page != "HOME" && !showNativeSplash) { page = "HOME" }
+
+    LaunchedEffect(deepLink) {
+        if (!deepLink.isNullOrBlank()) {
+            try {
+                val uri = Uri.parse(deepLink)
+                val params = (uri.fragment ?: "").split("&").mapNotNull { part ->
+                    val pair = part.split("=", limit = 2)
+                    if (pair.size == 2) Uri.decode(pair[0]) to Uri.decode(pair[1]) else null
+                }.toMap()
+                if (params["type"] == "recovery" && !params["access_token"].isNullOrBlank()) {
+                    val recoveryAccess = params["access_token"].orEmpty()
+                    val recoveryRefresh = params["refresh_token"].orEmpty()
+                    val recoveredUser = JSONObject(Backend.requestAsync("/auth/v1/user", recoveryAccess))
+                    token = recoveryAccess
+                    refreshToken = recoveryRefresh
+                    userId = recoveredUser.optString("id")
+                    email = recoveredUser.optString("email")
+                    authMode = "UPDATE_PASSWORD"
+                    passwordInput = ""
+                    confirmPasswordInput = ""
+                    SecureSessionStore.save(context, mapOf("access_token" to token.orEmpty(), "refresh_token" to refreshToken, "user_id" to userId, "email" to email))
+                    message = "Set your new password to finish account recovery."
+                }
+            } catch (e: Exception) {
+                message = e.message ?: "Password recovery link is invalid or expired. Request a new link."
+                authMode = "LOGIN"
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         delay(2700)
@@ -404,19 +448,42 @@ private fun EsporTixApp() {
         Surface(Modifier.fillMaxSize(), color = Black) {
             if (showNativeSplash) {
                 NativeSplashScreen()
+            } else if (authMode == "UPDATE_PASSWORD" && !token.isNullOrBlank()) {
+                AuthScreen(
+                    mode = authMode, email = email, password = passwordInput, confirmPassword = confirmPasswordInput,
+                    message = message, busy = busy,
+                    onEmail = { }, onPassword = { passwordInput = it }, onConfirmPassword = { confirmPasswordInput = it },
+                    onMode = { },
+                    onSubmit = {
+                        scope.launch {
+                            busy = true; message = ""
+                            try {
+                                if (passwordInput.length < 10 || passwordInput.length > 72) throw IOException("Password 10–72 characters ka hona chahiye.")
+                                if (passwordInput != confirmPasswordInput) throw IOException("Passwords match nahi karte.")
+                                Backend.updatePassword(token!!, passwordInput)
+                                message = "Password updated successfully."
+                                authMode = "LOGIN"
+                                passwordInput = ""
+                                confirmPasswordInput = ""
+                                page = "HOME"
+                            } catch (e: Exception) { message = e.message ?: "Password update failed." }
+                            finally { busy = false }
+                        }
+                    }
+                )
             } else if (token.isNullOrBlank() || userId.isBlank()) {
                 AuthScreen(
-                    mode = authMode, email = emailInput, password = passwordInput,
+                    mode = authMode, email = emailInput, password = passwordInput, confirmPassword = confirmPasswordInput,
                     message = message, busy = busy,
-                    onEmail = { emailInput = it }, onPassword = { passwordInput = it },
-                    onMode = { authMode = if (it == "SIGNUP") "SIGNUP" else if (it == "RESET") "RESET" else "LOGIN"; message = "" },
+                    onEmail = { emailInput = it }, onPassword = { passwordInput = it }, onConfirmPassword = { confirmPasswordInput = it },
+                    onMode = { authMode = if (it == "SIGNUP") "SIGNUP" else if (it == "RESET") "RESET" else "LOGIN"; message = ""; confirmPasswordInput = "" },
                     onSubmit = {
                         scope.launch {
                             busy = true; message = ""
                             try {
                                 if (authMode == "RESET") {
                                     Backend.sendPasswordReset(emailInput.trim())
-                                    message = "Password reset email sent. Inbox check karein."
+                                    message = "Password reset email sent. Open the link on this phone to set a new password."
                                     return@launch
                                 }
                                 val result = if (authMode == "LOGIN") Backend.signIn(emailInput.trim(), passwordInput)
@@ -684,8 +751,8 @@ private fun NativeSplashScreen() {
 }
 
 @Composable
-private fun AuthScreen(mode: String, email: String, password: String, message: String, busy: Boolean,
-                       onEmail: (String) -> Unit, onPassword: (String) -> Unit, onMode: (String) -> Unit, onSubmit: () -> Unit) {
+private fun AuthScreen(mode: String, email: String, password: String, confirmPassword: String, message: String, busy: Boolean,
+                       onEmail: (String) -> Unit, onPassword: (String) -> Unit, onConfirmPassword: (String) -> Unit, onMode: (String) -> Unit, onSubmit: () -> Unit) {
     Column(
         Modifier.fillMaxSize().statusBarsPadding().background(Black).imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.Center,
@@ -701,19 +768,25 @@ private fun AuthScreen(mode: String, email: String, password: String, message: S
                 Spacer(Modifier.height(16.dp))
                 OutlinedTextField(email, onEmail, Modifier.fillMaxWidth(), label = { Text("Email") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
                 Spacer(Modifier.height(10.dp))
-                if (mode != "RESET") OutlinedTextField(password, onPassword, Modifier.fillMaxWidth(), label = { Text("Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+                if (mode != "RESET") OutlinedTextField(password, onPassword, Modifier.fillMaxWidth(), label = { Text(if (mode == "UPDATE_PASSWORD") "New password" else "Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+                if (mode == "UPDATE_PASSWORD") {
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(confirmPassword, onConfirmPassword, Modifier.fillMaxWidth(), label = { Text("Confirm new password") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+                }
                 if (message.isNotBlank()) {
                     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF29200A)), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
                         Text(message, color = Gold, fontSize = 11.sp, modifier = Modifier.padding(11.dp))
                     }
                 }
-                Button(onClick = onSubmit, enabled = !busy && email.isNotBlank() && (mode == "RESET" || password.isNotBlank()), modifier = Modifier.fillMaxWidth().padding(top = 18.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
-                    Text(if (busy) "PLEASE WAIT…" else if (mode == "LOGIN") "LOGIN" else if (mode == "RESET") "SEND RESET EMAIL" else "CREATE ACCOUNT", fontWeight = FontWeight.Black)
+                Button(onClick = onSubmit, enabled = !busy && email.isNotBlank() && (mode == "RESET" || password.isNotBlank()) && (mode != "UPDATE_PASSWORD" || confirmPassword.isNotBlank()), modifier = Modifier.fillMaxWidth().padding(top = 18.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
+                    Text(if (busy) "PLEASE WAIT…" else if (mode == "LOGIN") "LOGIN" else if (mode == "RESET") "SEND RESET EMAIL" else if (mode == "UPDATE_PASSWORD") "UPDATE PASSWORD" else "CREATE ACCOUNT", fontWeight = FontWeight.Black)
                 }
-                TextButton(onClick = { onMode(if (mode == "LOGIN") "SIGNUP" else "LOGIN") }, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (mode == "LOGIN") "NEW HERE?  CREATE ACCOUNT" else "BACK TO LOGIN", color = Gold)
+                if (mode != "UPDATE_PASSWORD") {
+                    TextButton(onClick = { onMode(if (mode == "LOGIN") "SIGNUP" else "LOGIN") }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (mode == "LOGIN") "NEW HERE?  CREATE ACCOUNT" else "BACK TO LOGIN", color = Gold)
+                    }
+                    if (mode == "LOGIN") TextButton(onClick = { onMode("RESET") }, modifier = Modifier.fillMaxWidth()) { Text("Forgot password?", color = Muted, fontSize = 11.sp) }
                 }
-                if (mode == "LOGIN") TextButton(onClick = { onMode("RESET") }, modifier = Modifier.fillMaxWidth()) { Text("Forgot password?", color = Muted, fontSize = 11.sp) }
             }
         }
         Text("SECURE LOGIN  ·  FAIR PLAY  ·  COMPETE TO WIN", color = Muted, fontSize = 8.sp, letterSpacing = 0.8.sp, modifier = Modifier.padding(top = 22.dp))
