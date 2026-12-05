@@ -290,6 +290,7 @@ private fun EsporTixApp(deepLink: String? = null) {
     var authMode by remember { mutableStateOf("LOGIN") }
     var page by remember { mutableStateOf("HOME") }
     var matchModeFilter by remember { mutableStateOf("ALL") }
+    var pendingTournamentId by remember { mutableStateOf<String?>(null) }
     var walletStartTab by remember { mutableStateOf("DEPOSIT") }
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -536,7 +537,7 @@ private fun EsporTixApp(deepLink: String? = null) {
                             if (it.startsWith("MATCHES_")) { matchModeFilter = it.substringAfter("MATCHES_"); page = "MATCHES" }
                             else { if (it == "MATCHES") matchModeFilter = "ALL"; page = it }
                         })
-                        "MATCHES" -> MatchesScreen(tournaments, busy, token!!, userId, matchModeFilter, onRefresh = { loadAppData(token!!, userId) }, onJoin = { tournamentId, slot ->
+                        "MATCHES" -> MatchesScreen(tournaments, busy, token!!, userId, matchModeFilter, pendingTournamentId, onTournamentOpened = { pendingTournamentId = null }, onRefresh = { loadAppData(token!!, userId) }, onJoin = { tournamentId, slot ->
                             val resultText = Backend.rpc("join_tournament_with_wallet", token!!,
                                 JSONObject().put("p_tournament_id", tournamentId).put("p_slot_number", slot))
                             val resultJson = try {
@@ -549,7 +550,7 @@ private fun EsporTixApp(deepLink: String? = null) {
                         "WALLET", "DEPOSIT", "WITHDRAW" -> WalletScreen(token!!, userId, wallet, initialTab = when (page) { "DEPOSIT" -> "DEPOSIT"; "WITHDRAW" -> "WITHDRAW"; else -> walletStartTab }, onRefresh = { loadAppData(token!!, userId) }, onStatus = { message = it })
                         "TOP" -> LeaderboardScreen(leaderboard, onRefresh = { loadAppData(token!!, userId) })
                         "MY_MATCHES" -> MyTournamentsScreen(token!!, userId)
-                        "NOTIFICATIONS" -> NotificationsScreen(token!!, userId)
+                        "NOTIFICATIONS" -> NotificationsScreen(token!!, userId, onOpenTournament = { id -> pendingTournamentId = id; page = "MATCHES" })
                         "EARN" -> EarnScreen(userId, onWatchEarn = { page = "WATCH_EARN" })
                         "WATCH_EARN" -> WatchEarnScreen(onBack = { page = "EARN" })
                         "SUPPORT" -> SupportScreen()
@@ -974,6 +975,7 @@ private fun RemoteTournamentPoster(url: String) {
 @Composable
 private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
     matches: List<JSONObject>, busy: Boolean, token: String, userId: String, modeFilter: String,
+    openTournamentId: String?, onTournamentOpened: () -> Unit,
     onRefresh: () -> Unit, onJoin: suspend (String, Int) -> String
 ) {
     var selectedMatch by remember { mutableStateOf<JSONObject?>(null) }
@@ -1052,6 +1054,18 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
             else if (occupiedSlots.size >= totalSlots) detailMessage = "SLOT FULL — registration closed."
         } catch (e: Exception) { detailMessage = e.message ?: "Tournament details load nahi hui." }
         finally { loading = false }
+    }
+
+    LaunchedEffect(openTournamentId, matches) {
+        val targetId = openTournamentId
+        if (!targetId.isNullOrBlank()) {
+            val target = matches.firstOrNull { it.optString("id") == targetId }
+            if (target != null) {
+                selectedMatch = target
+                loadDetails(target)
+                onTournamentOpened()
+            }
+        }
     }
 
     Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 15.dp, vertical = 12.dp)) {
@@ -1682,7 +1696,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MyTournamentsScreen(t
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.NotificationsScreen(token: String, userId: String) {
+private fun androidx.compose.foundation.layout.ColumnScope.NotificationsScreen(token: String, userId: String, onOpenTournament: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     var rows by remember { mutableStateOf(listOf<JSONObject>()) }
     var banRows by remember { mutableStateOf(listOf<JSONObject>()) }
@@ -1764,14 +1778,18 @@ private fun androidx.compose.foundation.layout.ColumnScope.NotificationsScreen(t
                         }
                         Text(item.optString("body", ""), color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                         Text(item.optString("created_at", ""), color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 6.dp))
-                        if (item.isNull("read_at")) TextButton(onClick = {
+                        TextButton(onClick = {
                             scope.launch {
                                 try {
-                                    Backend.requestAsync("/rest/v1/user_notifications?id=eq.${item.optString("id")}&user_id=eq.$userId", token, "PATCH", JSONObject().put("read_at", java.time.Instant.now().toString()), "return=minimal")
+                                    if (item.isNull("read_at")) {
+                                        Backend.requestAsync("/rest/v1/user_notifications?id=eq.${item.optString("id")}&user_id=eq.$userId", token, "PATCH", JSONObject().put("read_at", java.time.Instant.now().toString()), "return=minimal")
+                                    }
                                     reload()
-                                } catch (e: Exception) { note = e.message ?: "Could not mark read." }
+                                    val tournamentId = item.optString("tournament_id")
+                                    if (tournamentId.isNotBlank() && tournamentId != "null") onOpenTournament(tournamentId)
+                                } catch (e: Exception) { note = e.message ?: "Could not open notification." }
                             }
-                        }) { Text("MARK AS READ", color = Gold) }
+                        }) { Text("OPEN", color = Gold) }
                     }
                 }
             }
