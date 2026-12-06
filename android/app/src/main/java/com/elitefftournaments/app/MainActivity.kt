@@ -583,19 +583,30 @@ private fun EsporTixApp(deepLink: String? = null) {
         if (!token.isNullOrBlank() && userId.isNotBlank()) loadAppData(token!!, userId)
     }
 
-    LaunchedEffect(token, userId) {
+    LaunchedEffect(token, userId, notificationResumeTick) {
         val activeToken = token
         val activeUserId = userId
         if (!activeToken.isNullOrBlank() && activeUserId.isNotBlank()) {
             try {
-                FirebaseMessaging.getInstance().token.addOnSuccessListener { fcmToken ->
-                    if (token == activeToken && userId == activeUserId) {
-                        scope.launch {
-                            try { Backend.savePushToken(activeToken, activeUserId, fcmToken) } catch (_: Exception) { }
+                FirebaseMessaging.getInstance().token
+                    .addOnSuccessListener { fcmToken ->
+                        if (token == activeToken && userId == activeUserId) {
+                            scope.launch {
+                                try {
+                                    Backend.savePushToken(activeToken, activeUserId, fcmToken)
+                                    android.util.Log.i("ESPORTIX_PUSH", "FCM token registration succeeded")
+                                } catch (error: Exception) {
+                                    android.util.Log.e("ESPORTIX_PUSH", "FCM token registration failed", error)
+                                }
+                            }
                         }
                     }
-                }
-            } catch (_: Exception) { }
+                    .addOnFailureListener { error ->
+                        android.util.Log.e("ESPORTIX_PUSH", "FCM token retrieval failed", error)
+                    }
+            } catch (error: Exception) {
+                android.util.Log.e("ESPORTIX_PUSH", "FCM setup failed", error)
+            }
         }
     }
 
