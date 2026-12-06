@@ -464,6 +464,21 @@ button:active{transform:scale(.985)}
 
 
 </style>
+
+<style id="elite-full-screen-layout-fix">
+/* Keep every player section fully scrollable on Android and small screens. */
+html,body{width:100%;min-height:100%;height:auto;overflow-x:hidden;}
+body{min-height:100vh;min-height:100dvh;}
+#appSection{width:100%;min-height:100vh;min-height:100dvh;height:auto;overflow:visible;padding-bottom:calc(88px + env(safe-area-inset-bottom));}
+#appSection .container{width:100%;height:auto;min-height:calc(100vh - 150px);min-height:calc(100dvh - 150px);overflow:visible;}
+#appSection .section{height:auto;min-height:0;overflow:visible;}
+#appSection .section.active{display:block;height:auto;max-height:none;overflow:visible;}
+#profileSection{height:auto;min-height:0;overflow:visible;padding-bottom:24px;}
+#profileSection .profileBox{display:block;width:100%;height:auto!important;min-height:0;max-height:none!important;overflow:visible!important;}
+#appSection .profileBox>*{max-width:100%;}
+.bottomNav{bottom:0;}
+@supports(height:100dvh){#loginSection{min-height:100dvh;}#appSection{min-height:100dvh;}}
+</style>
 </head>
 
 <body>
