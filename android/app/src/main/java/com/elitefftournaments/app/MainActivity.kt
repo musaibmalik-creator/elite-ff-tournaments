@@ -43,6 +43,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -1886,6 +1888,76 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
             }
         }
         if (note.isNotBlank()) Text(note, color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+    }
+
+    // A dedicated edge-to-edge payment screen. The dialog covers the wallet,
+    // app header and bottom navigation; it contains only QR, UPI ID, UTR and submit.
+    if (tab == "DEPOSIT" && depositStep == 2) {
+        Dialog(
+            onDismissRequest = { if (!busy) { depositStep = 1; note = "" } },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                modifier = Modifier.fillMaxSize().background(Black),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    UpiQrCode(total)
+                    Text("elightffarena@ptaxis", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
+                    OutlinedTextField(
+                        value = utr,
+                        onValueChange = { utr = it },
+                        modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+                        placeholder = { Text("Enter UTR Number") },
+                        singleLine = true
+                    )
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                if (numeric < 10 || utr.trim().isBlank()) {
+                                    note = "UTR number enter karo."
+                                    return@launch
+                                }
+                                busy = true
+                                note = ""
+                                try {
+                                    val body = JSONObject().put("user_id", userId).put("amount", numeric)
+                                        .put("fee_amount", fee).put("paid_amount", total)
+                                        .put("transaction_id", utr.trim()).put("utr", utr.trim()).put("status", "pending")
+                                    val response = Backend.requestAsync("/rest/v1/deposits?select=id", token, "POST", body, "return=representation")
+                                    val rows = JSONArray(response)
+                                    if (rows.length() == 0) throw IOException("Deposit request was not created.")
+                                    note = "Deposit request submitted. Admin UTR verification ke baad wallet credit hoga."
+                                    utr = ""
+                                    amount = ""
+                                    proofUri = null
+                                    depositStep = 1
+                                    loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+                                    reloadLedger()
+                                } catch (e: Exception) {
+                                    note = e.message ?: "Deposit request failed."
+                                } finally {
+                                    busy = false
+                                    onRefresh()
+                                }
+                            }
+                        },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)
+                    ) {
+                        Text(if (busy) "PLEASE WAIT..." else "SUBMIT DEPOSIT", fontWeight = FontWeight.Black)
+                    }
+                    if (note.isNotBlank() && depositStep == 2) {
+                        Text(note, color = Color(0xFFFF7777), fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+                    }
+                }
+            }
+        }
     }
 }
 
