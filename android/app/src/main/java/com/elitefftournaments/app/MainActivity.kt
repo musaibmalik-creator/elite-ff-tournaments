@@ -2188,7 +2188,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.LeaderboardScreen(row
 @Composable
 private fun androidx.compose.foundation.layout.ColumnScope.EarnScreen(userId: String, onWatchEarn: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val referralLink = "https://elite-ff-tournaments-nine.vercel.app/?ref=" + java.net.URLEncoder.encode(userId, "UTF-8")
+    val referralLink = "https://elite-ff-website.vercel.app/?ref=" + java.net.URLEncoder.encode(userId, "UTF-8")
     Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(15.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Invite Friends & Rewards", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black)
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
