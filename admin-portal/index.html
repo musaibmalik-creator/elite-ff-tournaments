@@ -1225,6 +1225,15 @@ button:focus-visible{
     </div>
   </div>
 
+  <div class="card" style="margin:0 0 22px;padding:17px;background:linear-gradient(145deg,#1b1c21,#111216);border:1px solid rgba(214,169,46,.22);border-radius:17px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div><div class="admin-eyebrow">ADMIN ALERTS</div><strong style="font-size:16px">Deposit & Withdrawal Notifications</strong><p style="margin:5px 0 0;color:#a4a5ad;font-size:12px">New requests appear here and on your phone notification bar.</p></div>
+      <button id="enableAdminPushButton" type="button" style="width:auto;min-width:145px;margin:0;padding:11px 14px;background:linear-gradient(135deg,#d6a92e,#f4d477);color:#17130a">🔔 Enable Phone Alerts</button>
+    </div>
+    <div id="adminPushStatus" style="margin-top:9px;color:#a4a5ad;font-size:12px">Phone alerts are not enabled on this device yet.</div>
+    <div id="adminRequestNotifications" style="margin-top:12px"><div style="color:#9b9da7;font-size:13px">Loading admin alerts...</div></div>
+  </div>
+
   <div class="stats admin-stats">
     <div class="stat">
       <div class="stat-topline"><span class="stat-icon">🏆</span><span class="stat-caption">OVERVIEW</span></div>
@@ -1895,6 +1904,100 @@ let editingTournamentId = null;
 let editingPlayerId = null;
 
 let adminDepositRealtimeChannel = null;
+let activeAdminUserId = null;
+let adminMessaging = null;
+let adminMessagingModule = null;
+let adminPushRegistration = null;
+
+async function loadAdminRequestNotifications(){
+  const box=$("adminRequestNotifications");
+  if(!box || !activeAdminUserId) return;
+  const {data,error}=await supabase.from("user_notifications")
+    .select("id,title,body,notification_type,created_at,read_at")
+    .eq("user_id",activeAdminUserId)
+    .in("notification_type",["deposit_request","withdrawal_request"])
+    .order("created_at",{ascending:false}).limit(12);
+  if(error){box.innerHTML='<div style="color:#fca5a5;font-size:12px">Alerts could not load: '+escapeHtml(error.message)+'</div>';return;}
+  if(!data?.length){box.innerHTML='<div style="color:#9b9da7;font-size:13px">No deposit or withdrawal requests yet.</div>';return;}
+  box.innerHTML=data.map(item=>{
+    const unread=!item.read_at;
+    const isDeposit=item.notification_type==="deposit_request";
+    return '<article style="padding:12px;margin-top:8px;border:1px solid '+(unread?'rgba(214,169,46,.28)':'rgba(255,255,255,.08)')+';border-radius:12px;background:'+(unread?'rgba(214,169,46,.07)':'rgba(255,255,255,.025)')+'">'+
+      '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><strong style="font-size:13px">'+escapeHtml(item.title|| (isDeposit?'New Deposit Request':'New Withdrawal Request'))+'</strong><small style="color:#9b9da7">'+new Date(item.created_at).toLocaleString()+'</small></div>'+
+      '<div style="margin-top:6px;color:#d4d4d8;font-size:12px;line-height:1.55">'+escapeHtml(item.body||'Open the relevant payment history to review.')+'</div>'+
+      (unread?'<button type="button" data-admin-alert-read="'+escapeHtml(item.id)+'" style="width:auto;padding:7px 11px;margin-top:9px;font-size:11px">Mark as read</button>':'<small style="display:block;margin-top:8px;color:#6ee7b7">✓ Read</small>')+
+      '</article>';
+  }).join("");
+  box.querySelectorAll("[data-admin-alert-read]").forEach(button=>{
+    button.addEventListener("click",async()=>{
+      button.disabled=true;
+      const {error:readError}=await supabase.from("user_notifications")
+        .update({read_at:new Date().toISOString()})
+        .eq("id",button.dataset.adminAlertRead).eq("user_id",activeAdminUserId);
+      if(readError){button.disabled=false;alert("Could not mark alert as read: "+readError.message);return;}
+      await loadAdminRequestNotifications();
+    });
+  });
+}
+
+async function enableAdminPhoneAlerts(){
+  const status=$("adminPushStatus");
+  const button=$("enableAdminPushButton");
+  try{
+    if(!("Notification" in window) || !("serviceWorker" in navigator)) throw new Error("This browser does not support push notifications.");
+    const {data:{session}}=await supabase.auth.getSession();
+    if(!session?.user?.id || session.user.id!==activeAdminUserId) throw new Error("Please log in to your admin account again.");
+    if(Notification.permission==="denied") throw new Error("Notifications are blocked in browser settings. Allow them for elite-ff-admin.vercel.app in Chrome site settings.");
+    const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();
+    if(permission!=="granted") throw new Error("Notification permission was not granted.");
+    if(button){button.disabled=true;button.textContent="Setting up...";}
+    adminPushRegistration=await navigator.serviceWorker.register("/firebase-messaging-sw.js");
+    const [appModule,messagingModule]=await Promise.all([
+      import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js")
+    ]);
+    const firebaseConfig={
+      apiKey:"AIzaSyDH055Cqyc7dZtyxQ0DHRuXFlS-61FXjN4",
+      authDomain:"elite-ff-tournaments01.firebaseapp.com",
+      projectId:"elite-ff-tournaments01",
+      storageBucket:"elite-ff-tournaments01.firebasestorage.app",
+      messagingSenderId:"1024385083938",
+      appId:"1:1024385083938:web:76cecdcd53fddc1689387b",
+      measurementId:"G-0JGNL3JVQ8"
+    };
+    const app=appModule.getApps().length?appModule.getApp():appModule.initializeApp(firebaseConfig);
+    adminMessaging=messagingModule.getMessaging(app);
+    adminMessagingModule=messagingModule;
+    const token=await messagingModule.getToken(adminMessaging,{
+      vapidKey:"BGA82j_Z3KaljfnWWBD9memXaibpS8ksF0JYnujXaR1E8y3TuptBionBWUf9frwn4mQaKRxsr287M_wg1zK1rL4",
+      serviceWorkerRegistration:adminPushRegistration
+    });
+    if(!token) throw new Error("Firebase push token was not generated.");
+    const {error}=await supabase.from("push_subscriptions").upsert({
+      user_id:activeAdminUserId,fcm_token:token,updated_at:new Date().toISOString()
+    },{onConflict:"user_id,fcm_token"});
+    if(error) throw error;
+    if(!window.adminForegroundPushAttached){
+      messagingModule.onMessage(adminMessaging,payload=>{
+        const title=payload.data?.title||payload.notification?.title||"ESPORTIX Admin";
+        const body=payload.data?.body||payload.notification?.body||"A new payment request arrived.";
+        if(Notification.permission==="granted" && adminPushRegistration){
+          adminPushRegistration.showNotification(title,{body,icon:"/app-icon.svg",badge:"/app-icon.svg",data:payload.data||{}})
+            .catch(err=>console.warn("Admin foreground notification:",err));
+        }
+        loadAdminRequestNotifications();
+        updatePendingDepositBadge();
+      });
+      window.adminForegroundPushAttached=true;
+    }
+    if(status) status.textContent="✅ Phone alerts enabled on this device. Deposit and withdrawal requests will notify you.";
+    if(button) button.textContent="✓ Phone Alerts Enabled";
+  }catch(error){
+    console.error("Admin push setup failed:",error);
+    if(status) status.textContent="Notification setup failed: "+(error.message||error);
+    if(button){button.disabled=false;button.textContent="🔔 Enable Phone Alerts";}
+  }
+}
 
 async function updatePendingDepositBadge(){
   const badge=$("pendingDepositBadge");
@@ -1906,13 +2009,21 @@ async function updatePendingDepositBadge(){
 
 function startAdminDepositRealtime(){
   if(adminDepositRealtimeChannel) return;
-  adminDepositRealtimeChannel=supabase.channel("elite-admin-deposit-requests")
+  adminDepositRealtimeChannel=supabase.channel("elite-admin-payment-alerts")
     .on("postgres_changes",{event:"*",schema:"public",table:"deposits"},()=>{
       updatePendingDepositBadge();
       const section=$("depositsSection");
       if(section && !section.classList.contains("hidden")) loadDeposits();
+    })
+    .on("postgres_changes",{event:"*",schema:"public",table:"withdrawals"},()=>{
+      const section=$("withdrawalsSection");
+      if(section && !section.classList.contains("hidden")) loadWithdrawals();
+    })
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"user_notifications",filter:"user_id=eq."+activeAdminUserId},()=>{
+      loadAdminRequestNotifications();
     }).subscribe();
   updatePendingDepositBadge();
+  loadAdminRequestNotifications();
 }
 
 
@@ -3434,10 +3545,22 @@ async function showDashboard(user){
   hideSections();
 
 
+  activeAdminUserId=user.id;
+
   /* Show dashboard */
 
   $("dashboard")
     .classList.remove("hidden");
+
+  const enablePushButton=$("enableAdminPushButton");
+  if(enablePushButton && !enablePushButton.dataset.bound){
+    enablePushButton.dataset.bound="1";
+    enablePushButton.addEventListener("click",enableAdminPhoneAlerts);
+  }
+  if("Notification" in window && Notification.permission==="granted"){
+    const pushStatus=$("adminPushStatus");
+    if(pushStatus) pushStatus.textContent="Notification permission is already allowed. Tap Enable Phone Alerts once to register this admin device.";
+  }
 
 
   /* Show logged-in email */
@@ -3471,6 +3594,7 @@ $("logoutButton")
       await supabase.removeChannel(adminDepositRealtimeChannel);
       adminDepositRealtimeChannel=null;
     }
+    activeAdminUserId=null;
 
     await supabase.auth
       .signOut();
