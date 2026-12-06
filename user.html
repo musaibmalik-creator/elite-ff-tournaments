@@ -779,41 +779,16 @@ button:active{transform:scale(.985)}
 </div>
 
 <div id="depositPaymentSection" class="section">
-<h2 class="sectionTitle">Complete Deposit Payment</h2>
 <div class="formBox">
-  <div id="depositStepPayment" style="display:none">
-    <div class="infoBox">
-      <div style="font-weight:800;color:#ffc107">Complete Your Payment</div>
-      <div style="margin-top:10px">Wallet credit: <b id="depositPayCredit">₹0.00</b></div>
-      <div>Platform fee (10%): <b id="depositPayFee">₹0.00</b></div>
-      <div style="font-size:20px;margin-top:8px">Total to pay: <b id="depositPayTotal" style="color:#ffc107">₹0.00</b></div>
-    </div>
-    <div class="infoBox" style="text-align:center;border-color:#087eae">
-      <div style="color:#ffc107;font-weight:900;margin-bottom:10px">SCAN & PAY WITH ANY UPI APP</div>
-      <canvas id="depositUPIQR" width="410" height="410" role="img" aria-label="UPI payment QR code" style="display:block;width:min(100%,300px);height:auto;aspect-ratio:1;margin:0 auto 12px;background:#fff;border:7px solid #08b6dc;border-radius:17px;padding:8px"></canvas>
-      <div style="color:#aaa;font-size:13px">UPI ID</div>
-      <div class="upi">elightffarena@ptaxis</div>
-      <button class="copyBtn" type="button" onclick="copyUPI()">📋 COPY UPI ID</button>
-      <div style="color:#999;font-size:11px;margin-top:9px">UPI app se QR scan karo ya UPI ID copy karke manually payment karo. Exact total amount pay karna zaroori hai.</div>
-    </div>
-    <button class="copyBtn" type="button" style="width:100%;margin-top:10px" onclick="showDepositUTRStep()">I HAVE COMPLETED PAYMENT</button>
-    <button class="copyBtn" type="button" style="width:100%;margin-top:8px" onclick="backToDepositAmount()">← CHANGE AMOUNT</button>
+  <div style="text-align:center">
+    <canvas id="depositUPIQR" width="410" height="410" role="img" aria-label="UPI payment QR code" style="display:block;width:min(100%,300px);height:auto;aspect-ratio:1;margin:0 auto 12px;background:#fff;border:7px solid #08b6dc;border-radius:17px;padding:8px"></canvas>
+    <div style="color:#aaa;font-size:13px">UPI ID</div>
+    <div class="upi">elightffarena@ptaxis</div>
+    <button class="copyBtn" type="button" onclick="copyUPI()">📋 COPY UPI ID</button>
   </div>
-
-  <div id="depositStepUTR" style="display:none">
-    <div class="infoBox" style="border-color:#20c997">
-      <div style="font-weight:800;color:#20c997">Payment Completed?</div>
-      <div style="color:#ccc;font-size:13px;margin-top:6px">UPI app se payment ke baad 12-digit UTR / transaction reference number enter karo.</div>
-      <div style="color:#aaa;font-size:12px;margin-top:6px">Wallet credit: <b id="depositUTRCredit">₹0.00</b> · Total paid: <b id="depositUTRTotal">₹0.00</b></div>
-    </div>
-    <input id="depositUTR" class="input" type="text" inputmode="text" autocomplete="off" maxlength="100" required placeholder="Enter UTR / Transaction ID (Required)">
-    <p style="color:#ffd76a;font-size:12px;line-height:1.6;margin:10px 0">UTR number is compulsory. Without a valid UTR, your deposit request cannot be submitted and no wallet credit will be given.</p>
-    <button id="depositButton" class="btn btnGold" onclick="submitDeposit()">SUBMIT DEPOSIT REQUEST</button>
-    <button class="copyBtn" type="button" style="width:100%;margin-top:8px" onclick="backToDepositPayment()">← BACK TO PAYMENT</button>
-  </div>
-
-
-<div id="depositMessage" class="message"></div>
+  <input id="depositUTR" class="input" type="text" inputmode="text" autocomplete="off" maxlength="100" required placeholder="Enter UTR / Transaction ID">
+  <button id="depositButton" class="btn btnGold" onclick="submitDeposit()">SUBMIT</button>
+  <div id="depositMessage" class="message"></div>
 </div>
 </div>
 
@@ -2965,42 +2940,9 @@ function continueDepositToPayment(){
     return;
   }
   pendingDepositAmount=Math.round((amount+Number.EPSILON)*100)/100;
-  const fee=Math.round((pendingDepositAmount*0.10+Number.EPSILON)*100)/100;
-  const total=Math.round((pendingDepositAmount+fee+Number.EPSILON)*100)/100;
-  document.getElementById("depositPayCredit").textContent="₹"+pendingDepositAmount.toFixed(2);
-  document.getElementById("depositPayFee").textContent="₹"+fee.toFixed(2);
-  document.getElementById("depositPayTotal").textContent="₹"+total.toFixed(2);
-  document.getElementById("depositUTRCredit").textContent="₹"+pendingDepositAmount.toFixed(2);
-  document.getElementById("depositUTRTotal").textContent="₹"+total.toFixed(2);
   document.getElementById("depositStepAmount").style.display="none";
-  document.getElementById("depositStepPayment").style.display="block";
-  document.getElementById("depositStepUTR").style.display="none";
   renderDepositUPIQR();
   setMessage("depositMessage","");
-  showOnly("depositPaymentSection");
-}
-
-function showDepositUTRStep(){
-  if(!pendingDepositAmount || pendingDepositAmount<10){
-    setMessage("depositMessage","Pehle deposit amount select karo.");
-    return;
-  }
-  document.getElementById("depositStepPayment").style.display="none";
-  document.getElementById("depositStepUTR").style.display="block";
-  document.getElementById("depositUTR").focus();
-  setMessage("depositMessage","");
-}
-
-function backToDepositAmount(){
-  document.getElementById("depositStepPayment").style.display="none";
-  document.getElementById("depositStepAmount").style.display="block";
-  showOnly("depositSection");
-}
-
-function backToDepositPayment(){
-  document.getElementById("depositStepUTR").style.display="none";
-  document.getElementById("depositStepPayment").style.display="block";
-  renderDepositUPIQR();
   showOnly("depositPaymentSection");
 }
 
