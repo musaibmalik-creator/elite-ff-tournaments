@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.graphics.Bitmap
@@ -468,7 +469,7 @@ private fun EsporTixApp(deepLink: String? = null) {
     LaunchedEffect(userId, notificationResumeTick, showNativeSplash, notificationPromptDismissedThisRun) {
         if (userId.isNotBlank() && !showNativeSplash && !notificationPromptDismissedThisRun) {
             delay(900)
-            val manager = context.getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             showNotificationsDisabledDialog = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
                 !manager.areNotificationsEnabled()
         }
