@@ -289,7 +289,7 @@ private object Backend {
     suspend fun savePushToken(token: String, userId: String, fcmToken: String) = withContext(Dispatchers.IO) {
         val body = JSONObject().put("user_id", userId).put("fcm_token", fcmToken)
         request(
-            "/rest/v1/push_subscriptions?on_conflict=fcm_token",
+            "/rest/v1/push_subscriptions?on_conflict=user_id,fcm_token",
             token,
             "POST",
             body,
