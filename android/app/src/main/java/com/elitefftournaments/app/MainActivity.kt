@@ -162,8 +162,14 @@ class MainActivity : ComponentActivity() {
         incomingDeepLink.value = intent.dataString
     }
 
+    override fun onResume() {
+        super.onResume()
+        notificationResumeTick.intValue++
+    }
+
     companion object {
         private val incomingDeepLink = mutableStateOf<String?>(null)
+        val notificationResumeTick = mutableIntStateOf(0)
     }
 }
 
@@ -370,6 +376,9 @@ private fun EsporTixApp(deepLink: String? = null) {
     var availableUpdate by remember { mutableStateOf<AppUpdateInfo?>(null) }
     var updateDownloading by remember { mutableStateOf(false) }
     var updateMessage by remember { mutableStateOf("") }
+    var showNotificationsDisabledDialog by remember { mutableStateOf(false) }
+    var notificationPromptDismissedThisRun by remember { mutableStateOf(false) }
+    val notificationResumeTick = MainActivity.notificationResumeTick.intValue
     var emailInput by remember { mutableStateOf("") }
     var passwordInput by remember { mutableStateOf("") }
     var confirmPasswordInput by remember { mutableStateOf("") }
@@ -453,6 +462,64 @@ private fun EsporTixApp(deepLink: String? = null) {
     }
 
     BackHandler(enabled = !token.isNullOrBlank() && page != "HOME" && !showNativeSplash) { page = "HOME" }
+
+    // Re-check Android's app-level notification switch on launch and whenever
+    // the user returns from system Settings. A dismissal lasts for this run only.
+    LaunchedEffect(userId, notificationResumeTick, showNativeSplash, notificationPromptDismissedThisRun) {
+        if (userId.isNotBlank() && !showNativeSplash && !notificationPromptDismissedThisRun) {
+            delay(900)
+            val manager = context.getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+            showNotificationsDisabledDialog = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
+                !manager.areNotificationsEnabled()
+        }
+    }
+
+    if (showNotificationsDisabledDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showNotificationsDisabledDialog = false
+                notificationPromptDismissedThisRun = true
+            },
+            title = { Text("Turn on notifications", color = Gold, fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "Stay updated with ESPORTIX match reminders, tournament announcements, room details and wallet updates. Notifications are currently turned off for this app.",
+                    color = Muted
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showNotificationsDisabledDialog = false
+                    notificationPromptDismissedThisRun = true
+                    val settingsIntent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                        putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    }
+                    try {
+                        context.startActivity(settingsIntent)
+                    } catch (_: Exception) {
+                        val fallback = Intent(
+                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", context.packageName, null)
+                        )
+                        context.startActivity(fallback)
+                    }
+                }) {
+                    Text("ENABLE NOTIFICATIONS", color = Gold, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showNotificationsDisabledDialog = false
+                    notificationPromptDismissedThisRun = true
+                }) {
+                    Text("NOT NOW", color = Muted)
+                }
+            },
+            containerColor = Panel,
+            titleContentColor = Gold,
+            textContentColor = Muted
+        )
+    }
 
     LaunchedEffect(deepLink) {
         if (!deepLink.isNullOrBlank()) {
