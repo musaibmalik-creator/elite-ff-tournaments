@@ -157,13 +157,15 @@ class MainActivity : ComponentActivity() {
             isAppearanceLightNavigationBars = false
         }
         incomingDeepLink.value = intent?.dataString
-        setContent { EsporTixApp(incomingDeepLink.value) }
+        incomingNotificationTournamentId.value = intent?.getStringExtra("esportix_notification_tournament_id")
+        setContent { EsporTixApp(incomingDeepLink.value, incomingNotificationTournamentId.value) }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         incomingDeepLink.value = intent.dataString
+        incomingNotificationTournamentId.value = intent.getStringExtra("esportix_notification_tournament_id")
     }
 
     override fun onResume() {
@@ -173,6 +175,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         private val incomingDeepLink = mutableStateOf<String?>(null)
+        private val incomingNotificationTournamentId = mutableStateOf<String?>(null)
         val notificationResumeTick = mutableIntStateOf(0)
     }
 }
@@ -345,7 +348,7 @@ private object Backend {
 }
 
 @Composable
-private fun EsporTixApp(deepLink: String? = null) {
+private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: String? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -574,6 +577,15 @@ private fun EsporTixApp(deepLink: String? = null) {
                 message = e.message ?: "Password recovery link is invalid or expired. Request a new link."
                 authMode = "LOGIN"
             }
+        }
+    }
+
+    LaunchedEffect(notificationTournamentId, token, userId) {
+        val targetId = notificationTournamentId
+        if (!targetId.isNullOrBlank() && !token.isNullOrBlank() && userId.isNotBlank()) {
+            pendingTournamentId = targetId
+            matchModeFilter = "ALL"
+            page = "MATCHES"
         }
     }
 
