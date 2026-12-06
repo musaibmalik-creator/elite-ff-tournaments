@@ -51,6 +51,13 @@ button{cursor:pointer}
 .section{display:none}
 .section.active{display:block}
 
+/* Dedicated deposit payment screen: hide the normal app chrome completely. */
+#appSection.paymentMode .topbar,#appSection.paymentMode .bottomNav{display:none!important}
+#appSection.paymentMode .container{max-width:none;padding:0}
+#appSection.paymentMode #depositPaymentSection{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 16px}
+#appSection.paymentMode #depositPaymentSection .formBox{width:100%;max-width:460px;padding:22px;background:#101010;border:1px solid #303030;border-radius:18px}
+#appSection.paymentMode{padding-bottom:0;min-height:100vh;min-height:100dvh}
+
 .hero{padding:25px 20px;border-radius:20px;margin-bottom:16px;background:linear-gradient(135deg,#241b00,#111 55%,#171717);border:1px solid #5b4600}
 .hero h1{font-size:27px;color:#ffc107;margin-bottom:8px}
 .hero p{color:#bbb;line-height:1.5}
@@ -787,7 +794,7 @@ button:active{transform:scale(.985)}
     <button class="copyBtn" type="button" onclick="copyUPI()">📋 COPY UPI ID</button>
   </div>
   <input id="depositUTR" class="input" type="text" inputmode="text" autocomplete="off" maxlength="100" required placeholder="Enter UTR / Transaction ID">
-  <button id="depositButton" class="btn btnGold" onclick="submitDeposit()">SUBMIT</button>
+  <button id="depositButton" class="btn btnGold" onclick="submitDeposit()">SUBMIT DEPOSIT</button>
   <div id="depositMessage" class="message"></div>
 </div>
 </div>
@@ -1404,6 +1411,7 @@ function openNotificationSettings(){
 function showOnly(sectionId){
 
 refreshNotificationPrompt();
+document.getElementById("appSection")?.classList.toggle("paymentMode",sectionId==="depositPaymentSection");
 
 document.querySelectorAll("#appSection .section").forEach(section=>{
 section.classList.remove("active");
@@ -2975,7 +2983,7 @@ async function submitDeposit(){
     transaction_id:utr,utr:utr,status:"pending"
   }).select("id").single();
   button.disabled=false;
-  button.textContent="SUBMIT DEPOSIT REQUEST";
+  button.textContent="SUBMIT DEPOSIT";
 
   if(error){
     if(error.code==="23505" &&
