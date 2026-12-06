@@ -110,8 +110,12 @@ private object SecureSessionStore {
         }
         val legacy = prefs.getString(name, null)
         if (!legacy.isNullOrBlank()) {
-            save(context, mapOf(name to legacy))
-            prefs.edit().remove(name).apply()
+            // Keep startup safe on devices where Android Keystore migration fails.
+            // The legacy session remains readable so the app can still reach its UI.
+            try {
+                save(context, mapOf(name to legacy))
+                prefs.edit().remove(name).apply()
+            } catch (_: Exception) { }
         }
         return legacy
     }
@@ -305,10 +309,16 @@ private object Backend {
 @Composable
 private fun EsporTixApp(deepLink: String? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    var token by remember { mutableStateOf(SecureSessionStore.get(context, "access_token")) }
-    var userId by remember { mutableStateOf(SecureSessionStore.get(context, "user_id").orEmpty()) }
-    var email by remember { mutableStateOf(SecureSessionStore.get(context, "email").orEmpty()) }
-    var refreshToken by remember { mutableStateOf(SecureSessionStore.get(context, "refresh_token").orEmpty()) }
+    // Session storage must never prevent the first frame/splash from rendering.
+    fun readSessionSafely(key: String): String? = try {
+        SecureSessionStore.get(context, key)
+    } catch (_: Exception) {
+        null
+    }
+    var token by remember { mutableStateOf(readSessionSafely("access_token")) }
+    var userId by remember { mutableStateOf(readSessionSafely("user_id").orEmpty()) }
+    var email by remember { mutableStateOf(readSessionSafely("email").orEmpty()) }
+    var refreshToken by remember { mutableStateOf(readSessionSafely("refresh_token").orEmpty()) }
     var showNativeSplash by remember { mutableStateOf(true) }
     var authMode by remember { mutableStateOf("LOGIN") }
     var page by remember { mutableStateOf("HOME") }
