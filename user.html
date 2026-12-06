@@ -760,6 +760,27 @@ button:active{transform:scale(.985)}
     <button id="continueDepositButton" class="btn btnGold" onclick="continueDepositToPayment()">CONTINUE TO PAYMENT</button>
   </div>
 
+  <div id="depositMessage" class="message"></div>
+  </div>
+  <button type="button" class="btn btnDark" onclick="showWalletSubsection('deposit','history')">📜 VIEW DEPOSIT HISTORY</button>
+  <div id="depositHistoryPanel" style="display:none">
+    <button type="button" class="btn btnDark" onclick="showWalletSubsection('deposit','form')">← BACK TO DEPOSIT</button>
+  <div class="historyBox">
+    <h3>Deposit History</h3>
+    <div id="depositHistory">Loading history...</div>
+    <div class="infoBox" style="margin-top:12px;border-color:#8a6a00">
+      <p style="color:#ffd76a;font-size:13px;line-height:1.6">Deposit verification mein issue ho, to Customer Support ko Telegram par message karein aur apna UTR number share karein.</p>
+      <a href="https://t.me/NocTyx001" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:9px;padding:10px;background:#ffc107;color:#111;border-radius:9px;text-decoration:none;font-weight:900">MESSAGE CUSTOMER SUPPORT</a>
+    </div>
+  </div>
+  </div>
+</div>
+
+</div>
+
+<div id="depositPaymentSection" class="section">
+<h2 class="sectionTitle">Complete Deposit Payment</h2>
+<div class="formBox">
   <div id="depositStepPayment" style="display:none">
     <div class="infoBox">
       <div style="font-weight:800;color:#ffc107">Complete Your Payment</div>
@@ -791,20 +812,8 @@ button:active{transform:scale(.985)}
     <button class="copyBtn" type="button" style="width:100%;margin-top:8px" onclick="backToDepositPayment()">← BACK TO PAYMENT</button>
   </div>
 
-  <div id="depositMessage" class="message"></div>
-  </div>
-  <button type="button" class="btn btnDark" onclick="showWalletSubsection('deposit','history')">📜 VIEW DEPOSIT HISTORY</button>
-  <div id="depositHistoryPanel" style="display:none">
-    <button type="button" class="btn btnDark" onclick="showWalletSubsection('deposit','form')">← BACK TO DEPOSIT</button>
-  <div class="historyBox">
-    <h3>Deposit History</h3>
-    <div id="depositHistory">Loading history...</div>
-    <div class="infoBox" style="margin-top:12px;border-color:#8a6a00">
-      <p style="color:#ffd76a;font-size:13px;line-height:1.6">Deposit verification mein issue ho, to Customer Support ko Telegram par message karein aur apna UTR number share karein.</p>
-      <a href="https://t.me/NocTyx001" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:9px;padding:10px;background:#ffc107;color:#111;border-radius:9px;text-decoration:none;font-weight:900">MESSAGE CUSTOMER SUPPORT</a>
-    </div>
-  </div>
-  </div>
+
+<div id="depositMessage" class="message"></div>
 </div>
 </div>
 
