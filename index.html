@@ -4,77 +4,78 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080808">
-<meta name="description" content="Elite FF Tournaments is a Free Fire esports platform. Discover tournaments, compete with players, track match updates and manage your player wallet.">
-<meta name="keywords" content="Elite FF Tournaments, Free Fire tournaments, FF tournaments India, esports, Free Fire competition">
-<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="description" content="Download ESPORTIX for Android or add the ESPORTIX web app to your iPhone Home Screen.">
+<meta name="robots" content="index,follow">
 <link rel="canonical" href="https://elite-ff-tournaments-nine.vercel.app/">
 <link rel="icon" href="/app-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="/elite-logo.jpg">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Elite FF Tournaments | Compete. Win. Rise.">
-<meta property="og:description" content="Join Free Fire tournaments, compete with players and follow your match updates on Elite FF Tournaments.">
+<meta property="og:title" content="ESPORTIX — Get the App">
+<meta property="og:description" content="Install ESPORTIX on Android or iPhone.">
 <meta property="og:url" content="https://elite-ff-tournaments-nine.vercel.app/">
 <meta property="og:image" content="https://elite-ff-tournaments-nine.vercel.app/elite-logo.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<title>Elite FF Tournaments | Free Fire Esports & Competitive Matches</title>
-<script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebSite","name":"Elite FF Tournaments","url":"https://elite-ff-tournaments-nine.vercel.app/","description":"A Free Fire tournament platform for competitive players."}
-</script>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ESPORTIX">
+<title>ESPORTIX — Download App</title>
 <style>
-:root{color-scheme:dark;--gold:#ffc107;--bg:#080808;--muted:#aaa}
+:root{color-scheme:dark;--gold:#ffc107;--bg:#080808;--muted:#a9a9a9}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:radial-gradient(ellipse at 50% -10%,#493600 0,transparent 45%),#080808;color:#fff;font-family:Inter,Arial,sans-serif}
-a{color:inherit;text-decoration:none}
-.wrap{width:min(1100px,92%);margin:auto}
-header{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #262626}
-.brand{display:flex;align-items:center;gap:11px;font-weight:900;letter-spacing:.5px;color:var(--gold)}
-.brand img{width:42px;height:42px;border-radius:12px}
-.nav{display:flex;align-items:center;gap:22px;color:#bbb;font-size:14px}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:12px;font-weight:900;background:var(--gold);color:#111;border:0}
-.btn.outline{background:#171717;border:1px solid #554400;color:var(--gold)}
-.hero{padding:88px 0 76px;text-align:center}
-.eyebrow{display:inline-block;border:1px solid #705600;background:#211900;color:#ffdc68;padding:8px 13px;border-radius:30px;font-size:12px;font-weight:800;letter-spacing:1px}
-h1{font-size:clamp(38px,7vw,70px);line-height:1.03;letter-spacing:-2px;margin:22px auto 16px;max-width:850px}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#493600 0,transparent 48%),var(--bg);color:#fff;font-family:Inter,Arial,sans-serif}
+.wrap{width:min(900px,92%);margin:auto}
+header{height:76px;display:flex;align-items:center;justify-content:center;border-bottom:1px solid #252525}
+.brand{display:flex;align-items:center;gap:12px;color:var(--gold);font-weight:950;letter-spacing:2px;font-size:19px}
+.brand img{width:42px;height:42px;border-radius:12px;object-fit:cover}
+.hero{text-align:center;padding:65px 0 35px}
+.tag{display:inline-block;border:1px solid #6b5200;background:#211900;color:#ffdc68;padding:8px 14px;border-radius:30px;font-size:11px;font-weight:900;letter-spacing:1.5px}
+h1{font-size:clamp(38px,7vw,64px);line-height:1.02;letter-spacing:-2px;margin:20px 0 13px}
 h1 span{color:var(--gold)}
-.lead{max-width:650px;margin:0 auto 28px;color:#bdbdbd;line-height:1.7;font-size:17px}
-.actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
-.features{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;padding:10px 0 70px}
-.feature{padding:23px;border:1px solid #303030;border-radius:17px;background:linear-gradient(145deg,#171717,#0e0e0e)}
-.feature b{display:block;color:var(--gold);font-size:17px;margin:10px 0 7px}
-.feature p{color:#aaa;line-height:1.6;font-size:14px;margin:0}
-.cta{padding:34px 22px;text-align:center;border:1px solid #5b4600;border-radius:22px;background:linear-gradient(120deg,#241b00,#111 65%);margin-bottom:55px}
-.cta h2{margin:0 0 10px;font-size:28px}.cta p{color:#bbb;line-height:1.6}
-footer{border-top:1px solid #242424;padding:25px 0;color:#777;font-size:12px;text-align:center}
-#installPrompt{display:none;position:fixed;z-index:20;left:14px;right:14px;bottom:16px;max-width:480px;margin:auto;padding:17px;border:1px solid #715800;border-radius:18px;background:#15130d;box-shadow:0 12px 50px #000}
-#installPrompt strong{color:var(--gold);font-size:16px}
-#installPrompt p{color:#bbb;font-size:13px;line-height:1.5}
-.installActions{display:flex;gap:9px}.installActions button{flex:1;cursor:pointer}
-@media(max-width:650px){.nav a:not(.btn){display:none}.hero{padding:68px 0 55px}.features{grid-template-columns:1fr;padding-bottom:45px}.feature{padding:19px}.lead{font-size:15px}}
+.lead{max-width:560px;margin:0 auto;color:#b8b8b8;line-height:1.7;font-size:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:20px 0 65px}
+.card{border:1px solid #383838;border-radius:20px;padding:27px;background:linear-gradient(145deg,#191919,#0d0d0d);box-shadow:0 14px 35px #0005}
+.card.primary{border-color:#725700}
+.icon{font-size:30px}
+h2{font-size:22px;margin:14px 0 8px}
+.desc{color:#aaa;line-height:1.6;font-size:14px;min-height:46px;margin:0 0 20px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:50px;padding:0 17px;border-radius:12px;background:var(--gold);color:#111;font-weight:900;text-decoration:none;text-align:center}
+.btn.secondary{background:#171717;color:var(--gold);border:1px solid #5b4700;margin-top:10px}
+.steps{margin:18px 0 0;padding-left:20px;color:#c6c6c6;font-size:13px;line-height:1.9}
+.note{font-size:12px;color:#858585;margin:15px 0 0;line-height:1.6}
+footer{border-top:1px solid #242424;padding:23px 0;color:#777;font-size:12px;text-align:center}
+@media(max-width:650px){.hero{padding:52px 0 25px}.grid{grid-template-columns:1fr;padding-bottom:42px}.card{padding:23px}.desc{min-height:0}}
 </style>
 </head>
 <body>
-<header class="wrap">
-<a class="brand" href="/" aria-label="Elite FF Tournaments home"><img src="/app-icon.svg" alt=""><span>ELITE FF TOURNAMENTS</span></a>
-<nav class="nav"><a href="#features">Features</a><a href="/user.html" class="btn">Open App</a></nav>
-</header>
-<main>
-<section class="hero wrap">
-<div class="eyebrow">FREE FIRE • ESPORTS • COMPETITIVE PLAY</div>
-<h1>COMPETE WITH THE <span>ELITE.</span></h1>
-<p class="lead">Discover Free Fire tournaments, join competitive matches, follow room updates and manage your tournament wallet — all in one place.</p>
-<div class="actions"><a class="btn" href="/user.html">Enter Elite FF</a><a class="btn outline" href="https://github.com/musaibmalik-creator/elite-ff-tournaments/releases/download/android-latest/app-release.apk">Download Android APK</a><a class="btn outline" href="https://elite-ff-admin.vercel.app/">Admin Portal</a></div>
+<header><a class="brand" href="/" aria-label="ESPORTIX"><img src="/app-icon.svg" alt=""><span>ESPORTIX</span></a></header>
+<main class="wrap">
+<section class="hero">
+<div class="tag">OFFICIAL APP DOWNLOAD</div>
+<h1>GET <span>ESPORTIX.</span></h1>
+<p class="lead">Choose your device and install ESPORTIX. Android users can download the native APK. iPhone users can add the web app to their Home Screen.</p>
 </section>
-<section class="features wrap" id="features">
-<article class="feature"><div>🏆</div><b>Competitive Tournaments</b><p>Explore available match formats and join tournaments that fit your play style.</p></article>
-<article class="feature"><div>🔔</div><b>Important Match Updates</b><p>Get tournament announcements, room details and important account alerts.</p></article>
-<article class="feature"><div>💰</div><b>Player Wallet</b><p>Keep track of deposits, entry fees, winnings and withdrawal requests.</p></article>
+<section class="grid" aria-label="Install ESPORTIX">
+<article class="card primary">
+<div class="icon" aria-hidden="true">🤖</div>
+<h2>Android App</h2>
+<p class="desc">Download the ESPORTIX Android APK and install it on your phone.</p>
+<a class="btn" href="https://github.com/musaibmalik-creator/elite-ff-tournaments/releases/download/android-latest/ESPORTIX.apk" download>Download APK</a>
+<p class="note">If Android asks, allow your browser to install apps from this source. Only install APKs from this official page.</p>
+</article>
+<article class="card">
+<div class="icon" aria-hidden="true"></div>
+<h2>iPhone</h2>
+<p class="desc">Add ESPORTIX to your iPhone Home Screen. No App Store download is needed.</p>
+<a class="btn" href="/user.html">Open ESPORTIX</a>
+<ol class="steps">
+<li>Open ESPORTIX in <b>Safari</b>.</li>
+<li>Tap the <b>Share</b> icon.</li>
+<li>Choose <b>Add to Home Screen</b>.</li>
+<li>Tap <b>Add</b>. ESPORTIX will appear on your Home Screen.</li>
+</ol>
+<p class="note">Use Safari for the Add to Home Screen option.</p>
+</article>
 </section>
-<section class="cta wrap"><h2>Your next match starts here.</h2><p>Sign in or create your Elite FF player account to explore tournaments.</p><a class="btn" href="/user.html">Open Player App</a></section>
 </main>
-<footer><div class="wrap">© <span id="year"></span> Elite FF Tournaments. All rights reserved. <a href="/user.html">Player App</a></div></footer>
-<script>
-document.getElementById("year").textContent=new Date().getFullYear();
-</script>
-
+<footer>© <span id="year"></span> ESPORTIX. All rights reserved.</footer>
+<script>document.getElementById("year").textContent=new Date().getFullYear();</script>
 </body>
 </html>
