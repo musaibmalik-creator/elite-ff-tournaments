@@ -1,6 +1,8 @@
 package com.elitefftournaments.app
 
 import android.os.Bundle
+import android.Manifest
+import android.content.pm.PackageManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
@@ -12,6 +14,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.core.view.WindowCompat
+import androidx.core.content.ContextCompat
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.rememberScrollState
@@ -344,6 +347,15 @@ private object Backend {
 @Composable
 private fun EsporTixApp(deepLink: String? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            message = "ESPORTIX notifications enabled."
+        } else {
+            message = "Notifications abhi OFF hain. Android Settings mein ESPORTIX notifications allow karo."
+        }
+    }
     // Session storage must never prevent the first frame/splash from rendering.
     fun readSessionSafely(key: String): String? = try {
         SecureSessionStore.get(context, key)
@@ -464,14 +476,23 @@ private fun EsporTixApp(deepLink: String? = null) {
 
     BackHandler(enabled = !token.isNullOrBlank() && page != "HOME" && !showNativeSplash) { page = "HOME" }
 
-    // Re-check Android's app-level notification switch on launch and whenever
-    // the user returns from system Settings. A dismissal lasts for this run only.
+    // Show the onboarding prompt only once per installation. Users can still
+    // enable notifications later from Android App Settings.
     LaunchedEffect(userId, notificationResumeTick, showNativeSplash, notificationPromptDismissedThisRun) {
         if (userId.isNotBlank() && !showNativeSplash && !notificationPromptDismissedThisRun) {
             delay(900)
-            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            showNotificationsDisabledDialog = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
-                !manager.areNotificationsEnabled()
+            val prefs = context.getSharedPreferences("esportix_notification_prompt", Context.MODE_PRIVATE)
+            val alreadyShown = prefs.getBoolean("permission_prompt_shown", false)
+            val osNotificationsEnabled = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            } else {
+                val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.N || manager.areNotificationsEnabled()
+            }
+            if (!alreadyShown && !osNotificationsEnabled) {
+                showNotificationsDisabledDialog = true
+                prefs.edit().putBoolean("permission_prompt_shown", true).apply()
+            }
         }
     }
 
@@ -492,17 +513,22 @@ private fun EsporTixApp(deepLink: String? = null) {
                 TextButton(onClick = {
                     showNotificationsDisabledDialog = false
                     notificationPromptDismissedThisRun = true
-                    val settingsIntent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                        putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
-                    }
-                    try {
-                        context.startActivity(settingsIntent)
-                    } catch (_: Exception) {
-                        val fallback = Intent(
-                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.fromParts("package", context.packageName, null)
-                        )
-                        context.startActivity(fallback)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        val settingsIntent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                            putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                        }
+                        try {
+                            context.startActivity(settingsIntent)
+                        } catch (_: Exception) {
+                            val fallback = Intent(
+                                android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", context.packageName, null)
+                            )
+                            context.startActivity(fallback)
+                        }
                     }
                 }) {
                     Text("ENABLE NOTIFICATIONS", color = Gold, fontWeight = FontWeight.Bold)
