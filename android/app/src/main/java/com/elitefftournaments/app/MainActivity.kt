@@ -764,56 +764,77 @@ private fun NativeSplashScreen() {
         ))
     }
     val p = progress.value
-    // Glitches happen in short bursts: the mark itself breaks and jumps, never glowing at the sides.
-    val window = if (p in 0.31f..0.84f) 1f else 0f
-    val burst = if (window > 0f) {
-        val phase = (p * 61f) % 2f
-        val wave = kotlin.math.abs(phase - 1f)
-        if (wave > 0.48f) ((wave - 0.48f) / 0.52f).coerceIn(0f, 1f) else 0f
-    } else 0f
-    val settle = ((p - 0.78f) / 0.17f).coerceIn(0f, 1f)
     val sourceWidth = logo.width
     val sourceHeight = logo.height
+    val merge = ((p - 0.06f) / 0.62f).coerceIn(0f, 1f)
+    val easedMerge = merge * merge * (3f - 2f * merge)
+    val glitchWindow = if (p in 0.54f..0.88f) 1f else 0f
+    val glitchPhase = (p * 83f) % 2f
+    val glitchPulse = if (glitchWindow > 0f && glitchPhase > 0.72f) {
+        ((glitchPhase - 0.72f) / 1.28f).coerceIn(0f, 1f)
+    } else 0f
+    val settle = ((p - 0.82f) / 0.14f).coerceIn(0f, 1f)
 
-    Box(Modifier.fillMaxSize().background(Color.White)) {
+    Box(Modifier.fillMaxSize().background(Color(0xFF050505))) {
         androidx.compose.foundation.Canvas(
-            Modifier.align(Alignment.Center).offset(y = (-18).dp).size(236.dp)
+            Modifier.align(Alignment.Center).offset(y = (-18).dp).size(252.dp)
         ) {
-            val baseSize = minOf(size.width, size.height) * (0.70f + 0.03f * settle)
-            val left = (size.width - baseSize) / 2f
+            val baseSize = minOf(size.width, size.height) * (0.76f + 0.025f * settle)
+            val halfWidth = baseSize / 2f
+            val centerX = size.width / 2f
             val top = (size.height - baseSize) / 2f
-            val dst = androidx.compose.ui.unit.IntSize(baseSize.toInt(), baseSize.toInt())
-            val origin = androidx.compose.ui.unit.IntOffset(left.toInt(), top.toInt())
+            val sourceHalf = (sourceWidth / 2).coerceAtLeast(1)
+            val initialTravel = size.width * 0.48f * (1f - easedMerge)
+            val microJitter = if (glitchWindow > 0f) {
+                kotlin.math.sin(p * 940f) * 5.5f * glitchPulse
+            } else 0f
+            val leftX = centerX - halfWidth - initialTravel + microJitter
+            val rightX = centerX + microJitter + initialTravel
 
-            // Clean logo remains visible underneath every distortion burst.
-            drawImage(logo, dstOffset = origin, dstSize = dst)
+            // Two halves of the real ESPORTIX mark travel in from opposite screen edges.
+            // They lock together at the centre, followed by a short digital signal glitch.
+            if (p < 0.90f) {
+                drawImage(
+                    image = logo,
+                    srcOffset = androidx.compose.ui.unit.IntOffset(0, 0),
+                    srcSize = androidx.compose.ui.unit.IntSize(sourceHalf, sourceHeight),
+                    dstOffset = androidx.compose.ui.unit.IntOffset(leftX.toInt(), top.toInt()),
+                    dstSize = androidx.compose.ui.unit.IntSize(halfWidth.toInt().coerceAtLeast(1), baseSize.toInt())
+                )
+                drawImage(
+                    image = logo,
+                    srcOffset = androidx.compose.ui.unit.IntOffset(sourceHalf, 0),
+                    srcSize = androidx.compose.ui.unit.IntSize(sourceWidth - sourceHalf, sourceHeight),
+                    dstOffset = androidx.compose.ui.unit.IntOffset(rightX.toInt(), top.toInt()),
+                    dstSize = androidx.compose.ui.unit.IntSize(halfWidth.toInt().coerceAtLeast(1), baseSize.toInt())
+                )
+            }
 
-            if (burst > 0.02f) {
-                // Slice the actual logo bitmap into horizontal strips and offset each strip.
-                // This produces a digital tearing/glitch, not decorative RGB light bars.
-                val strips = 11
-                for (i in 0 until strips) {
-                    val y0 = (sourceHeight * i / strips)
-                    val y1 = (sourceHeight * (i + 1) / strips)
-                    val h = (y1 - y0).coerceAtLeast(1)
-                    val phase = (p * 137f + i * 2.31f) % 2f
-                    val local = phase - 1f
-                    val amount = (if (i % 3 == 0) 1.0f else 0.55f) * burst
-                    val dx = (local * 34f * amount).toInt()
-                    val dy = (local * 2.5f * amount).toInt()
-                    drawImage(
-                        image = logo,
-                        srcOffset = androidx.compose.ui.unit.IntOffset(0, y0),
-                        srcSize = androidx.compose.ui.unit.IntSize(sourceWidth, h),
-                        dstOffset = androidx.compose.ui.unit.IntOffset(origin.x + dx, origin.y + (baseSize * y0 / sourceHeight).toInt() + dy),
-                        dstSize = androidx.compose.ui.unit.IntSize(dst.width, (baseSize * h / sourceHeight).toInt().coerceAtLeast(1))
-                    )
-                }
+            if (glitchPulse > 0.04f) {
+                val sliceY = size.height * (0.18f + ((p * 53f) % 1f) * 0.62f)
+                val cutHeight = (1.4f + glitchPulse * 2.2f).dp.toPx()
+                drawRect(
+                    color = Color(0xFFFFC107),
+                    topLeft = androidx.compose.ui.geometry.Offset(centerX - halfWidth * 0.82f, sliceY),
+                    size = androidx.compose.ui.geometry.Size(baseSize * 0.68f, cutHeight)
+                )
+                drawRect(
+                    color = Color(0xFFEEEEEE),
+                    topLeft = androidx.compose.ui.geometry.Offset(centerX - halfWidth * 0.42f, sliceY + 5.dp.toPx()),
+                    size = androidx.compose.ui.geometry.Size(baseSize * 0.34f, 1.3.dp.toPx())
+                )
+            }
 
-                // A few hard-edged missing-data cuts inside the mark sell the broken signal.
-                val cutY = size.height * (0.22f + kotlin.math.abs(((p * 89f) % 2f) - 1f) * 0.55f)
-                drawRect(Color.White, topLeft = androidx.compose.ui.geometry.Offset(left - 2f, cutY), size = androidx.compose.ui.geometry.Size(baseSize * 0.42f, 2.2.dp.toPx()))
-                drawRect(Color.White, topLeft = androidx.compose.ui.geometry.Offset(left + baseSize * 0.53f, cutY + 5.dp.toPx()), size = androidx.compose.ui.geometry.Size(baseSize * 0.31f, 1.5.dp.toPx()))
+            // Final crisp logo lock-up after the two halves connect.
+            if (p >= 0.88f) {
+                drawImage(
+                    image = logo,
+                    dstOffset = androidx.compose.ui.unit.IntOffset(
+                        ((size.width - baseSize) / 2f).toInt(),
+                        top.toInt()
+                    ),
+                    dstSize = androidx.compose.ui.unit.IntSize(baseSize.toInt(), baseSize.toInt())
+                )
             }
         }
 
@@ -822,7 +843,7 @@ private fun NativeSplashScreen() {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                "ESPORTIX", color = Color(0xFF080808), fontSize = 25.sp,
+                "ESPORTIX", color = Color(0xFFFFC107), fontSize = 25.sp,
                 fontWeight = FontWeight.Black,
                 fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
                 letterSpacing = 1.1.sp,
@@ -832,7 +853,7 @@ private fun NativeSplashScreen() {
                 }
             )
             Text(
-                "INDIA'S NO.1 ESPORTS APP", color = Color(0xFF242424),
+                "INDIA'S NO.1 ESPORTS APP", color = Color(0xFFBDBDBD),
                 fontSize = 10.sp, fontWeight = FontWeight.Black,
                 fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
                 letterSpacing = 0.65.sp,
