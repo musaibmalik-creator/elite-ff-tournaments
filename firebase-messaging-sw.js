@@ -25,9 +25,9 @@ self.addEventListener("message", (event) => {
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage((payload) => {
-  const title = payload.notification?.title || "Elite FF Tournaments";
+  const title = payload.notification?.title || payload.data?.title || "ESPORTIX";
   const options = {
-    body: payload.notification?.body || "You have a new notification.",
+    body: payload.notification?.body || payload.data?.body || "You have a new notification.",
     icon: "/assets/battle-royale.jpg",
     badge: "/assets/battle-royale.jpg",
     data: payload.data || {}
