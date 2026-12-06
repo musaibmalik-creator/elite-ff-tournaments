@@ -720,7 +720,7 @@ private fun NativeSplashScreen() {
         )
     }
     val progress = assembly.value
-    val travel = 150.dp.toPx() * (1f - progress)
+    val travel = with(androidx.compose.ui.platform.LocalDensity.current) { 150.dp.toPx() * (1f - progress) }
     val coreAlpha = ((progress - 0.35f) / 0.45f).coerceIn(0f, 1f)
     val logoAlpha = ((progress - 0.48f) / 0.42f).coerceIn(0f, 1f)
     val glow = rememberInfiniteTransition(label = "eagle-glow")
