@@ -2998,13 +2998,11 @@ async function submitDeposit(){
   document.getElementById("depositUTR").value="";
   
   pendingDepositAmount=0;
-  document.getElementById("depositStepUTR").style.display="none";
-  document.getElementById("depositStepPayment").style.display="none";
   document.getElementById("depositStepAmount").style.display="block";
   showOnly("depositSection");
 
   setMessage(
-    "depositMessage",
+    "depositAmountMessage",
     "✅ Deposit request submitted! Admin will verify your UTR. Wallet balance will be credited only after admin approval."
   );
   await loadWallet();
