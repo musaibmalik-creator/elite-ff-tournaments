@@ -700,7 +700,7 @@ private fun EsporTixApp(deepLink: String? = null) {
 @Composable
 private fun NativeSplashScreen() {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val logo = remember { androidx.compose.ui.graphics.ImageBitmap.imageResource(context.resources, R.drawable.ic_launcher) }
+    val logo = remember { android.graphics.BitmapFactory.decodeResource(context.resources, R.drawable.ic_launcher).asImageBitmap() }
 
     // Play the supplied intro sound with the reference-length splash.
     DisposableEffect(context) {
@@ -746,11 +746,11 @@ private fun NativeSplashScreen() {
     // Glitches happen in short bursts: the mark itself breaks and jumps, never glowing at the sides.
     val window = if (p in 0.31f..0.84f) 1f else 0f
     val burst = if (window > 0f) {
-        val wave = kotlin.math.abs(kotlin.math.sin((p * 61f).toDouble()).toFloat())
+        val phase = (p * 61f) % 2f
+        val wave = kotlin.math.abs(phase - 1f)
         if (wave > 0.48f) ((wave - 0.48f) / 0.52f).coerceIn(0f, 1f) else 0f
     } else 0f
     val settle = ((p - 0.78f) / 0.17f).coerceIn(0f, 1f)
-    val shift = kotlin.math.sin((p * 233f).toDouble()).toFloat() * 22f * burst
     val sourceWidth = logo.width
     val sourceHeight = logo.height
 
@@ -775,7 +775,8 @@ private fun NativeSplashScreen() {
                     val y0 = (sourceHeight * i / strips)
                     val y1 = (sourceHeight * (i + 1) / strips)
                     val h = (y1 - y0).coerceAtLeast(1)
-                    val local = kotlin.math.sin((p * 137f + i * 2.31f).toDouble()).toFloat()
+                    val phase = (p * 137f + i * 2.31f) % 2f
+                    val local = phase - 1f
                     val amount = (if (i % 3 == 0) 1.0f else 0.55f) * burst
                     val dx = (local * 34f * amount).toInt()
                     val dy = (local * 2.5f * amount).toInt()
@@ -789,7 +790,7 @@ private fun NativeSplashScreen() {
                 }
 
                 // A few hard-edged missing-data cuts inside the mark sell the broken signal.
-                val cutY = size.height * (0.22f + kotlin.math.abs(kotlin.math.sin((p * 89f).toDouble()).toFloat()) * 0.55f)
+                val cutY = size.height * (0.22f + kotlin.math.abs(((p * 89f) % 2f) - 1f) * 0.55f)
                 drawRect(Color.White, topLeft = androidx.compose.ui.geometry.Offset(left - 2f, cutY), size = androidx.compose.ui.geometry.Size(baseSize * 0.42f, 2.2.dp.toPx()))
                 drawRect(Color.White, topLeft = androidx.compose.ui.geometry.Offset(left + baseSize * 0.53f, cutY + 5.dp.toPx()), size = androidx.compose.ui.geometry.Size(baseSize * 0.31f, 1.5.dp.toPx()))
             }
