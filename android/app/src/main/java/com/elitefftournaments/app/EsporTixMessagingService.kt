@@ -11,7 +11,7 @@ import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
 private object EsporTixNotificationChannels {
-    const val CHANNEL_ID = "esportix_notifications"
+    const val CHANNEL_ID = "esportix_alerts_v2"
 
     fun ensure(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
