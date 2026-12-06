@@ -709,28 +709,26 @@ private fun EsporTixApp(deepLink: String? = null) {
 
 @Composable
 private fun NativeSplashScreen() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-
-    // Native assembly reveal: two logo layers converge from opposite sides,
-    // then the original ESPORTIX launcher artwork resolves cleanly in the centre.
     val assembly = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(Unit) {
         assembly.animateTo(
             targetValue = 1f,
             animationSpec = androidx.compose.animation.core.tween(
-                durationMillis = 2450,
+                durationMillis = 2100,
                 easing = androidx.compose.animation.core.FastOutSlowInEasing
             )
         )
     }
     val progress = assembly.value
-    val travel = 235f * (1f - progress)
-    val glow = rememberInfiniteTransition(label = "esportix-assembly-glow")
+    val travel = 150.dp.toPx() * (1f - progress)
+    val coreAlpha = ((progress - 0.35f) / 0.45f).coerceIn(0f, 1f)
+    val logoAlpha = ((progress - 0.48f) / 0.42f).coerceIn(0f, 1f)
+    val glow = rememberInfiniteTransition(label = "eagle-glow")
     val glowAlpha by glow.animateFloat(
-        initialValue = 0.38f,
-        targetValue = 0.72f,
-        animationSpec = infiniteRepeatable(tween(850), RepeatMode.Reverse),
-        label = "esportix-assembly-pulse"
+        initialValue = 0.24f,
+        targetValue = 0.62f,
+        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+        label = "eagle-glow-pulse"
     )
 
     Box(
@@ -743,57 +741,62 @@ private fun NativeSplashScreen() {
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(210.dp), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(width = 310.dp, height = 154.dp),
+                contentAlignment = Alignment.Center
+            ) {
                 androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                     val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
                     drawCircle(
                         color = Gold.copy(alpha = glowAlpha * progress),
-                        radius = size.minDimension * (0.31f + 0.13f * progress),
+                        radius = size.minDimension * 0.43f,
                         center = c,
                         style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx())
                     )
-                    drawCircle(
-                        color = Gold.copy(alpha = 0.10f * progress),
-                        radius = size.minDimension * 0.47f,
-                        center = c,
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 8.dp.toPx())
+                }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Image(
+                        painterResource(com.elitefftournaments.app.R.drawable.esportix_eagle_left),
+                        contentDescription = null,
+                        modifier = Modifier.size(width = 155.dp, height = 137.dp).graphicsLayer {
+                            translationX = -travel
+                            rotationZ = -5f * (1f - progress)
+                            alpha = progress.coerceIn(0f, 1f)
+                        }
+                    )
+                    Image(
+                        painterResource(com.elitefftournaments.app.R.drawable.esportix_eagle_right),
+                        contentDescription = null,
+                        modifier = Modifier.size(width = 155.dp, height = 137.dp).graphicsLayer {
+                            translationX = travel
+                            rotationZ = 5f * (1f - progress)
+                            alpha = progress.coerceIn(0f, 1f)
+                        }
                     )
                 }
                 Image(
-                    painterResource(com.elitefftournaments.app.R.drawable.ic_launcher),
+                    painterResource(com.elitefftournaments.app.R.drawable.esportix_eagle_core),
                     contentDescription = null,
-                    modifier = Modifier.size(146.dp).graphicsLayer {
-                        translationX = -travel
-                        translationY = -travel * 0.10f
-                        rotationZ = -18f * (1f - progress)
-                        scaleX = 0.76f + 0.24f * progress
-                        scaleY = 0.76f + 0.24f * progress
-                        alpha = (1f - progress).coerceIn(0f, 1f)
-                    }
-                )
-                Image(
-                    painterResource(com.elitefftournaments.app.R.drawable.ic_launcher),
-                    contentDescription = null,
-                    modifier = Modifier.size(146.dp).graphicsLayer {
-                        translationX = travel
-                        translationY = travel * 0.10f
-                        rotationZ = 18f * (1f - progress)
-                        scaleX = 0.76f + 0.24f * progress
-                        scaleY = 0.76f + 0.24f * progress
-                        alpha = (1f - progress).coerceIn(0f, 1f)
-                    }
-                )
-                Image(
-                    painterResource(com.elitefftournaments.app.R.drawable.ic_launcher),
-                    contentDescription = "ESPORTIX logo",
-                    modifier = Modifier.size(146.dp).graphicsLayer {
-                        val settle = (progress / 0.72f).coerceIn(0f, 1f)
-                        scaleX = 0.78f + 0.22f * settle
-                        scaleY = 0.78f + 0.22f * settle
-                        alpha = settle
+                    modifier = Modifier.size(width = 62.dp, height = 56.dp).graphicsLayer {
+                        alpha = coreAlpha
+                        scaleX = 0.72f + 0.28f * coreAlpha
+                        scaleY = 0.72f + 0.28f * coreAlpha
                     }
                 )
             }
+            Image(
+                painterResource(com.elitefftournaments.app.R.drawable.ic_launcher),
+                contentDescription = "ESPORTIX logo",
+                modifier = Modifier.size(104.dp).graphicsLayer {
+                    alpha = logoAlpha
+                    scaleX = 0.78f + 0.22f * logoAlpha
+                    scaleY = 0.78f + 0.22f * logoAlpha
+                }
+            )
             Text(
                 "ESPORTIX",
                 color = Color(0xFFFFE083),
@@ -801,8 +804,8 @@ private fun NativeSplashScreen() {
                 fontWeight = FontWeight.Black,
                 letterSpacing = 8.sp,
                 modifier = Modifier.padding(top = 16.dp).graphicsLayer {
-                    alpha = ((progress - 0.28f) / 0.55f).coerceIn(0f, 1f)
-                    translationY = (1f - progress) * 14.dp.toPx()
+                    alpha = logoAlpha
+                    translationY = (1f - logoAlpha) * 12.dp.toPx()
                 }
             )
             Text(
@@ -811,13 +814,11 @@ private fun NativeSplashScreen() {
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 3.sp,
-                modifier = Modifier.padding(top = 9.dp).graphicsLayer {
-                    alpha = ((progress - 0.52f) / 0.40f).coerceIn(0f, 1f)
-                }
+                modifier = Modifier.padding(top = 9.dp).graphicsLayer { alpha = logoAlpha }
             )
             Box(
                 Modifier.padding(top = 24.dp).width(150.dp).height(2.dp)
-                    .graphicsLayer { scaleX = progress; alpha = progress }
+                    .graphicsLayer { scaleX = logoAlpha; alpha = logoAlpha }
                     .background(
                         androidx.compose.ui.graphics.Brush.horizontalGradient(
                             listOf(Color.Transparent, Color(0xFFFFF0A3), Gold, Color(0xFFFFF0A3), Color.Transparent)
