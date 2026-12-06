@@ -91,12 +91,16 @@ class EsporTixMessagingService : FirebaseMessagingService() {
                 }
             }
 
+            val tournamentId = message.data["tournamentId"].orEmpty()
+            val notificationType = message.data["type"].orEmpty()
             val openApp = Intent(this, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra("esportix_notification_tournament_id", tournamentId)
+                putExtra("esportix_notification_type", notificationType)
             }
             val pendingIntent = PendingIntent.getActivity(
                 this,
-                7401,
+                if (tournamentId.isNotBlank()) tournamentId.hashCode() else (System.currentTimeMillis() % Int.MAX_VALUE).toInt(),
                 openApp,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
