@@ -5639,6 +5639,7 @@ function filterAdminDeposits(){
         <div class="payment-history-row"><span>Player</span><span>\${escapeHtml(deposit.player_profile?.display_name||deposit.player_profile?.ff_name||"Player")}</span></div>
         <div class="payment-history-row"><span>ESPORTIX UID</span><strong style="color:#fbbf24;font-size:18px;letter-spacing:1px">\${escapeHtml(deposit.player_profile?.public_uid||"Not assigned")}</strong></div>
         <div class="payment-history-row"><span>Gmail</span><span>\${escapeHtml(deposit.player_profile?.email||"Email unavailable")}</span></div>
+        \${deposit.player_profile?.ff_uid?'<div class="payment-history-row"><span>Free Fire UID</span><span>'+escapeHtml(deposit.player_profile.ff_uid)+'</span></div>':""}
         <div class="payment-history-row"><span>UTR / Transaction ID</span><span>${escapeHtml(deposit.utr||deposit.transaction_id||"-")}</span></div>
         <div class="payment-history-row"><span>Submitted at</span><span>${deposit.created_at?new Date(deposit.created_at).toLocaleString("en-IN"):"-"}</span></div>
         ${deposit.payment_proof_url?'<a class="payment-proof-link" href="'+deposit.payment_proof_url+'" target="_blank" rel="noopener">View player payment screenshot</a>':'<p style="color:#9ca3af;font-size:12px">Player screenshot not uploaded.</p>'}
