@@ -1773,13 +1773,13 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                 OutlinedButton(onClick = { depositStep = 1 }, modifier = Modifier.fillMaxWidth()) { Text("CHANGE AMOUNT", color = Gold) }
                             } else {
                                 Text("PAYMENT COMPLETED?", color = Color(0xFF58D68D), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
-                                Text("UPI payment ke baad UTR / transaction reference number enter karo. UTR compulsory hai.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                                Text("UPI payment ke baad UTR enter kar sakte ho. UTR optional hai; bina UTR ke bhi request submit hogi.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                                 Text("Wallet credit ₹${"%.2f".format(numeric)}  ·  Total paid ₹${"%.2f".format(total)}", color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
                                 OutlinedTextField(utr, { utr = it }, Modifier.fillMaxWidth().padding(top = 10.dp), label = { Text("UTR / Transaction ID (required)") }, singleLine = true)
                                 OutlinedButton(onClick = { screenshotPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (proofUri == null) "ADD PAYMENT SCREENSHOT (OPTIONAL)" else "SCREENSHOT SELECTED", color = Gold) }
                                 Button(onClick = {
                                     scope.launch {
-                                        if (numeric < 10 || utr.trim().isBlank()) { note = "Minimum ₹10 aur UTR number required hai."; return@launch }
+                                        if (numeric < 10) { note = "Minimum deposit ₹10 hai."; return@launch }
                                         busy = true; note = "Submitting deposit request..."
                                         try {
                                             val body = JSONObject().put("user_id", userId).put("amount", numeric)
@@ -1900,9 +1900,20 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(
-                            colors = listOf(Color(0xFF111827), Color(0xFF17130A), Black)
+                        androidx.compose.ui.graphics.Brush.radialGradient(
+                            colors = listOf(Color(0xFF20233B), Color(0xFF11131D), Black),
+                            radius = 1250f
                         )
+                    )
+                    .border(
+                        2.dp,
+                        androidx.compose.ui.graphics.Brush.sweepGradient(
+                            listOf(
+                                Color(0xFF00E5FF), Color(0xFF7C4DFF), Color(0xFFFF2D95),
+                                Color(0xFFFFC107), Color(0xFF00E5FF)
+                            )
+                        ),
+                        RoundedCornerShape(0.dp)
                     )
             ) {
                 Column(
@@ -1944,7 +1955,13 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 22.dp)
-                            .border(1.dp, Gold.copy(alpha = 0.55f), RoundedCornerShape(22.dp)),
+                             .border(
+                                1.5.dp,
+                                androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                    listOf(Color(0xFF00D9FF), Color(0xFF9C55FF), Color(0xFFFF3D9A), Gold)
+                                ),
+                                RoundedCornerShape(22.dp)
+                            ),
                         shape = RoundedCornerShape(22.dp),
                         colors = CardDefaults.cardColors(containerColor = Color(0xFF191919))
                     ) {
@@ -1976,8 +1993,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         value = utr,
                         onValueChange = { utr = it },
                         modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
-                        placeholder = { Text("Enter UTR / Transaction ID") },
-                        label = { Text("Payment reference (UTR)") },
+                        placeholder = { Text("Enter UTR / Transaction ID (optional)") },
+                        label = { Text("Payment reference (optional)") },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp)
                     )
@@ -1985,8 +2002,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                     Button(
                         onClick = {
                             scope.launch {
-                                if (numeric < 10 || utr.trim().isBlank()) {
-                                    note = "UTR number enter karo."
+                                if (numeric < 10) {
+                                    note = "Minimum deposit ₹10 hai."
                                     return@launch
                                 }
                                 busy = true
@@ -1998,7 +2015,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                     val response = Backend.requestAsync("/rest/v1/deposits?select=id", token, "POST", body, "return=representation")
                                     val rows = JSONArray(response)
                                     if (rows.length() == 0) throw IOException("Deposit request was not created.")
-                                    note = "Deposit request submitted. Admin UTR verification ke baad wallet credit hoga."
+                                    note = if (utr.trim().isBlank()) "Deposit request submitted without UTR. Admin payment verification ke baad wallet credit hoga." else "Deposit request submitted. Admin verification ke baad wallet credit hoga."
                                     utr = ""
                                     amount = ""
                                     proofUri = null
@@ -2016,9 +2033,15 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(52.dp),
                         shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF171B2A), contentColor = Color.White),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.5.dp,
+                            androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                listOf(Color(0xFF00E5FF), Color(0xFF9C55FF), Color(0xFFFF3D9A), Gold)
+                            )
+                        )
                     ) {
-                        Text(if (busy) "PLEASE WAIT..." else "CONFIRM DEPOSIT", fontWeight = FontWeight.Black)
+                        Text(if (busy) "PLEASE WAIT..." else "CONFIRM DEPOSIT", color = Gold, fontWeight = FontWeight.Black)
                     }
 
                     OutlinedButton(
@@ -2027,7 +2050,12 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(50.dp),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Gold),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = 0.7f))
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.5.dp,
+                            androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                listOf(Color(0xFF00E5FF), Color(0xFF9C55FF), Color(0xFFFF3D9A))
+                            )
+                        )
                     ) {
                         Text("EDIT AMOUNT", fontWeight = FontWeight.Bold)
                     }
@@ -2035,7 +2063,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                     if (note.isNotBlank() && depositStep == 2) {
                         Text(note, color = Color(0xFFFF7777), fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
                     }
-                    Text("Your deposit is credited after UTR verification.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 14.dp, bottom = 12.dp))
+                    Text("UTR optional hai. Bina UTR ke bhi request submit hogi; wallet credit admin payment verification ke baad hoga.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 14.dp, bottom = 12.dp))
                 }
             }
         }
