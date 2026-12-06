@@ -1916,6 +1916,29 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         RoundedCornerShape(0.dp)
                     )
             ) {
+                // Subtle RGB light rails along both screen edges.
+                Box(
+                    Modifier
+                        .align(Alignment.CenterStart)
+                        .fillMaxHeight()
+                        .width(3.dp)
+                        .background(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                listOf(Color(0xFF00E5FF), Color(0xFF9C55FF), Color(0xFFFF3D9A), Gold)
+                            )
+                        )
+                )
+                Box(
+                    Modifier
+                        .align(Alignment.CenterEnd)
+                        .fillMaxHeight()
+                        .width(3.dp)
+                        .background(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                listOf(Gold, Color(0xFFFF3D9A), Color(0xFF9C55FF), Color(0xFF00E5FF))
+                            )
+                        )
+                )
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
