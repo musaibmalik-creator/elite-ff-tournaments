@@ -65,6 +65,9 @@
     const signupForm = document.getElementById("signupForm");
     const signupBtn = document.getElementById("signupBtn");
     const message = document.getElementById("message");
+    // Referral attribution is captured at signup and stored server-side.
+    const referralCandidate = new URLSearchParams(window.location.search).get("ref") || "";
+    const referralId = /^[0-9a-f-]{36}$/i.test(referralCandidate) ? referralCandidate : "";
 
     signupForm.addEventListener("submit", async function(e) {
       e.preventDefault();
@@ -89,7 +92,10 @@
       try {
         const { data, error } = await supabaseClient.auth.signUp({
           email,
-          password
+          password,
+          options: {
+            data: referralId ? { referral_id: referralId } : {}
+          }
         });
         if (error) throw error;
         if (!data.user) throw new Error("Account create nahi ho saka. Please try again.");
