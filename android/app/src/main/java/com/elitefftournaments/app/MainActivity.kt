@@ -1,6 +1,9 @@
 package com.elitefftournaments.app
 
 import android.os.Bundle
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.os.Build
 import android.content.Intent
 import android.net.Uri
 import android.graphics.Bitmap
@@ -47,6 +50,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import com.google.firebase.messaging.FirebaseMessaging
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 
@@ -132,6 +136,14 @@ private object SecureSessionStore {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                getString(R.string.default_notification_channel_id),
+                "ESPORTIX notifications",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply { description = "Tournament updates, room details and wallet alerts" }
+            (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(channel)
+        }
         // Draw edge-to-edge; Compose applies explicit status/navigation bar insets.
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = android.graphics.Color.rgb(8, 8, 8)
@@ -264,6 +276,22 @@ private object Backend {
         request("/rest/v1/profiles?id=eq.$userId", token, "PATCH", body, "return=minimal")
     }
 
+    suspend fun savePushToken(token: String, userId: String, fcmToken: String) = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("user_id", userId).put("fcm_token", fcmToken)
+        request(
+            "/rest/v1/push_subscriptions?on_conflict=fcm_token",
+            token,
+            "POST",
+            body,
+            "resolution=merge-duplicates,return=minimal"
+        )
+    }
+
+    suspend fun deletePushToken(token: String, fcmToken: String) = withContext(Dispatchers.IO) {
+        val encoded = java.net.URLEncoder.encode(fcmToken, "UTF-8")
+        request("/rest/v1/push_subscriptions?fcm_token=eq.$encoded", token, "DELETE")
+    }
+
     suspend fun uploadObject(bucket: String, path: String, bytes: ByteArray, mime: String, token: String) = withContext(Dispatchers.IO) {
         val encoded = path.split("/").joinToString("/") { java.net.URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
         val req = Request.Builder().url("$BASE/storage/v1/object/$bucket/$encoded")
@@ -346,6 +374,23 @@ private fun EsporTixApp(deepLink: String? = null) {
     var passwordInput by remember { mutableStateOf("") }
     var confirmPasswordInput by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
+
+    fun logout() {
+        val activeToken = token
+        if (!activeToken.isNullOrBlank()) {
+            FirebaseMessaging.getInstance().token.addOnSuccessListener { fcmToken ->
+                scope.launch {
+                    try { Backend.deletePushToken(activeToken, fcmToken) } catch (_: Exception) { }
+                }
+            }
+        }
+        SecureSessionStore.clear(context)
+        token = null
+        refreshToken = ""
+        userId = ""
+        email = ""
+        page = "HOME"
+    }
 
     fun loadAppData(activeToken: String, activeUserId: String) {
         scope.launch {
@@ -468,6 +513,22 @@ private fun EsporTixApp(deepLink: String? = null) {
 
     LaunchedEffect(token, userId) {
         if (!token.isNullOrBlank() && userId.isNotBlank()) loadAppData(token!!, userId)
+    }
+
+    LaunchedEffect(token, userId) {
+        val activeToken = token
+        val activeUserId = userId
+        if (!activeToken.isNullOrBlank() && activeUserId.isNotBlank()) {
+            try {
+                FirebaseMessaging.getInstance().token.addOnSuccessListener { fcmToken ->
+                    if (token == activeToken && userId == activeUserId) {
+                        scope.launch {
+                            try { Backend.savePushToken(activeToken, activeUserId, fcmToken) } catch (_: Exception) { }
+                        }
+                    }
+                }
+            } catch (_: Exception) { }
+        }
     }
 
     LaunchedEffect(token, userId) {
@@ -617,7 +678,7 @@ private fun EsporTixApp(deepLink: String? = null) {
                             onSave = { scope.launch { try { Backend.saveProfile(token!!, userId, ffName, ffUid); message = "Free Fire details saved." } catch (e: Exception) { message = e.message ?: "Profile save failed." } } },
                             onMyMatches = { page = "MY_MATCHES" },
                             onNotifications = { page = "NOTIFICATIONS" },
-                            onLogout = { SecureSessionStore.clear(context); token = null; refreshToken = ""; userId = ""; email = ""; page = "HOME" }
+                            onLogout = { logout() }
                         )
                         "SETTINGS" -> AccountSettingsScreen(email = email, onBack = { page = "PROFILE" }, onSave = { accountName, newEmail, newPassword ->
                             scope.launch {
@@ -655,9 +716,7 @@ private fun EsporTixApp(deepLink: String? = null) {
                                 finally { busy = false }
                             }
                         })
-                        else -> ProfileLandingScreen(onMyProfile = { page = "SETTINGS" }, onLogout = {
-                            SecureSessionStore.clear(context); token = null; refreshToken = ""; userId = ""; email = ""; page = "HOME"
-                        })
+                        else -> ProfileLandingScreen(onMyProfile = { page = "SETTINGS" }, onLogout = { logout() })
                     }
                     NativeBottomNav(page) { if (it == "MATCHES") matchModeFilter = "ALL"; page = it }
                 }
