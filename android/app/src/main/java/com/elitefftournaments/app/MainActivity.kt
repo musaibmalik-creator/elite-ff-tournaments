@@ -429,7 +429,7 @@ private fun EsporTixApp(deepLink: String? = null) {
     }
 
     LaunchedEffect(Unit) {
-        delay(4400)
+        delay(4350)
         showNativeSplash = false
     }
 
@@ -701,7 +701,7 @@ private fun EsporTixApp(deepLink: String? = null) {
 private fun NativeSplashScreen() {
     val context = androidx.compose.ui.platform.LocalContext.current
 
-    // Play the bundled intro sound during the launch reveal.
+    // Keep the supplied intro sound synchronized with the 4.35-second reference animation.
     DisposableEffect(context) {
         var player: android.media.MediaPlayer? = null
         var audioFile: java.io.File? = null
@@ -734,112 +734,143 @@ private fun NativeSplashScreen() {
         }
     }
 
-    // 4.3-second RGB split / scan-line reveal, matching the supplied reference clip.
+    // Reference timing: clean mark first, several strong RGB tear bursts, then a crisp settle.
     val reveal = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(Unit) {
         reveal.animateTo(
             1f,
             animationSpec = androidx.compose.animation.core.tween(
-                durationMillis = 3300,
+                durationMillis = 4350,
                 easing = androidx.compose.animation.core.LinearEasing
             )
         )
     }
     val p = reveal.value
-    val glitchWindow = if (p in 0.18f..0.78f) {
-        (0.42f + 0.58f * kotlin.math.abs(kotlin.math.sin(p * 61f))).coerceIn(0f, 1f)
+    val active = if (p in 0.34f..0.86f) {
+        (0.35f + 0.65f * kotlin.math.abs(kotlin.math.sin(p * 43f))).coerceIn(0f, 1f)
     } else 0f
-    val settle = ((p - 0.58f) / 0.25f).coerceIn(0f, 1f)
-    val ghostFade = (1f - ((p - 0.58f) / 0.20f).coerceIn(0f, 1f)) * glitchWindow
-    val jitter = kotlin.math.sin(p * 97f) * 13f * glitchWindow
+    val settle = ((p - 0.78f) / 0.18f).coerceIn(0f, 1f)
+    val ghost = active * (1f - settle * 0.96f)
+    val shake = kotlin.math.sin(p * 191f) * 17f * active
+    val pulse = 1f + (kotlin.math.sin(p * 83f) * 0.045f * active)
 
     Box(
-        Modifier.fillMaxSize().background(Color.White),
-        contentAlignment = Alignment.Center
+        Modifier.fillMaxSize().background(Color.White)
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+        // Keep the emblem on the same central axis as the reference clip.
+        Box(
+            Modifier.align(Alignment.Center).offset(y = (-18).dp).size(236.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Box(Modifier.size(230.dp), contentAlignment = Alignment.Center) {
-                // Cyan and red chromatic ghost layers create the RGB distortion.
-                Image(
-                    painterResource(com.elitefftournaments.app.R.drawable.ic_launcher),
-                    contentDescription = null,
-                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
-                        Color(0xFF00BFFF),
-                        blendMode = androidx.compose.ui.graphics.BlendMode.SrcIn
-                    ),
-                    modifier = Modifier.size(154.dp).graphicsLayer {
-                        translationX = -12f - jitter
-                        translationY = 3f
-                        alpha = ghostFade * 0.82f
-                        scaleX = 1.02f
-                        scaleY = 1.02f
-                    }
-                )
-                Image(
-                    painterResource(com.elitefftournaments.app.R.drawable.ic_launcher),
-                    contentDescription = null,
-                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
-                        Color(0xFFFF3158),
-                        blendMode = androidx.compose.ui.graphics.BlendMode.SrcIn
-                    ),
-                    modifier = Modifier.size(154.dp).graphicsLayer {
-                        translationX = 12f + jitter
-                        translationY = -2f
-                        alpha = ghostFade * 0.78f
-                        scaleX = 1.015f
-                        scaleY = 1.015f
-                    }
-                )
-                // Horizontal RGB tearing strips flicker across the mark during distortion.
-                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                    if (glitchWindow > 0f) {
-                        val bandY = size.height * (0.24f + (kotlin.math.abs(kotlin.math.sin(p * 37f)) * 0.52f))
+            Image(
+                painterResource(com.elitefftournaments.app.R.drawable.ic_launcher),
+                contentDescription = null,
+                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
+                    Color(0xFF00C8FF),
+                    blendMode = androidx.compose.ui.graphics.BlendMode.SrcIn
+                ),
+                modifier = Modifier.size(164.dp).graphicsLayer {
+                    translationX = -19f - shake
+                    translationY = 5f + kotlin.math.sin(p * 121f) * 8f * active
+                    rotationZ = -2.5f * active
+                    scaleX = pulse
+                    scaleY = pulse
+                    alpha = ghost * 0.92f
+                }
+            )
+            Image(
+                painterResource(com.elitefftournaments.app.R.drawable.ic_launcher),
+                contentDescription = null,
+                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
+                    Color(0xFFFF3158),
+                    blendMode = androidx.compose.ui.graphics.BlendMode.SrcIn
+                ),
+                modifier = Modifier.size(164.dp).graphicsLayer {
+                    translationX = 19f + shake
+                    translationY = -5f - kotlin.math.sin(p * 109f) * 7f * active
+                    rotationZ = 2.2f * active
+                    scaleX = 1.015f
+                    scaleY = 1.015f
+                    alpha = ghost * 0.88f
+                }
+            )
+
+            // Brief displaced black echoes create the fragmented double-image moments.
+            Image(
+                painterResource(com.elitefftournaments.app.R.drawable.ic_launcher),
+                contentDescription = null,
+                modifier = Modifier.size(164.dp).graphicsLayer {
+                    translationX = shake * 0.72f
+                    translationY = kotlin.math.sin(p * 157f) * 12f * active
+                    rotationZ = kotlin.math.sin(p * 71f) * 1.8f * active
+                    alpha = ghost * 0.52f
+                }
+            )
+
+            Image(
+                painterResource(com.elitefftournaments.app.R.drawable.ic_launcher),
+                contentDescription = "ESPORTIX logo",
+                modifier = Modifier.size(164.dp).graphicsLayer {
+                    val scale = 0.90f + 0.10f * settle
+                    scaleX = scale
+                    scaleY = scale
+                    translationX = shake * 0.16f
+                    alpha = if (p < 0.34f) 1f else (0.30f + 0.70f * settle)
+                }
+            )
+
+            // Repeated horizontal tearing bands, moving independently like the reference.
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                if (active > 0f) {
+                    val bandCount = 7
+                    for (i in 0 until bandCount) {
+                        val phase = p * (37f + i * 8f) + i * 1.73f
+                        val y = size.height * (0.17f + (i / (bandCount - 1f)) * 0.66f) +
+                            kotlin.math.sin(phase) * size.height * 0.035f
+                        val width = size.width * (0.36f + 0.48f * kotlin.math.abs(kotlin.math.sin(phase * 1.7f)))
+                        val x = (size.width - width) * (0.5f + kotlin.math.sin(phase * 0.83f) * 0.20f)
+                        val h = if (i % 2 == 0) 4.dp.toPx() else 2.5.dp.toPx()
                         drawRect(
-                            Color(0xFF00C8FF).copy(alpha = 0.48f * glitchWindow),
-                            topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.12f + jitter, bandY),
-                            size = androidx.compose.ui.geometry.Size(size.width * 0.76f, 5.dp.toPx())
+                            Color(0xFF00C8FF).copy(alpha = 0.58f * active),
+                            topLeft = androidx.compose.ui.geometry.Offset(x + shake, y),
+                            size = androidx.compose.ui.geometry.Size(width, h)
                         )
                         drawRect(
-                            Color(0xFFFF3158).copy(alpha = 0.42f * glitchWindow),
-                            topLeft = androidx.compose.ui.geometry.Offset(size.width * 0.20f - jitter, bandY + 12.dp.toPx()),
-                            size = androidx.compose.ui.geometry.Size(size.width * 0.61f, 3.dp.toPx())
+                            Color(0xFFFF3158).copy(alpha = 0.48f * active),
+                            topLeft = androidx.compose.ui.geometry.Offset(x - shake * 0.8f, y + h * 1.6f),
+                            size = androidx.compose.ui.geometry.Size(width * 0.82f, h * 0.72f)
                         )
                     }
                 }
-                Image(
-                    painterResource(com.elitefftournaments.app.R.drawable.ic_launcher),
-                    contentDescription = "ESPORTIX logo",
-                    modifier = Modifier.size(154.dp).graphicsLayer {
-                        val scale = 0.86f + 0.14f * settle
-                        scaleX = scale
-                        scaleY = scale
-                        alpha = settle
-                    }
-                )
             }
+        }
 
+        // The reference holds the tagline low on the white screen, not directly under the icon.
+        Column(
+            Modifier.align(Alignment.BottomCenter).padding(start = 18.dp, end = 18.dp, bottom = 62.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Text(
                 "ESPORTIX",
                 color = Color(0xFF080808),
-                fontSize = 29.sp,
+                fontSize = 25.sp,
                 fontWeight = FontWeight.Black,
-                letterSpacing = 7.sp,
-                modifier = Modifier.padding(top = 12.dp).graphicsLayer {
-                    alpha = ((p - 0.66f) / 0.22f).coerceIn(0f, 1f)
-                    translationY = (1f - ((p - 0.66f) / 0.22f).coerceIn(0f, 1f)) * 12.dp.toPx()
+                fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                letterSpacing = 1.1.sp,
+                modifier = Modifier.graphicsLayer {
+                    alpha = ((p - 0.73f) / 0.19f).coerceIn(0f, 1f)
+                    translationY = (1f - ((p - 0.73f) / 0.19f).coerceIn(0f, 1f)) * 9.dp.toPx()
                 }
             )
             Text(
                 "INDIA'S NO.1 ESPORTS APP",
                 color = Color(0xFF242424),
                 fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 2.1.sp,
-                modifier = Modifier.padding(top = 8.dp).graphicsLayer {
-                    alpha = ((p - 0.76f) / 0.18f).coerceIn(0f, 1f)
+                fontWeight = FontWeight.Black,
+                fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                letterSpacing = 0.65.sp,
+                modifier = Modifier.padding(top = 3.dp).graphicsLayer {
+                    alpha = ((p - 0.80f) / 0.16f).coerceIn(0f, 1f)
                 }
             )
         }
