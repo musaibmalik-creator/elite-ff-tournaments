@@ -760,7 +760,6 @@ button:active{transform:scale(.985)}
     <button id="continueDepositButton" class="btn btnGold" onclick="continueDepositToPayment()">CONTINUE TO PAYMENT</button>
   </div>
 
-  <div id="depositMessage" class="message"></div>
   </div>
   <button type="button" class="btn btnDark" onclick="showWalletSubsection('deposit','history')">📜 VIEW DEPOSIT HISTORY</button>
   <div id="depositHistoryPanel" style="display:none">
@@ -2977,6 +2976,7 @@ function continueDepositToPayment(){
   document.getElementById("depositStepUTR").style.display="none";
   renderDepositUPIQR();
   setMessage("depositMessage","");
+  showOnly("depositPaymentSection");
 }
 
 function showDepositUTRStep(){
@@ -2993,12 +2993,14 @@ function showDepositUTRStep(){
 function backToDepositAmount(){
   document.getElementById("depositStepPayment").style.display="none";
   document.getElementById("depositStepAmount").style.display="block";
+  showOnly("depositSection");
 }
 
 function backToDepositPayment(){
   document.getElementById("depositStepUTR").style.display="none";
   document.getElementById("depositStepPayment").style.display="block";
   renderDepositUPIQR();
+  showOnly("depositPaymentSection");
 }
 
 async function submitDeposit(){
@@ -3056,6 +3058,7 @@ async function submitDeposit(){
   document.getElementById("depositStepUTR").style.display="none";
   document.getElementById("depositStepPayment").style.display="none";
   document.getElementById("depositStepAmount").style.display="block";
+  showOnly("depositSection");
 
   setMessage(
     "depositMessage",
