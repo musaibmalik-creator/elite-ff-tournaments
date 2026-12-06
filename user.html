@@ -51,12 +51,24 @@ button{cursor:pointer}
 .section{display:none}
 .section.active{display:block}
 
-/* Dedicated deposit payment screen: hide the normal app chrome completely. */
+/* Dedicated deposit confirmation screen: show only payment details, QR and UTR form. */
+#appSection.paymentMode{padding:0!important;min-height:100vh;min-height:100dvh;background:#080808}
+#appSection.paymentMode>.topbar,#appSection.paymentMode>.bottomNav,
 #appSection.paymentMode .topbar,#appSection.paymentMode .bottomNav{display:none!important}
-#appSection.paymentMode .container{max-width:none;padding:0}
-#appSection.paymentMode #depositPaymentSection{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 16px}
-#appSection.paymentMode #depositPaymentSection .formBox{width:100%;max-width:460px;padding:22px;background:#101010;border:1px solid #303030;border-radius:18px}
-#appSection.paymentMode{padding-bottom:0;min-height:100vh;min-height:100dvh}
+#appSection.paymentMode>.container{width:100%;max-width:100%;height:100vh;height:100dvh;overflow-y:auto;padding:18px 16px 24px!important;margin:0}
+#appSection.paymentMode #depositPaymentSection{display:block!important;min-height:100%;padding:0!important;margin:0 auto;max-width:620px}
+#appSection.paymentMode #depositPaymentSection .depositPaymentCard{width:100%;max-width:100%;margin:0 auto;padding:20px 17px;border:1px solid #8a6a00;border-radius:18px;background:#121212}
+#appSection.paymentMode #depositSection,
+#appSection.paymentMode #homeSection,
+#appSection.paymentMode #withdrawSection{display:none!important}
+.depositPaymentNotice{color:#aaa;font-size:13px;line-height:1.5;margin:0 0 20px}
+.depositPaymentHeading{color:#ffc107;font-size:18px;margin:0 0 14px}
+.depositPaymentTotals{display:grid;gap:8px;color:#eee;font-size:15px;margin-bottom:20px}
+.depositPaymentTotals strong{font-weight:800}
+.depositPayTotal{font-size:22px;color:#ffc107;font-weight:900;margin-top:5px}
+.depositScanLabel{color:#ffc107;font-size:14px;font-weight:900;margin:18px 0 14px}
+#appSection.paymentMode #depositPaymentSection .input{margin-top:12px}
+#appSection.paymentMode #depositPaymentSection #depositButton{margin-top:8px}
 
 .hero{padding:25px 20px;border-radius:20px;margin-bottom:16px;background:linear-gradient(135deg,#241b00,#111 55%,#171717);border:1px solid #5b4600}
 .hero h1{font-size:27px;color:#ffc107;margin-bottom:8px}
@@ -801,9 +813,18 @@ body{min-height:100vh;min-height:100dvh;}
 </div>
 
 <div id="depositPaymentSection" class="section">
-<div class="formBox">
+<div class="formBox depositPaymentCard">
+  <h2 class="sectionTitle" style="margin-top:0">ADD MONEY TO WALLET</h2>
+  <div class="depositPaymentNotice">Temporary platform fee: 10% · Minimum deposit ₹10</div>
+  <h3 class="depositPaymentHeading">COMPLETE YOUR PAYMENT</h3>
+  <div class="depositPaymentTotals">
+    <div>Wallet credit: <strong id="depositPayCredit">₹0.00</strong></div>
+    <div>Platform fee (10%): <strong id="depositPayFee">₹0.00</strong></div>
+    <div class="depositPayTotal">Total to pay: <strong id="depositPayTotal">₹0.00</strong></div>
+  </div>
+  <div class="depositScanLabel">SCAN &amp; PAY WITH ANY UPI APP</div>
   <div style="text-align:center">
-    <canvas id="depositUPIQR" width="410" height="410" role="img" aria-label="UPI payment QR code" style="display:block;width:min(100%,300px);height:auto;aspect-ratio:1;margin:0 auto 12px;background:#fff;border:7px solid #08b6dc;border-radius:17px;padding:8px"></canvas>
+    <canvas id="depositUPIQR" width="410" height="410" role="img" aria-label="UPI payment QR code" style="display:block;width:min(100%,300px);height:auto;aspect-ratio:1;margin:0 auto 12px;background:#fff;border:7px solid #08b6dc;border-radius:12px;padding:8px"></canvas>
     <div style="color:#aaa;font-size:13px">UPI ID</div>
     <div class="upi">elightffarena@ptaxis</div>
     <button class="copyBtn" type="button" onclick="copyUPI()">📋 COPY UPI ID</button>
@@ -2963,6 +2984,11 @@ function continueDepositToPayment(){
     return;
   }
   pendingDepositAmount=Math.round((amount+Number.EPSILON)*100)/100;
+  const fee=Math.round((pendingDepositAmount*0.10+Number.EPSILON)*100)/100;
+  document.getElementById("depositPayCredit").textContent="₹"+pendingDepositAmount.toFixed(2);
+  document.getElementById("depositPayFee").textContent="₹"+fee.toFixed(2);
+  document.getElementById("depositPayTotal").textContent="₹"+(pendingDepositAmount+fee).toFixed(2);
+  document.getElementById("depositUTR").value="";
   document.getElementById("depositStepAmount").style.display="none";
   renderDepositUPIQR();
   setMessage("depositMessage","");
