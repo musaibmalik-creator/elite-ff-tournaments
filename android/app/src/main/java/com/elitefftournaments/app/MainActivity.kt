@@ -784,7 +784,8 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                         "TOP" -> LeaderboardScreen(leaderboard, onRefresh = { loadAppData(token!!, userId) })
                         "MY_MATCHES" -> MyTournamentsScreen(token!!, userId)
                         "NOTIFICATIONS" -> NotificationsScreen(token!!, userId, onOpenTournament = { id -> pendingTournamentId = id; page = "MATCHES" })
-                        "EARN" -> EarnScreen(userId, onWatchEarn = { page = "WATCH_EARN" })
+                        "EARN" -> EarnScreen(userId, onInvite = { page = "INVITE_FRIENDS" }, onWatchEarn = { page = "WATCH_EARN" })
+                        "INVITE_FRIENDS" -> InviteFriendsScreen(token!!, userId, onBack = { page = "EARN" })
                         "WATCH_EARN" -> WatchEarnScreen(onBack = { page = "EARN" })
                         "SUPPORT" -> SupportScreen()
                         "TERMS" -> TermsScreen()
@@ -2390,26 +2391,23 @@ private fun androidx.compose.foundation.layout.ColumnScope.LeaderboardScreen(row
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.EarnScreen(userId: String, onWatchEarn: () -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val referralLink = "https://elite-ff-website.vercel.app/?ref=" + java.net.URLEncoder.encode(userId, "UTF-8")
+private fun androidx.compose.foundation.layout.ColumnScope.EarnScreen(
+    userId: String,
+    onInvite: () -> Unit,
+    onWatchEarn: () -> Unit
+) {
     Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(15.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Invite Friends & Rewards", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black)
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth().clickable {
-                val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                    .putExtra(Intent.EXTRA_SUBJECT, "Join ESPORTIX")
-                    .putExtra(Intent.EXTRA_TEXT, "Join me on ESPORTIX! Sign up using my referral link: $referralLink")
-                context.startActivity(Intent.createChooser(send, "Share ESPORTIX"))
-            }.padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth().clickable(onClick = onInvite).padding(18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f)) {
                     Text("👥  INVITE FRIENDS", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Black)
-                    Text("Share your personal invite link with friends", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+                    Text("View your invites, personal link and rewards", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
                 }
                 Text("›", color = Gold, fontSize = 28.sp, fontWeight = FontWeight.Bold)
             }
         }
-        Text("Referral rewards will be announced when the reward programme is activated.", color = Muted, fontSize = 11.sp, modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp))
+        Text("Referral rewards will start after the official reward programme launch.", color = Muted, fontSize = 11.sp, modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp))
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().clickable(onClick = onWatchEarn).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -2417,6 +2415,93 @@ private fun androidx.compose.foundation.layout.ColumnScope.EarnScreen(userId: St
                     Text("Watch videos and earn rewards", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
                 }
                 Text("›", color = Muted, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.InviteFriendsScreen(
+    token: String,
+    userId: String,
+    onBack: () -> Unit
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    val referralLink = "https://elite-ff-website.vercel.app/?ref=" + java.net.URLEncoder.encode(userId, "UTF-8")
+    var inviteCount by remember { mutableIntStateOf(0) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf("") }
+
+    suspend fun refreshInvites() {
+        loading = true
+        error = ""
+        try {
+            val result = JSONObject(Backend.rpc("get_my_referral_stats", token, JSONObject()))
+            inviteCount = result.optInt("total_invites", 0)
+        } catch (e: Exception) {
+            error = e.message ?: "Invite count load nahi ho saka."
+        } finally {
+            loading = false
+        }
+    }
+
+    LaunchedEffect(token, userId) { refreshInvites() }
+
+    Column(
+        Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = onBack, colors = ButtonDefaults.outlinedButtonColors(contentColor = Gold)) {
+                Text("← BACK", fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.weight(1f))
+            Text("ESPORTIX", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Black)
+        }
+        Text("INVITE FRIENDS", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Text("Invite friends using your personal link and track successful sign-ups.", color = Muted, fontSize = 12.sp)
+
+        Card(
+            modifier = Modifier.fillMaxWidth().border(1.dp, Gold.copy(alpha = 0.55f), RoundedCornerShape(20.dp)),
+            colors = CardDefaults.cardColors(containerColor = Panel),
+            shape = RoundedCornerShape(20.dp)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("TOTAL INVITES", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                Text(if (loading) "…" else inviteCount.toString(), color = Gold, fontSize = 48.sp, fontWeight = FontWeight.Black)
+                Text("Players joined through your link", color = Muted, fontSize = 11.sp)
+                if (error.isNotBlank()) Text(error, color = Color(0xFFFF7777), fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
+                TextButton(onClick = { scope.launch { refreshInvites() } }, enabled = !loading) {
+                    Text(if (loading) "LOADING…" else "REFRESH COUNT", color = Gold)
+                }
+            }
+        }
+
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("YOUR INVITE LINK", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(referralLink, color = Color.White, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                    Button(
+                        onClick = {
+                            val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("ESPORTIX Invite Link", referralLink))
+                            android.widget.Toast.makeText(context, "Invite link copied!", android.widget.Toast.LENGTH_SHORT).show()
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                    ) { Text("COPY", fontWeight = FontWeight.Black, fontSize = 11.sp) }
+                }
+            }
+        }
+
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("REWARDS EARNED", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                Text("₹0", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
+                Text("Rewards are not active yet. Referral rewards will be announced in a future update; no amount is credited now.", color = Muted, fontSize = 11.sp)
+                Text("REWARD PROGRAMME: COMING SOON", color = Color(0xFF58D68D), fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
