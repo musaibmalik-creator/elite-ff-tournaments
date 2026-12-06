@@ -4,6 +4,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -98,8 +100,19 @@ class EsporTixMessagingService : FirebaseMessagingService() {
                 openApp,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
+            val appLogo = ContextCompat.getDrawable(this, R.drawable.ic_launcher)?.let { drawable ->
+                val width = drawable.intrinsicWidth.coerceAtLeast(1)
+                val height = drawable.intrinsicHeight.coerceAtLeast(1)
+                Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmap ->
+                    val canvas = Canvas(bitmap)
+                    drawable.setBounds(0, 0, canvas.width, canvas.height)
+                    drawable.draw(canvas)
+                }
+            }
+
             val notification = NotificationCompat.Builder(this, EsporTixNotificationChannels.CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_esportix)
+                .setLargeIcon(appLogo)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setDefaults(NotificationCompat.DEFAULT_ALL)
                 .setContentTitle(title)
