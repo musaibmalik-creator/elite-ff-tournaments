@@ -710,7 +710,18 @@ private fun EsporTixApp(deepLink: String? = null) {
 @Composable
 private fun NativeSplashScreen() {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val logo = remember { android.graphics.BitmapFactory.decodeResource(context.resources, R.drawable.ic_launcher).asImageBitmap() }
+    // ic_launcher is a VectorDrawable XML; BitmapFactory.decodeResource returns null for vectors.
+    // Render the drawable into a bitmap before using it with Canvas so startup cannot crash.
+    val logo = remember(context) {
+        val drawable = androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_launcher)
+        val width = (drawable?.intrinsicWidth ?: 108).coerceAtLeast(1)
+        val height = (drawable?.intrinsicHeight ?: 108).coerceAtLeast(1)
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        drawable?.setBounds(0, 0, width, height)
+        drawable?.draw(canvas)
+        bitmap.asImageBitmap()
+    }
 
     // Play the supplied intro sound with the reference-length splash.
     DisposableEffect(context) {
