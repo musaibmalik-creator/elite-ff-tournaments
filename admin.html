@@ -1837,7 +1837,7 @@ button:focus-visible{
     <p class="payment-history-intro">New deposit requests appear here automatically. Verify the UTR and actual payment before approving. Wallet credit happens only after admin approval.</p>
     <div id="depositHistoryStats" class="payment-history-stats"></div>
     <div class="payment-history-tools">
-      <input id="depositHistorySearch" type="search" placeholder="Search player or UTR" oninput="filterAdminDeposits()">
+      <input id="depositHistorySearch" type="search" placeholder="Search UID, player, email or UTR" oninput="filterAdminDeposits()">
       <select id="depositHistoryStatus" onchange="filterAdminDeposits()"><option value="pending" selected>Pending requests</option><option value="all">All statuses</option><option value="approved">Successful</option><option value="rejected">Rejected</option></select>
     </div>
     <div id="depositsList">
@@ -2194,6 +2194,7 @@ function renderAdminAllUsers(){
       +'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">'
       +'<strong style="font-size:17px">'+escapeHtml(p.display_name||p.ff_name||"Player")+'</strong>'
       +'<span style="color:'+(isOnline?'#4ade80':'#f87171')+';font-size:12px;font-weight:800">'+(isOnline?'● ONLINE':'● OFFLINE')+'</span></div>'
+      +'<div style="color:#fbbf24;font-size:16px;font-weight:900;letter-spacing:1px;margin-top:8px">🆔 ESPORTIX UID: '+escapeHtml(p.public_uid||"Not assigned")+'</div>'
       +'<div style="color:#cbd5e1;font-size:13px;overflow-wrap:anywhere;margin-top:8px">✉ '+escapeHtml(p.email||"Email unavailable")+'</div>'
       +'<div style="color:#cbd5e1;font-size:13px;margin-top:5px">🎮 Game Name: '+escapeHtml(p.ff_name||"Not added")+'</div>'
       +'<div style="color:#cbd5e1;font-size:13px;margin-top:5px">🆔 FF UID: '+escapeHtml(p.ff_uid||"Not added")+'</div>'
@@ -2219,7 +2220,7 @@ async function adjustWalletFromUserCard(userId,direction,button){
   if(!Number.isFinite(amount)||amount<=0||amount>1000000){alert("Valid amount enter karein.");return;}
   const action=direction>0?"ADD":"DEDUCT";
   const playerName=player.display_name||player.ff_name||player.email||"Player";
-  if(!confirm(action+" ₹"+amount.toFixed(2)+" "+playerName+" ke wallet mein?"))return;
+  if(!confirm(action+" ₹"+amount.toFixed(2)+" "+playerName+" (UID: "+(player.public_uid||"Not assigned")+") ke wallet mein?"))return;
   button.disabled=true;
   const {data,error}=await supabase.rpc("admin_adjust_wallet",{
     p_user_id:userId,
@@ -2323,7 +2324,7 @@ async function loadAdminWalletAdjustments(){
   if(error){box.textContent="History error: "+error.message;return;}
   if(!data||!data.length){box.textContent="No manual wallet adjustments yet.";return;}
   const ids=[...new Set(data.map(x=>x.user_id))];
-  const {data:profiles}=await supabase.from("profiles").select("id,display_name,ff_name,ff_uid,email").in("id",ids);
+  const {data:profiles}=await supabase.from("profiles").select("id,display_name,ff_name,ff_uid,email,public_uid").in("id",ids);
   const map=new Map((profiles||[]).map(p=>[p.id,p]));
   box.innerHTML=data.map(tx=>{
     const p=map.get(tx.user_id)||{},amount=Number(tx.amount||0);
@@ -5619,7 +5620,7 @@ function filterAdminDeposits(){
   const status=$("depositHistoryStatus")?.value||"pending";
   const rows=adminDepositRows.filter(row=>{
     const matchesStatus=status==="all"||String(row.status||"pending").toLowerCase()===status;
-    const hay=[row.id,row.user_id,row.transaction_id,row.utr,row.player_profile?.display_name,row.player_profile?.ff_name,row.player_profile?.ff_uid].join(" ").toLowerCase();
+    const hay=[row.id,row.user_id,row.transaction_id,row.utr,row.player_profile?.public_uid,row.player_profile?.email,row.player_profile?.display_name,row.player_profile?.ff_name,row.player_profile?.ff_uid].join(" ").toLowerCase();
     return matchesStatus&&hay.includes(term);
   });
   const list=$("depositsList");
@@ -5635,7 +5636,9 @@ function filterAdminDeposits(){
         </div>
         <div class="payment-history-row"><span>Wallet credit</span><strong>₹${Number(deposit.amount||0).toFixed(2)}</strong></div>
         <div class="payment-history-row"><span>Total paid</span><span>₹${Number(deposit.paid_amount??deposit.amount??0).toFixed(2)}</span></div>
-        <div class="payment-history-row"><span>Player</span><span>${escapeHtml(deposit.player_profile?.display_name||deposit.player_profile?.ff_name||"Player")}${deposit.player_profile?.ff_uid?" · UID "+escapeHtml(deposit.player_profile.ff_uid):""}</span></div>
+        <div class="payment-history-row"><span>Player</span><span>\${escapeHtml(deposit.player_profile?.display_name||deposit.player_profile?.ff_name||"Player")}</span></div>
+        <div class="payment-history-row"><span>ESPORTIX UID</span><strong style="color:#fbbf24;font-size:18px;letter-spacing:1px">\${escapeHtml(deposit.player_profile?.public_uid||"Not assigned")}</strong></div>
+        <div class="payment-history-row"><span>Gmail</span><span>\${escapeHtml(deposit.player_profile?.email||"Email unavailable")}</span></div>
         <div class="payment-history-row"><span>UTR / Transaction ID</span><span>${escapeHtml(deposit.utr||deposit.transaction_id||"-")}</span></div>
         <div class="payment-history-row"><span>Submitted at</span><span>${deposit.created_at?new Date(deposit.created_at).toLocaleString("en-IN"):"-"}</span></div>
         ${deposit.payment_proof_url?'<a class="payment-proof-link" href="'+deposit.payment_proof_url+'" target="_blank" rel="noopener">View player payment screenshot</a>':'<p style="color:#9ca3af;font-size:12px">Player screenshot not uploaded.</p>'}
@@ -5666,7 +5669,7 @@ async function loadDeposits(){
   }));
   const depositUserIds=[...new Set(adminDepositRows.map(x=>x.user_id).filter(Boolean))];
   if(depositUserIds.length){
-    const {data:profiles}=await supabase.from("profiles").select("id,display_name,ff_name,ff_uid").in("id",depositUserIds);
+    const {data:profiles}=await supabase.from("profiles").select("id,display_name,ff_name,ff_uid,public_uid,email").in("id",depositUserIds);
     const profileMap=new Map((profiles||[]).map(p=>[p.id,p]));
     adminDepositRows=adminDepositRows.map(row=>({...row,player_profile:profileMap.get(row.user_id)}));
   }
