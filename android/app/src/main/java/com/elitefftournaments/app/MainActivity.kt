@@ -351,9 +351,9 @@ private fun EsporTixApp(deepLink: String? = null) {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            message = "ESPORTIX notifications enabled."
+            android.widget.Toast.makeText(context, "ESPORTIX notifications enabled.", android.widget.Toast.LENGTH_SHORT).show()
         } else {
-            message = "Notifications abhi OFF hain. Android Settings mein ESPORTIX notifications allow karo."
+            android.widget.Toast.makeText(context, "Notifications abhi OFF hain. Android Settings mein ESPORTIX notifications allow karo.", android.widget.Toast.LENGTH_LONG).show()
         }
     }
     // Session storage must never prevent the first frame/splash from rendering.
