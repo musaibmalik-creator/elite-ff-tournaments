@@ -98,16 +98,16 @@ footer{border-top:1px solid var(--line);padding:25px 0;color:#777;font-size:11px
 <body>
 <header class="wrap">
 <a class="brand" href="/" aria-label="ESPORTIX home"><img src="/app-icon.svg" alt=""><span>ESPORTIX</span></a>
-<nav class="nav" aria-label="Main navigation"><a href="#modes">Game modes</a><a href="#how">How it works</a><a class="btn small" href="https://elite-ff-tournaments-nine.vercel.app/user.html">Open Player App ↗</a></nav>
+<nav class="nav" aria-label="Main navigation"><a href="#modes">Game modes</a><a href="#how">How it works</a><a class="btn small" href="https://elite-ff-tournaments-nine.vercel.app/user.html?app=esportix">Open Player App ↗</a></nav>
 </header>
 <main>
 <section class="hero wrap">
 <div class="hero-inner">
 <div class="kicker">Free Fire · Esports · Competitive Play</div>
 <h1>YOUR ARENA.<span>YOUR LEGACY.</span></h1>
-<p class="lead">Step into the competition. Discover Free Fire tournaments, find your game mode and take your place in the arena with Elite FF Tournaments.</p>
+<p class="lead">Step into the competition. Discover Free Fire tournaments, find your game mode and take your place in the arena with ESPORTIX.</p>
 <div class="hero-actions">
-<a class="btn" href="https://elite-ff-tournaments-nine.vercel.app/user.html">ENTER PLAYER APP <span aria-hidden="true">↗</span></a>
+<a class="btn" href="https://elite-ff-tournaments-nine.vercel.app/user.html?app=esportix">ENTER PLAYER APP <span aria-hidden="true">↗</span></a>
 <a class="btn secondary" href="https://github.com/musaibmalik-creator/elite-ff-tournaments/releases/download/android-native-beta/ESPORTIX.apk" download>DOWNLOAD ANDROID APK ↓</a>
 <a class="btn secondary" href="#modes">EXPLORE GAME MODES</a>
 </div>
@@ -132,7 +132,7 @@ footer{border-top:1px solid var(--line);padding:25px 0;color:#777;font-size:11px
 <section class="section wrap" id="how">
 <div class="section-head"><div class="overline">Start your journey</div><h2>Three steps. One arena.</h2><p>Get into the player platform and follow your tournament journey.</p></div>
 <div class="steps">
-<article class="step"><div class="step-no">01 / JOIN</div><h3>Create your player account</h3><p>Open the Player App and sign in or create your Elite FF account.</p></article>
+<article class="step"><div class="step-no">01 / JOIN</div><h3>Create your player account</h3><p>Open the Player App and sign in or create your ESPORTIX account.</p></article>
 <article class="step"><div class="step-no">02 / COMPETE</div><h3>Explore available matches</h3><p>Check tournament details, entry requirements and available slots in the app.</p></article>
 <article class="step"><div class="step-no">03 / RISE</div><h3>Track your tournament</h3><p>Follow match updates and manage your player wallet from your account.</p></article>
 </div>
@@ -140,8 +140,8 @@ footer{border-top:1px solid var(--line);padding:25px 0;color:#777;font-size:11px
 <section class="callout wrap">
 <div class="overline">The next match is calling</div>
 <h2>Ready to enter the arena?</h2>
-<p>Your next tournament journey starts inside the Elite FF Player App. Sign in, explore the matches and get ready to compete.</p>
-<a class="btn" href="https://elite-ff-tournaments-nine.vercel.app/user.html">OPEN ESPORTIX PLAYER APP ↗</a>
+<p>Your next tournament journey starts inside the ESPORTIX Player App. Sign in, explore the matches and get ready to compete.</p>
+<a class="btn" href="https://elite-ff-tournaments-nine.vercel.app/user.html?app=esportix">OPEN ESPORTIX PLAYER APP ↗</a>
 </section>
 </main>
 <div class="install-panel" id="iphonePanel" role="dialog" aria-modal="true" aria-labelledby="iphoneTitle">
@@ -149,18 +149,18 @@ footer{border-top:1px solid var(--line);padding:25px 0;color:#777;font-size:11px
 <div class="overline">iPhone · Safari</div>
 <h3 id="iphoneTitle">Add ESPORTIX to your Home Screen</h3>
 <p>iPhone par website ko app icon ki tarah rakhne ke liye Safari mein ye steps follow karo:</p>
-<ol><li>Is website ko <strong>Safari</strong> mein open karo.</li><li>Bottom bar par <strong>Share</strong> icon (square with arrow ↑) tap karo.</li><li>Menu mein <strong>Add to Home Screen</strong> select karo.</li><li>Name “Elite FF” rehne do aur <strong>Add</strong> tap karo.</li></ol>
-<p>Ab Elite FF ka icon iPhone Home Screen par aa jayega.</p>
+<ol><li>Is website ko <strong>Safari</strong> mein open karo.</li><li>Bottom bar par <strong>Share</strong> icon (square with arrow ↑) tap karo.</li><li>Menu mein <strong>Add to Home Screen</strong> select karo.</li><li>Name “ESPORTIX” set karo aur <strong>Add</strong> tap karo.</li></ol>
+<p>Ab ESPORTIX ka icon iPhone Home Screen par aa jayega.</p>
 <button class="btn close" id="closeIphonePanel" type="button">GOT IT</button>
 </div>
 </div>
-<footer><div class="wrap footer-inner"><span>© <span id="year"></span> ESPORTIX. All rights reserved.</span><div class="footer-links"><a href="https://elite-ff-tournaments-nine.vercel.app/user.html">Player App</a><a href="https://elite-ff-admin.vercel.app/">Admin Portal</a></div></div></footer>
+<footer><div class="wrap footer-inner"><span>© <span id="year"></span> ESPORTIX. All rights reserved.</span><div class="footer-links"><a href="https://elite-ff-tournaments-nine.vercel.app/user.html?app=esportix">Player App</a><a href="https://elite-ff-admin.vercel.app/">Admin Portal</a></div></div></footer>
 <script>
 document.getElementById("year").textContent=new Date().getFullYear();
 // Carry a referral ID from the public landing page into the player signup flow.
 const referralId=new URLSearchParams(window.location.search).get("ref");
 if(referralId && /^[0-9a-f-]{36}$/i.test(referralId)){
- document.querySelectorAll('a[href^="https://elite-ff-tournaments-nine.vercel.app/user.html"]').forEach(link=>{
+ document.querySelectorAll('a[href^="https://elite-ff-tournaments-nine.vercel.app/user.html?app=esportix"]').forEach(link=>{
   link.href="https://elite-ff-tournaments-nine.vercel.app/signup.html?ref="+encodeURIComponent(referralId);
  });
 }
@@ -174,7 +174,7 @@ installBtn.addEventListener("click",async()=>{
  else {document.getElementById("iphonePanel").classList.add("show");document.getElementById("iphoneTitle").textContent="Install ESPORTIX";document.querySelector("#iphonePanel .install-card p").textContent="Android Chrome mein browser ke ⋮ menu ko kholo aur Install app ya Add to Home screen select karo. iPhone par Safari ke Share menu se Add to Home Screen choose karo.";}
 });
 const panel=document.getElementById("iphonePanel");
-document.getElementById("iphoneHelpBtn").addEventListener("click",()=>{document.getElementById("iphoneTitle").textContent="Add Elite FF to your Home Screen";document.querySelector("#iphonePanel .install-card p").textContent="iPhone par website ko app icon ki tarah rakhne ke liye Safari mein ye steps follow karo:";panel.classList.add("show");});
+document.getElementById("iphoneHelpBtn").addEventListener("click",()=>{document.getElementById("iphoneTitle").textContent="Add ESPORTIX to your Home Screen";document.querySelector("#iphonePanel .install-card p").textContent="iPhone par website ko app icon ki tarah rakhne ke liye Safari mein ye steps follow karo:";panel.classList.add("show");});
 document.getElementById("closeIphonePanel").addEventListener("click",()=>panel.classList.remove("show"));
 panel.addEventListener("click",event=>{if(event.target===panel)panel.classList.remove("show");});
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));}
