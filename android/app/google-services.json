@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1024385083938",
+    "project_id": "elite-ff-tournaments01",
+    "storage_bucket": "elite-ff-tournaments01.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1024385083938:android:2c207869251babdc89387b",
+        "android_client_info": {
+          "package_name": "com.elitefftournaments.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDT7DAMWschWNf8Iz7CPwTY7S0sf0QztCs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
