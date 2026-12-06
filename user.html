@@ -57,7 +57,10 @@ button{cursor:pointer}
 #appSection.paymentMode .topbar,#appSection.paymentMode .bottomNav{display:none!important}
 #appSection.paymentMode>.container{width:100%;max-width:100%;height:100vh;height:100dvh;overflow-y:auto;padding:18px 16px 24px!important;margin:0}
 #appSection.paymentMode #depositPaymentSection{display:block!important;min-height:100%;padding:0!important;margin:0 auto;max-width:620px}
-#appSection.paymentMode #depositPaymentSection .depositPaymentCard{width:100%;max-width:100%;margin:0 auto;padding:20px 17px;border:1px solid #8a6a00;border-radius:18px;background:#121212}
+#appSection.paymentMode #depositPaymentSection .depositPaymentCard{width:100%;max-width:100%;min-height:100dvh;margin:0 auto;padding:18px 17px 28px;border:0;border-radius:0;background:#080808;display:flex;flex-direction:column;justify-content:flex-start}
+#appSection.paymentMode #depositPaymentSection .depositPaymentCard>div:first-of-type{margin:auto 0}
+#appSection.paymentMode #depositPaymentSection .depositPaymentCard .upi{margin-bottom:4px}
+#appSection.paymentMode #depositPaymentSection .depositPaymentCard .input{margin-top:22px}
 #appSection.paymentMode #depositSection,
 #appSection.paymentMode #homeSection,
 #appSection.paymentMode #withdrawSection{display:none!important}
@@ -813,23 +816,14 @@ body{min-height:100vh;min-height:100dvh;}
 </div>
 
 <div id="depositPaymentSection" class="section">
-<div class="formBox depositPaymentCard">
-  <h2 class="sectionTitle" style="margin-top:0">ADD MONEY TO WALLET</h2>
-  <div class="depositPaymentNotice">Temporary platform fee: 10% · Minimum deposit ₹10</div>
-  <h3 class="depositPaymentHeading">COMPLETE YOUR PAYMENT</h3>
-  <div class="depositPaymentTotals">
-    <div>Wallet credit: <strong id="depositPayCredit">₹0.00</strong></div>
-    <div>Platform fee (10%): <strong id="depositPayFee">₹0.00</strong></div>
-    <div class="depositPayTotal">Total to pay: <strong id="depositPayTotal">₹0.00</strong></div>
-  </div>
-  <div class="depositScanLabel">SCAN &amp; PAY WITH ANY UPI APP</div>
+<div class="depositPaymentCard">
+  <button type="button" class="btn btnDark" style="width:auto;margin:0 0 20px;padding:10px 18px" onclick="backToDepositAmount()">← BACK</button>
   <div style="text-align:center">
-    <canvas id="depositUPIQR" width="410" height="410" role="img" aria-label="UPI payment QR code" style="display:block;width:min(100%,300px);height:auto;aspect-ratio:1;margin:0 auto 12px;background:#fff;border:7px solid #08b6dc;border-radius:12px;padding:8px"></canvas>
-    <div style="color:#aaa;font-size:13px">UPI ID</div>
+    <canvas id="depositUPIQR" width="410" height="410" role="img" aria-label="UPI payment QR code" style="display:block;width:min(100%,300px);height:auto;aspect-ratio:1;margin:0 auto 18px;background:#fff;border:7px solid #08b6dc;border-radius:12px;padding:8px"></canvas>
+    <div style="color:#aaa;font-size:13px;margin-bottom:6px">UPI ID</div>
     <div class="upi">elightffarena@ptaxis</div>
-    <button class="copyBtn" type="button" onclick="copyUPI()">📋 COPY UPI ID</button>
   </div>
-  <input id="depositUTR" class="input" type="text" inputmode="text" autocomplete="off" maxlength="100" required placeholder="Enter UTR / Transaction ID">
+  <input id="depositUTR" class="input" type="text" inputmode="text" autocomplete="off" maxlength="100" required placeholder="Enter UTR Number" style="margin-top:22px">
   <button id="depositButton" class="btn btnGold" onclick="submitDeposit()">SUBMIT DEPOSIT</button>
   <div id="depositMessage" class="message"></div>
 </div>
@@ -2973,6 +2967,13 @@ alert("UPI ID: "+upi);
 
 let pendingDepositAmount = 0;
 
+function backToDepositAmount(){
+  document.getElementById("depositUTR").value="";
+  setMessage("depositMessage","");
+  document.getElementById("depositStepAmount").style.display="block";
+  showOnly("depositSection");
+}
+
 function continueDepositToPayment(){
   if(!currentUser){
     setMessage("depositMessage","Pehle login karo.");
@@ -2984,10 +2985,6 @@ function continueDepositToPayment(){
     return;
   }
   pendingDepositAmount=Math.round((amount+Number.EPSILON)*100)/100;
-  const fee=Math.round((pendingDepositAmount*0.10+Number.EPSILON)*100)/100;
-  document.getElementById("depositPayCredit").textContent="₹"+pendingDepositAmount.toFixed(2);
-  document.getElementById("depositPayFee").textContent="₹"+fee.toFixed(2);
-  document.getElementById("depositPayTotal").textContent="₹"+(pendingDepositAmount+fee).toFixed(2);
   document.getElementById("depositUTR").value="";
   document.getElementById("depositStepAmount").style.display="none";
   renderDepositUPIQR();
@@ -3045,17 +3042,21 @@ async function submitDeposit(){
 
   document.getElementById("depositAmount").value="";
   document.getElementById("depositUTR").value="";
-  
   pendingDepositAmount=0;
-  document.getElementById("depositStepAmount").style.display="block";
-  showOnly("depositSection");
+  setMessage("depositMessage","");
 
-  setMessage(
-    "depositAmountMessage",
-    "✅ Deposit request submitted! Admin will verify your UTR. Wallet balance will be credited only after admin approval."
-  );
+  const successMessage=document.createElement("div");
+  successMessage.textContent="✓ DEPOSIT SUBMITTED SUCCESSFULLY";
+  successMessage.style.cssText="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.94);color:#ffc107;font-size:22px;font-weight:900;text-align:center";
+  document.body.appendChild(successMessage);
+
   await loadWallet();
   await loadUserNotifications(false);
+  window.setTimeout(()=>{
+    successMessage.remove();
+    document.getElementById("depositStepAmount").style.display="block";
+    showOnly("depositSection");
+  },1100);
 }
 
 /* PLAYER BANK STATEMENT UPLOAD: only after 3 days on approved withdrawals */
