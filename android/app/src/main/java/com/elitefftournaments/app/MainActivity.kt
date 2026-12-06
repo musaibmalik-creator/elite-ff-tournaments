@@ -384,6 +384,7 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
     var leaderboard by remember { mutableStateOf(listOf<JSONObject>()) }
     var ffName by remember { mutableStateOf("") }
     var ffUid by remember { mutableStateOf("") }
+    var publicUid by remember { mutableStateOf("") }
     var joinedMatches by remember { mutableIntStateOf(0) }
     var playedMatches by remember { mutableIntStateOf(0) }
     var totalKills by remember { mutableIntStateOf(0) }
@@ -435,10 +436,11 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                 wallet = if (walletRows.length() > 0) "₹" + walletRows.getJSONObject(0).optDouble("balance", 0.0).let { String.format("%.2f", it) } else "₹0.00"
                 val matches = Backend.loadRows("/rest/v1/tournaments?select=id,name,sport,description,entry_fee,prize_pool,max_teams,status,starts_at,cs_mode,image_url,per_kill,map_name,booyah_reward&order=starts_at.asc&limit=50", activeToken)
                 tournaments = (0 until matches.length()).map { matches.getJSONObject(it) }
-                val profile = Backend.loadRows("/rest/v1/profiles?select=ff_name,ff_uid&id=eq.$activeUserId&limit=1", activeToken)
+                val profile = Backend.loadRows("/rest/v1/profiles?select=ff_name,ff_uid,public_uid&id=eq.$activeUserId&limit=1", activeToken)
                 if (profile.length() > 0) {
                     ffName = profile.getJSONObject(0).optString("ff_name")
                     ffUid = profile.getJSONObject(0).optString("ff_uid")
+                    publicUid = profile.getJSONObject(0).optString("public_uid")
                 }
                 val joined = Backend.loadRows("/rest/v1/players?select=id&user_id=eq.$activeUserId&tournament_id=not.is.null", activeToken)
                 joinedMatches = joined.length()
@@ -790,7 +792,7 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                         "SUPPORT" -> SupportScreen()
                         "TERMS" -> TermsScreen()
                         "PROFILE" -> PlayerProfileScreen(
-                            email = email, userId = userId, balance = wallet, name = ffName, uid = ffUid,
+                            email = email, userId = userId, publicUid = publicUid, balance = wallet, name = ffName, uid = ffUid,
                             joined = joinedMatches, played = playedMatches, kills = totalKills, wins = totalWins, earnings = earnings,
                             onName = { ffName = it }, onUid = { ffUid = it },
                             onSettings = { page = "SETTINGS" },
@@ -2601,7 +2603,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.ContactScreen(onBack:
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.PlayerProfileScreen(email: String, userId: String, balance: String, name: String, uid: String, joined: Int, played: Int, kills: Int, wins: Int, earnings: String, onName: (String) -> Unit, onUid: (String) -> Unit, onSettings: () -> Unit, onSupport: () -> Unit, onTerms: () -> Unit, onContact: () -> Unit, onSave: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
+private fun androidx.compose.foundation.layout.ColumnScope.PlayerProfileScreen(email: String, userId: String, publicUid: String, balance: String, name: String, uid: String, joined: Int, played: Int, kills: Int, wins: Int, earnings: String, onName: (String) -> Unit, onUid: (String) -> Unit, onSettings: () -> Unit, onSupport: () -> Unit, onTerms: () -> Unit, onContact: () -> Unit, onSave: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
             .padding(horizontal = 15.dp, vertical = 12.dp),
@@ -2620,6 +2622,17 @@ private fun androidx.compose.foundation.layout.ColumnScope.PlayerProfileScreen(e
             )
         ) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text("UID", color = Muted, fontSize = 10.sp, letterSpacing = 0.5.sp)
+                        Text(publicUid.ifBlank { "------" }, color = Gold, fontSize = 19.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 4.dp))
+                    }
+                    Column(Modifier.weight(1.4f)) {
+                        Text("GMAIL", color = Muted, fontSize = 10.sp, letterSpacing = 0.5.sp)
+                        Text(email.ifBlank { "-" }, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 6.dp))
+                    }
+                }
+                Divider(color = Color(0xFF292929))
                 Text("PLAYER STATISTICS", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Black)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     StatCard("MATCHES JOINED", joined.toString(), Modifier.weight(1f))
@@ -2630,7 +2643,6 @@ private fun androidx.compose.foundation.layout.ColumnScope.PlayerProfileScreen(e
                     StatCard("MATCHES WON", wins.toString(), Modifier.weight(1f))
                 }
                 StatCard("TOTAL EARNINGS", earnings, Modifier.fillMaxWidth())
-                ProfileInfoRow("EMAIL", email.ifBlank { "-" })
                 ProfileInfoRow("BALANCE", balance, valueColor = Gold, emphasized = true)
 
                 Text("FREE FIRE PLAYER DETAILS", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
