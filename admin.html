@@ -2328,7 +2328,7 @@ async function loadAdminWalletAdjustments(){
   const map=new Map((profiles||[]).map(p=>[p.id,p]));
   box.innerHTML=data.map(tx=>{
     const p=map.get(tx.user_id)||{},amount=Number(tx.amount||0);
-    return '<div class="payment-history-card" style="margin:9px 0;padding:12px"><strong>'+escapeHtml(p.display_name||p.ff_name||"Player")+'</strong><div style="font-size:12px;color:#a1a1aa;overflow-wrap:anywhere">'+escapeHtml(p.email||"Email unavailable")+'</div><div style="font-size:18px;color:'+(amount>=0?'#34d399':'#fda4af')+'">'+(amount>=0?'+':'−')+'₹'+Math.abs(amount).toFixed(2)+'</div><div>'+escapeHtml(tx.description||"Admin wallet adjustment")+'</div><small>'+new Date(tx.created_at).toLocaleString("en-IN")+'</small></div>';
+    return '<div class="payment-history-card" style="margin:9px 0;padding:12px"><strong>'+escapeHtml(p.display_name||p.ff_name||"Player")+'</strong><div style="font-size:15px;color:#fbbf24;font-weight:900;letter-spacing:1px">UID: '+escapeHtml(p.public_uid||"Not assigned")+'</div><div style="font-size:12px;color:#a1a1aa;overflow-wrap:anywhere">'+escapeHtml(p.email||"Email unavailable")+'</div><div style="font-size:18px;color:'+(amount>=0?'#34d399':'#fda4af')+'">'+(amount>=0?'+':'−')+'₹'+Math.abs(amount).toFixed(2)+'</div><div>'+escapeHtml(tx.description||"Admin wallet adjustment")+'</div><small>'+new Date(tx.created_at).toLocaleString("en-IN")+'</small></div>';
   }).join("");
 }
 
