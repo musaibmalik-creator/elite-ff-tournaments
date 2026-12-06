@@ -700,8 +700,9 @@ private fun EsporTixApp(deepLink: String? = null) {
 @Composable
 private fun NativeSplashScreen() {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val logo = remember { androidx.compose.ui.res.ImageBitmap.imageResource(context.resources, R.drawable.ic_launcher) }
 
-    // Keep the supplied intro sound synchronized with the 4.35-second reference animation.
+    // Play the supplied intro sound with the reference-length splash.
     DisposableEffect(context) {
         var player: android.media.MediaPlayer? = null
         var audioFile: java.io.File? = null
@@ -734,126 +735,72 @@ private fun NativeSplashScreen() {
         }
     }
 
-    // Reference timing: clean mark first, several strong RGB tear bursts, then a crisp settle.
-    val reveal = remember { androidx.compose.animation.core.Animatable(0f) }
+    val progress = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(Unit) {
-        reveal.animateTo(
-            1f,
-            animationSpec = androidx.compose.animation.core.tween(
-                durationMillis = 4350,
-                easing = androidx.compose.animation.core.LinearEasing
-            )
-        )
+        progress.animateTo(1f, animationSpec = androidx.compose.animation.core.tween(
+            durationMillis = 4350,
+            easing = androidx.compose.animation.core.LinearEasing
+        ))
     }
-    val p = reveal.value
-    val active = if (p in 0.34f..0.86f) {
-        (0.35f + 0.65f * kotlin.math.abs(kotlin.math.sin(p * 43f))).coerceIn(0f, 1f)
+    val p = progress.value
+    // Glitches happen in short bursts: the mark itself breaks and jumps, never glowing at the sides.
+    val window = if (p in 0.31f..0.84f) 1f else 0f
+    val burst = if (window > 0f) {
+        val wave = kotlin.math.abs(kotlin.math.sin(p * 61f))
+        if (wave > 0.48f) ((wave - 0.48f) / 0.52f).coerceIn(0f, 1f) else 0f
     } else 0f
-    val settle = ((p - 0.78f) / 0.18f).coerceIn(0f, 1f)
-    val ghost = active * (1f - settle * 0.96f)
-    val shake = kotlin.math.sin(p * 191f) * 17f * active
-    val pulse = 1f + (kotlin.math.sin(p * 83f) * 0.045f * active)
+    val settle = ((p - 0.78f) / 0.17f).coerceIn(0f, 1f)
+    val shift = kotlin.math.sin(p * 233f) * 22f * burst
+    val sourceWidth = logo.width
+    val sourceHeight = logo.height
 
-    Box(
-        Modifier.fillMaxSize().background(Color.White)
-    ) {
-        // Keep the emblem on the same central axis as the reference clip.
-        Box(
-            Modifier.align(Alignment.Center).offset(y = (-18).dp).size(236.dp),
-            contentAlignment = Alignment.Center
+    Box(Modifier.fillMaxSize().background(Color.White)) {
+        androidx.compose.foundation.Canvas(
+            Modifier.align(Alignment.Center).offset(y = (-18).dp).size(236.dp)
         ) {
-            Image(
-                painterResource(com.elitefftournaments.app.R.drawable.ic_launcher),
-                contentDescription = null,
-                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
-                    Color(0xFF00C8FF),
-                    blendMode = androidx.compose.ui.graphics.BlendMode.SrcIn
-                ),
-                modifier = Modifier.size(164.dp).graphicsLayer {
-                    translationX = -19f - shake
-                    translationY = 5f + kotlin.math.sin(p * 121f) * 8f * active
-                    rotationZ = -2.5f * active
-                    scaleX = pulse
-                    scaleY = pulse
-                    alpha = ghost * 0.92f
-                }
-            )
-            Image(
-                painterResource(com.elitefftournaments.app.R.drawable.ic_launcher),
-                contentDescription = null,
-                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
-                    Color(0xFFFF3158),
-                    blendMode = androidx.compose.ui.graphics.BlendMode.SrcIn
-                ),
-                modifier = Modifier.size(164.dp).graphicsLayer {
-                    translationX = 19f + shake
-                    translationY = -5f - kotlin.math.sin(p * 109f) * 7f * active
-                    rotationZ = 2.2f * active
-                    scaleX = 1.015f
-                    scaleY = 1.015f
-                    alpha = ghost * 0.88f
-                }
-            )
+            val baseSize = minOf(size.width, size.height) * (0.70f + 0.03f * settle)
+            val left = (size.width - baseSize) / 2f
+            val top = (size.height - baseSize) / 2f
+            val dst = androidx.compose.ui.unit.IntSize(baseSize.toInt(), baseSize.toInt())
+            val origin = androidx.compose.ui.unit.IntOffset(left.toInt(), top.toInt())
 
-            // Brief displaced black echoes create the fragmented double-image moments.
-            Image(
-                painterResource(com.elitefftournaments.app.R.drawable.ic_launcher),
-                contentDescription = null,
-                modifier = Modifier.size(164.dp).graphicsLayer {
-                    translationX = shake * 0.72f
-                    translationY = kotlin.math.sin(p * 157f) * 12f * active
-                    rotationZ = kotlin.math.sin(p * 71f) * 1.8f * active
-                    alpha = ghost * 0.52f
-                }
-            )
+            // Clean logo remains visible underneath every distortion burst.
+            drawImage(logo, dstOffset = origin, dstSize = dst)
 
-            Image(
-                painterResource(com.elitefftournaments.app.R.drawable.ic_launcher),
-                contentDescription = "ESPORTIX logo",
-                modifier = Modifier.size(164.dp).graphicsLayer {
-                    val scale = 0.90f + 0.10f * settle
-                    scaleX = scale
-                    scaleY = scale
-                    translationX = shake * 0.16f
-                    alpha = if (p < 0.34f) 1f else (0.30f + 0.70f * settle)
+            if (burst > 0.02f) {
+                // Slice the actual logo bitmap into horizontal strips and offset each strip.
+                // This produces a digital tearing/glitch, not decorative RGB light bars.
+                val strips = 11
+                for (i in 0 until strips) {
+                    val y0 = (sourceHeight * i / strips)
+                    val y1 = (sourceHeight * (i + 1) / strips)
+                    val h = (y1 - y0).coerceAtLeast(1)
+                    val local = kotlin.math.sin(p * 137f + i * 2.31f)
+                    val amount = (if (i % 3 == 0) 1.0f else 0.55f) * burst
+                    val dx = (local * 34f * amount).toInt()
+                    val dy = (local * 2.5f * amount).toInt()
+                    drawImage(
+                        image = logo,
+                        srcOffset = androidx.compose.ui.unit.IntOffset(0, y0),
+                        srcSize = androidx.compose.ui.unit.IntSize(sourceWidth, h),
+                        dstOffset = androidx.compose.ui.unit.IntOffset(origin.x + dx, origin.y + (baseSize * y0 / sourceHeight).toInt() + dy),
+                        dstSize = androidx.compose.ui.unit.IntSize(dst.width, (baseSize * h / sourceHeight).toInt().coerceAtLeast(1))
+                    )
                 }
-            )
 
-            // Repeated horizontal tearing bands, moving independently like the reference.
-            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                if (active > 0f) {
-                    val bandCount = 7
-                    for (i in 0 until bandCount) {
-                        val phase = p * (37f + i * 8f) + i * 1.73f
-                        val y = size.height * (0.17f + (i / (bandCount - 1f)) * 0.66f) +
-                            kotlin.math.sin(phase) * size.height * 0.035f
-                        val width = size.width * (0.36f + 0.48f * kotlin.math.abs(kotlin.math.sin(phase * 1.7f)))
-                        val x = (size.width - width) * (0.5f + kotlin.math.sin(phase * 0.83f) * 0.20f)
-                        val h = if (i % 2 == 0) 4.dp.toPx() else 2.5.dp.toPx()
-                        drawRect(
-                            Color(0xFF00C8FF).copy(alpha = 0.58f * active),
-                            topLeft = androidx.compose.ui.geometry.Offset(x + shake, y),
-                            size = androidx.compose.ui.geometry.Size(width, h)
-                        )
-                        drawRect(
-                            Color(0xFFFF3158).copy(alpha = 0.48f * active),
-                            topLeft = androidx.compose.ui.geometry.Offset(x - shake * 0.8f, y + h * 1.6f),
-                            size = androidx.compose.ui.geometry.Size(width * 0.82f, h * 0.72f)
-                        )
-                    }
-                }
+                // A few hard-edged missing-data cuts inside the mark sell the broken signal.
+                val cutY = size.height * (0.22f + kotlin.math.abs(kotlin.math.sin(p * 89f)) * 0.55f)
+                drawRect(Color.White, topLeft = androidx.compose.ui.geometry.Offset(left - 2f, cutY), size = androidx.compose.ui.geometry.Size(baseSize * 0.42f, 2.2.dp.toPx()))
+                drawRect(Color.White, topLeft = androidx.compose.ui.geometry.Offset(left + baseSize * 0.53f, cutY + 5.dp.toPx()), size = androidx.compose.ui.geometry.Size(baseSize * 0.31f, 1.5.dp.toPx()))
             }
         }
 
-        // The reference holds the tagline low on the white screen, not directly under the icon.
         Column(
             Modifier.align(Alignment.BottomCenter).padding(start = 18.dp, end = 18.dp, bottom = 62.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                "ESPORTIX",
-                color = Color(0xFF080808),
-                fontSize = 25.sp,
+                "ESPORTIX", color = Color(0xFF080808), fontSize = 25.sp,
                 fontWeight = FontWeight.Black,
                 fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
                 letterSpacing = 1.1.sp,
@@ -863,10 +810,8 @@ private fun NativeSplashScreen() {
                 }
             )
             Text(
-                "INDIA'S NO.1 ESPORTS APP",
-                color = Color(0xFF242424),
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Black,
+                "INDIA'S NO.1 ESPORTS APP", color = Color(0xFF242424),
+                fontSize = 10.sp, fontWeight = FontWeight.Black,
                 fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
                 letterSpacing = 0.65.sp,
                 modifier = Modifier.padding(top = 3.dp).graphicsLayer {
