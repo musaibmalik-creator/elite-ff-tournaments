@@ -867,6 +867,21 @@ button:active{transform:scale(.985)}
 </div>
 <div id="userNotificationsList"><div class="empty">Loading notifications...</div></div>
 
+
+
+
+</div>
+
+
+
+  
+
+
+<!-- PROFILE NOTIFICATION SETTINGS: kept separate from the bell-icon inbox -->
+<div id="profileNotificationsSection" class="section">
+<button class="btn btnDark" type="button" onclick="showOnly('profileSection')" style="margin-bottom:12px;">← BACK TO PROFILE</button>
+<h2 class="sectionTitle">🔔 NOTIFICATION SETTINGS</h2>
+<p style="color:#999;font-size:12px;line-height:1.6;margin:-5px 0 14px;">Choose which ESPORTIX alerts you want to receive on this account. These settings are separate from your notification inbox.</p>
 <!-- NOTIFICATION PREFERENCES -->
 <div id="notificationPreferences" style="margin:10px 0;padding:16px;border:1px solid #514000;border-radius:15px;background:linear-gradient(145deg,#191919,#0d0d0d);">
   <h3 style="color:#ffc107;font-size:16px;margin-bottom:6px;">🔔 NOTIFICATION SETTINGS</h3>
@@ -884,14 +899,7 @@ button:active{transform:scale(.985)}
   </div>
   <div id="notificationPrefsMessage" style="min-height:18px;margin-top:8px;color:#ffc107;font-size:12px;">Loading notification settings...</div>
 </div>
-
-
 </div>
-
-
-
-  
-
 
 <!-- PROFILE -->
 
@@ -994,8 +1002,8 @@ SAVE FREE FIRE DETAILS
 
 
 <!-- NOTIFICATION INBOX SHORTCUT -->
-<button class="btn btnDark" type="button" onclick="showOnly('notificationsSection')" style="width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;margin:18px 0 10px;padding:16px;border:1px solid #ffc107;color:#ffc107;">
-  <span><strong>🔔 NOTIFICATIONS</strong><small style="display:block;color:#aaa;font-size:11px;margin-top:4px;">Tap to open your notification inbox</small></span>
+<button class="btn btnDark" type="button" onclick="showOnly('profileNotificationsSection')" style="width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;margin:18px 0 10px;padding:16px;border:1px solid #ffc107;color:#ffc107;">
+  <span><strong>🔔 NOTIFICATIONS</strong><small style="display:block;color:#aaa;font-size:11px;margin-top:4px;">Manage your notification settings</small></span>
   <span style="display:flex;align-items:center;gap:9px;"><span id="profileNotificationCount" style="display:none;background:#e53935;color:#fff;border-radius:20px;padding:3px 8px;font-size:11px;">0</span><span style="font-size:22px;">›</span></span>
 </button>
 
