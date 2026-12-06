@@ -931,6 +931,12 @@ body{min-height:100vh;min-height:100dvh;}
 
 <div class="profileBox">
 
+<!-- PLAYER IDENTITY -->
+<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:12px;margin:8px 0 16px;padding:14px;background:#171717;border:1px solid #3a320f;border-radius:12px;">
+  <div style="min-width:0"><div style="font-size:11px;color:#aaa;font-weight:800;letter-spacing:.6px">UID</div><div id="profilePublicUID" style="font-size:22px;color:#ffc107;font-weight:900;letter-spacing:1px;margin-top:6px">------</div></div>
+  <div style="min-width:0"><div style="font-size:11px;color:#aaa;font-weight:800;letter-spacing:.6px">GMAIL</div><div id="profileEmail" style="font-size:13px;color:#fff;overflow-wrap:anywhere;margin-top:8px">-</div></div>
+</div>
+
 <!-- PLAYER STATISTICS -->
 
 <h3 class="sectionTitle">PLAYER STATISTICS</h3>
@@ -964,11 +970,6 @@ body{min-height:100vh;min-height:100dvh;}
 
 </div>
 
-
-<div class="profileRow">
-<div class="profileLabel">EMAIL</div>
-<div id="profileEmail" class="profileValue">-</div>
-</div>
 
 <div class="profileRow">
 <div class="profileLabel">BALANCE</div>
@@ -1890,6 +1891,7 @@ async function loadProfile(){
   if(!currentUser) return;
 
   const email = document.getElementById("profileEmail");
+  const publicUID = document.getElementById("profilePublicUID");
   const uid = document.getElementById("profileUID");
   const uidInput = document.getElementById("ffUidInput");
 
@@ -1906,7 +1908,7 @@ async function loadProfile(){
 const {data: profile, error: profileError} =
   await supabaseClient
     .from("profiles")
-    .select("ff_name,ff_uid")
+    .select("ff_name,ff_uid,public_uid")
     .eq("id", currentUser.id)
     .maybeSingle();
 
@@ -1934,6 +1936,7 @@ if(!profileError){
   if(!profileError){
     if(ffName) ffName.textContent = profile?.ff_name || "Not Added";
     if(uid) uid.textContent = profile?.ff_uid || "Not Added";
+    if(publicUID) publicUID.textContent = profile?.public_uid || "------";
   }else{
     console.error("Profile Free Fire details load error:",profileError);
     if(ffName) ffName.textContent = "Unable to load";
