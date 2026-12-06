@@ -1774,9 +1774,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                 OutlinedButton(onClick = { depositStep = 1 }, modifier = Modifier.fillMaxWidth()) { Text("CHANGE AMOUNT", color = Gold) }
                             } else {
                                 Text("PAYMENT COMPLETED?", color = Color(0xFF58D68D), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
-                                Text("UPI payment ke baad UTR enter kar sakte ho. UTR optional hai; bina UTR ke bhi request submit hogi.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                                Text("UPI payment ke baad UTR enter karo.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                                 Text("Wallet credit ₹${"%.2f".format(numeric)}  ·  Total paid ₹${"%.2f".format(total)}", color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
-                                OutlinedTextField(utr, { utr = it }, Modifier.fillMaxWidth().padding(top = 10.dp), label = { Text("UTR / Transaction ID (required)") }, singleLine = true)
+                                OutlinedTextField(utr, { utr = it }, Modifier.fillMaxWidth().padding(top = 10.dp), label = { Text("UTR") }, singleLine = true)
                                 OutlinedButton(onClick = { screenshotPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (proofUri == null) "ADD PAYMENT SCREENSHOT (OPTIONAL)" else "SCREENSHOT SELECTED", color = Gold) }
                                 Button(onClick = {
                                     scope.launch {
@@ -2017,8 +2017,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         value = utr,
                         onValueChange = { utr = it },
                         modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
-                        placeholder = { Text("Enter UTR / Transaction ID (optional)") },
-                        label = { Text("Payment reference (optional)") },
+                        placeholder = { Text("Enter UTR") },
+                        label = { Text("UTR") },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp)
                     )
@@ -2039,7 +2039,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                     val response = Backend.requestAsync("/rest/v1/deposits?select=id", token, "POST", body, "return=representation")
                                     val rows = JSONArray(response)
                                     if (rows.length() == 0) throw IOException("Deposit request was not created.")
-                                    note = if (utr.trim().isBlank()) "Deposit request submitted without UTR. Admin payment verification ke baad wallet credit hoga." else "Deposit request submitted. Admin verification ke baad wallet credit hoga."
+                                    note = "Deposit request submitted. Admin payment verification ke baad wallet credit hoga."
                                     utr = ""
                                     amount = ""
                                     proofUri = null
@@ -2087,7 +2087,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                     if (note.isNotBlank() && depositStep == 2) {
                         Text(note, color = Color(0xFFFF7777), fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
                     }
-                    Text("UTR optional hai. Bina UTR ke bhi request submit hogi; wallet credit admin payment verification ke baad hoga.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 14.dp, bottom = 12.dp))
+                    Text("Enter your UTR after completing the payment.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 14.dp, bottom = 12.dp))
                 }
             }
         }
