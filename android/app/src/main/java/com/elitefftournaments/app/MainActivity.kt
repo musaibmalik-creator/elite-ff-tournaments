@@ -1386,9 +1386,33 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
     var loading by remember { mutableStateOf(false) }
     var joining by remember { mutableStateOf(false) }
     var rulesAccepted by remember { mutableStateOf(false) }
+    var ffNameConfirmation by remember { mutableStateOf("") }
     var detailMessage by remember { mutableStateOf("") }
     var statusFilter by remember { mutableStateOf("UPCOMING") }
     val scope = rememberCoroutineScope()
+    val activeJoinedPlayers = joinedPlayers.filter {
+        it.optString("user_id").isNotBlank() &&
+            it.optString("status").lowercase() !in listOf("cancelled", "rejected", "removed", "deleted")
+    }
+    val modeForSlots = selectedMatch?.optString("sport")?.lowercase().orEmpty()
+    val capForSlots = capacity(modeForSlots)
+    val occupiedFromPlayers = activeJoinedPlayers.mapNotNull { player ->
+        val teamName = teams.firstOrNull { it.optString("id") == player.optString("team_id") }?.optString("name")
+            ?: player.optString("team_name")
+        val localSlot = player.optInt("slot_number", 1).coerceAtLeast(1)
+        when {
+            modeForSlots == "br_solo" ->
+                Regex("(\\d+)").find(teamName)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: localSlot
+            modeForSlots == "br_duo" || modeForSlots == "br_squad" ->
+                ((Regex("(\\d+)").find(teamName)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 1) - 1) * capForSlots + localSlot
+            modeForSlots.startsWith("cs_") ->
+                (if (teamName.equals("Team B", true)) capForSlots else 0) + localSlot
+            modeForSlots == "lone_wolf" -> if (teamName.equals("Team B", true)) 2 else 1
+            else -> localSlot
+        }.takeIf { it in 1..(totalSlots.coerceAtLeast(1)) }
+    }.toSet()
+    val effectiveOccupiedSlots = occupiedSlots + occupiedFromPlayers
+    val joinedCount = maxOf(occupiedSlots.size, activeJoinedPlayers.size, effectiveOccupiedSlots.size)
 
     fun capacity(mode: String): Int = when (mode.lowercase()) {
         "cs_2v2", "br_duo" -> 2
@@ -1409,6 +1433,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
         detailMessage = ""
         selectedSlot = 0
         rulesAccepted = false
+        ffNameConfirmation = ""
         joinedPlayers = emptyList()
         teams = emptyList()
         results = emptyList()
@@ -1632,12 +1657,30 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                                 Text("SLOT AVAILABILITY", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
                                 if (loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = Gold)
                                 else {
-                                    val available = (totalSlots - occupiedSlots.size).coerceAtLeast(0)
-                                    Text("Total Slots: " + totalSlots + "  •  Joined Players: " + occupiedSlots.size, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
+                                    val available = (totalSlots - joinedCount).coerceAtLeast(0)
+                                    Text("Total Slots: " + totalSlots + "  •  Joined Players: " + joinedCount, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
                                     Text(available.toString() + " SLOTS LEFT", color = if (available > 0) Color(0xFF55D68B) else Color(0xFFFF7777), fontSize = 18.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
                                     if (registered) Text("✅ YOU HAVE JOINED THIS TOURNAMENT", color = Color(0xFF55D68B), fontSize = 11.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
                                     else if (available == 0) Text("🔒 SLOT FULL — REGISTRATION CLOSED", color = Color(0xFFFF7777), fontSize = 11.sp, fontWeight = FontWeight.Black)
                                     else if (upcoming(selected)) {
+                                        Text("PLAYER NAME VERIFICATION", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 10.dp))
+                                        OutlinedTextField(
+                                            value = ffNameConfirmation,
+                                            onValueChange = { ffNameConfirmation = it.take(40) },
+                                            modifier = Modifier.fillMaxWidth().padding(top = 5.dp),
+                                            label = { Text("Enter exact Free Fire name") },
+                                            singleLine = true
+                                        )
+                                        val ffNameMatches = playerName.isNotBlank() &&
+                                            ffNameConfirmation.trim().equals(playerName.trim(), ignoreCase = true)
+                                        Text(
+                                            if (ffNameMatches) "✓ Name matches your saved Free Fire profile."
+                                            else if (playerName.isBlank()) "Pehle Profile mein apna Free Fire Name aur UID save karo."
+                                            else "Tournament mein wahi FF name use hoga jo Profile mein saved hai.",
+                                            color = if (ffNameMatches) Color(0xFF55D68B) else Color(0xFFFFB52E),
+                                            fontSize = 9.sp,
+                                            modifier = Modifier.padding(top = 5.dp)
+                                        )
                                         Text("Select any available slot. Occupied slots are disabled.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 7.dp))
                                         val mode = selected.optString("sport").lowercase()
                                         val cap = capacity(mode)
@@ -1655,7 +1698,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                                                     repeat(cap) { local ->
                                                         val slot = group * cap + local + 1
                                                         if (slot <= totalSlots) {
-                                                            val full = slot in occupiedSlots
+                                                            val full = slot in effectiveOccupiedSlots
                                                             val chosen = selectedSlot == slot
                                                             OutlinedButton(onClick = { selectedSlot = slot }, enabled = !full, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 1.dp, vertical = 3.dp), colors = ButtonDefaults.outlinedButtonColors(containerColor = if (chosen) Gold else Color.Transparent, contentColor = if (chosen) Color.Black else Color.White, disabledContentColor = Color(0xFFFF7777))) {
                                                                 Text(if (full) "FULL" else if (chosen) "✓ " + slot else slot.toString(), fontSize = 9.sp)
@@ -1670,7 +1713,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                                                     repeat(4) { col ->
                                                         val slot = rowIndex * 4 + col + 1
                                                         if (slot <= totalSlots) {
-                                                            val full = slot in occupiedSlots
+                                                            val full = slot in effectiveOccupiedSlots
                                                             val chosen = selectedSlot == slot
                                                             OutlinedButton(onClick = { selectedSlot = slot }, enabled = !full, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 1.dp, vertical = 3.dp), colors = ButtonDefaults.outlinedButtonColors(containerColor = if (chosen) Gold else Color.Transparent, contentColor = if (chosen) Color.Black else Color.White, disabledContentColor = Color(0xFFFF7777))) {
                                                                 Text(if (full) "FULL" else if (chosen) "✓ " + slot else slot.toString(), fontSize = 9.sp)
@@ -1693,9 +1736,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                     if (upcoming(selected) || ongoing(selected)) {
                         item {
                             Column {
-                                Text(if (ongoing(selected)) "PLAYER PARTICIPATION" else "JOINED PLAYERS", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
-                                if (joinedPlayers.isEmpty()) Text("Abhi kisi player ne join nahi kiya.", color = Muted, fontSize = 11.sp)
-                                joinedPlayers.forEachIndexed { index, player ->
+                                Text((if (ongoing(selected)) "PLAYER PARTICIPATION" else "JOINED PLAYERS") + " · " + activeJoinedPlayers.size, color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                                if (activeJoinedPlayers.isEmpty()) Text("Abhi kisi player ne join nahi kiya.", color = Muted, fontSize = 11.sp)
+                                activeJoinedPlayers.forEachIndexed { index, player ->
                                     val teamName = teams.firstOrNull { it.optString("id") == player.optString("team_id") }?.optString("name").orEmpty()
                                     Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(9.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
                                         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1765,7 +1808,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                                 finally { joining = false }
                             }
                         },
-                        enabled = !joining && selectedSlot > 0 && selectedSlot !in occupiedSlots && rulesAccepted,
+                        enabled = !joining && selectedSlot > 0 && selectedSlot !in effectiveOccupiedSlots &&
+                            rulesAccepted && playerName.isNotBlank() &&
+                            ffNameConfirmation.trim().equals(playerName.trim(), ignoreCase = true),
                         modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)
                     ) { Text(if (joining) "PROCESSING PAYMENT…" else "JOIN TOURNAMENT & PAY", fontWeight = FontWeight.Black) }
