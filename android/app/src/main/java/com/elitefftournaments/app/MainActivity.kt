@@ -1507,25 +1507,13 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
         }
     }
 
-    // Refresh the opened tournament automatically when its room-release window starts.
+    // Refresh the opened tournament periodically so joined slots, player names,
+    // and room credentials update without the player closing the dashboard.
     LaunchedEffect(selectedMatch?.optString("id").orEmpty()) {
-        val match = selectedMatch
-        if (match != null) {
-            val deadline = System.currentTimeMillis() + 10_000L
-            while (!registered && System.currentTimeMillis() < deadline) delay(250L)
-            if (registered) {
-                val startAt = try {
-                    java.time.OffsetDateTime.parse(match.optString("starts_at")).toInstant().toEpochMilli()
-                } catch (_: Exception) {
-                    try { java.time.Instant.parse(match.optString("starts_at")).toEpochMilli() }
-                    catch (_: Exception) { Long.MAX_VALUE }
-                }
-                if (startAt != Long.MAX_VALUE) {
-                    val waitMs = startAt - 7L * 60L * 1000L - System.currentTimeMillis()
-                    if (waitMs > 0L) delay(waitMs)
-                    if (selectedMatch?.optString("id") == match.optString("id")) loadDetails(match)
-                }
-            }
+        while (selectedMatch != null) {
+            delay(30_000L)
+            val match = selectedMatch ?: break
+            loadDetails(match)
         }
     }
 
