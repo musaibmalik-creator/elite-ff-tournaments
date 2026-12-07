@@ -360,6 +360,10 @@ private object Backend {
         request("/auth/v1/user", token, "PUT", JSONObject().put("password", password))
     }
 
+    suspend fun updateUsername(token: String, username: String) = withContext(Dispatchers.IO) {
+        request("/auth/v1/user", token, "PUT", JSONObject().put("data", JSONObject().put("username", username)))
+    }
+
     suspend fun updateAccount(token: String, name: String, newEmail: String, newPassword: String) = withContext(Dispatchers.IO) {
         val body = JSONObject()
         if (name.isNotBlank()) body.put("data", JSONObject().put("display_name", name.trim()))
@@ -406,6 +410,7 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
     var ffName by remember { mutableStateOf("") }
     var ffUid by remember { mutableStateOf("") }
     var publicUid by remember { mutableStateOf("") }
+    var canSetLegacyUsername by remember { mutableStateOf(false) }
     var playedMatches by remember { mutableIntStateOf(0) }
     var totalKills by remember { mutableIntStateOf(0) }
     var earnings by remember { mutableStateOf("₹0") }
@@ -438,6 +443,8 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
         refreshToken = ""
         userId = ""
         email = ""
+        usernameInput = ""
+        canSetLegacyUsername = false
         page = "HOME"
     }
 
@@ -460,7 +467,10 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                 try {
                     val authUser = JSONObject(Backend.request("/auth/v1/user", activeToken))
                     usernameInput = authUser.optJSONObject("user_metadata")?.optString("username").orEmpty()
-                } catch (_: Exception) { }
+                    val createdAt = authUser.optString("created_at")
+                    canSetLegacyUsername = usernameInput.isBlank() &&
+                        createdAt.take(19) < "2026-12-06T18:30:00"
+                } catch (_: Exception) { canSetLegacyUsername = false }
                 val profile = Backend.loadRows("/rest/v1/profiles?select=ff_name,ff_uid,public_uid&id=eq.$activeUserId&limit=1", activeToken)
                 if (profile.length() > 0) {
                     ffName = profile.getJSONObject(0).optString("ff_name")
@@ -775,6 +785,9 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                                         userId = user.optString("id")
                                         email = user.optString("email", emailInput.trim())
                                         usernameInput = user.optJSONObject("user_metadata")?.optString("username").orEmpty()
+                                        val createdAt = user.optString("created_at")
+                                        canSetLegacyUsername = usernameInput.isBlank() &&
+                                            createdAt.take(19) < "2026-12-06T18:30:00"
                                         SecureSessionStore.save(context, mapOf("access_token" to token.orEmpty(), "refresh_token" to refreshToken, "user_id" to userId, "email" to email))
                                     }
                                 }
@@ -829,8 +842,26 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                         "SUPPORT" -> SupportScreen()
                         "TERMS" -> TermsScreen()
                         "PROFILE" -> PlayerProfileScreen(
-                            email = email, username = usernameInput, userId = userId, publicUid = publicUid, balance = wallet,
+                            email = email, username = usernameInput, canSetUsername = canSetLegacyUsername,
+                            userId = userId, publicUid = publicUid, balance = wallet,
                             played = playedMatches, kills = totalKills, earnings = earnings, totalDeposit = totalDeposit,
+                            onSetUsername = { requestedUsername ->
+                                scope.launch {
+                                    val cleanUsername = requestedUsername.trim()
+                                    if (!Regex("^[A-Za-z0-9_]{3,20}$").matches(cleanUsername)) {
+                                        android.widget.Toast.makeText(context, "Username 3-20 characters ka ho; letters, numbers aur underscore use karo.", android.widget.Toast.LENGTH_LONG).show()
+                                    } else {
+                                        try {
+                                            Backend.updateUsername(token!!, cleanUsername)
+                                            usernameInput = cleanUsername
+                                            canSetLegacyUsername = false
+                                            android.widget.Toast.makeText(context, "Username saved. Ab change nahi hoga.", android.widget.Toast.LENGTH_LONG).show()
+                                        } catch (e: Exception) {
+                                            android.widget.Toast.makeText(context, e.message ?: "Username save nahi hua.", android.widget.Toast.LENGTH_LONG).show()
+                                        }
+                                    }
+                                }
+                            },
                             onSettings = { page = "SETTINGS" },
                             onSupport = { page = "SUPPORT" }, onTerms = { page = "TERMS" }, onContact = { page = "CONTACT" },
                             onMyMatches = { page = "MY_MATCHES" },
@@ -2642,7 +2673,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.ContactScreen(onBack:
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.PlayerProfileScreen(email: String, username: String, userId: String, publicUid: String, balance: String, played: Int, kills: Int, earnings: String, totalDeposit: String, onSettings: () -> Unit, onSupport: () -> Unit, onTerms: () -> Unit, onContact: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
+private fun androidx.compose.foundation.layout.ColumnScope.PlayerProfileScreen(email: String, username: String, canSetUsername: Boolean, userId: String, publicUid: String, balance: String, played: Int, kills: Int, earnings: String, totalDeposit: String, onSetUsername: (String) -> Unit, onSettings: () -> Unit, onSupport: () -> Unit, onTerms: () -> Unit, onContact: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
+    var legacyUsernameInput by remember { mutableStateOf("") }
     Column(
         Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
             .padding(horizontal = 15.dp, vertical = 12.dp),
@@ -2664,6 +2696,26 @@ private fun androidx.compose.foundation.layout.ColumnScope.PlayerProfileScreen(e
                 Column(Modifier.fillMaxWidth()) {
                     Text("USERNAME", color = Muted, fontSize = 10.sp, letterSpacing = 0.5.sp)
                     Text(username.ifBlank { "Not set" }, color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+                }
+                if (username.isBlank() && canSetUsername) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("SET YOUR USERNAME", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        OutlinedTextField(
+                            value = legacyUsernameInput,
+                            onValueChange = { legacyUsernameInput = it.filter { ch -> ch.isLetterOrDigit() || ch == '_' }.take(20) },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Choose username") },
+                            singleLine = true
+                        )
+                        Text("3-20 characters. Ek baar confirm karne ke baad username change nahi hoga.", color = Muted, fontSize = 10.sp)
+                        Button(
+                            onClick = { onSetUsername(legacyUsernameInput) },
+                            enabled = Regex("^[A-Za-z0-9_]{3,20}$").matches(legacyUsernameInput),
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black),
+                            shape = RoundedCornerShape(9.dp)
+                        ) { Text("CONFIRM USERNAME", fontWeight = FontWeight.Black) }
+                    }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Column(Modifier.weight(1f)) {
