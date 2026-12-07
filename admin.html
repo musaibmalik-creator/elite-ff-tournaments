@@ -4288,9 +4288,11 @@ async function updateTournament(){
       ". " + ((roomReleaseResult.data.firebaseErrors||[]).join(" | ")));
   }else if(roomReleaseResult?.data){
     showMessage($("tournamentMessage"),
-      "✅ Room ID & Password released. Players: " + (roomReleaseResult.data.recipients||0) +
-      " · Phone tokens: " + (roomReleaseResult.data.phoneTokens||0) +
-      " · Push sent: " + (roomReleaseResult.data.pushSent||0), true);
+      "✅ Room ID & Password released. Player accounts: " + (roomReleaseResult.data.recipients||0) +
+      " · Accounts with push: " + (roomReleaseResult.data.accountsWithPush||0) +
+      " · Devices: " + (roomReleaseResult.data.phoneTokens||0) +
+      " · Accounts needing device setup: " + (roomReleaseResult.data.accountsWithoutPush||0) +
+      " · FCM accepted: " + (roomReleaseResult.data.pushSent||0), true);
   }else{
     showMessage($("tournamentMessage"),"Tournament and Room Details updated successfully! ✅",true);
   }
@@ -5940,8 +5942,11 @@ $("sendRoomReleaseButton").addEventListener("click",async()=>{
     return;
   }
   let resultMessage = data?.message ||
-    ("Players: "+(data?.recipients||0)+" · Phone tokens: "+(data?.phoneTokens||0)+
-     " · Push sent: "+(data?.pushSent||0)+" · Failed: "+(data?.pushFailed||0));
+    ("Player accounts: "+(data?.recipients||0)+
+     " · Accounts with push: "+(data?.accountsWithPush||0)+
+     " · Devices: "+(data?.phoneTokens||0)+
+     " · Need device setup: "+(data?.accountsWithoutPush||0)+
+     " · FCM accepted: "+(data?.pushSent||0)+" · Failed: "+(data?.pushFailed||0));
   if(data?.recipients>0 && data?.phoneTokens===0){
     resultMessage += " · Inbox saved, but players have not enabled mobile push on a device yet.";
   }
