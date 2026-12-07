@@ -7,10 +7,26 @@
 
 ALTER TABLE public.tournament_room_details ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "Admins and confirmed players can view room details"
-ON public.tournament_room_details;
-DROP POLICY IF EXISTS "Admins and joined players can view room details"
-ON public.tournament_room_details;
+-- Remove every older SELECT policy so a permissive legacy rule cannot
+-- accidentally expose room credentials to unpaid users.
+DO $
+DECLARE
+  existing_policy record;
+BEGIN
+  FOR existing_policy IN
+    SELECT policyname
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'tournament_room_details'
+      AND cmd = 'SELECT'
+  LOOP
+    EXECUTE format(
+      'DROP POLICY IF EXISTS %I ON public.tournament_room_details',
+      existing_policy.policyname
+    );
+  END LOOP;
+END
+$;
 
 CREATE POLICY "Admins and paid players can view released room details"
 ON public.tournament_room_details
