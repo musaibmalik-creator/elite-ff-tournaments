@@ -1729,8 +1729,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     }
 
     val numeric = amount.toDoubleOrNull() ?: 0.0
-    val fee = kotlin.math.round(numeric * 10.0) / 100.0
-    val total = numeric + fee
+    // Deposits have no platform fee. Withdrawal fee is handled separately.
+    val fee = 0.0
+    val total = numeric
 
     Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 14.dp, vertical = 12.dp)) {
         Text(if (tab == "DEPOSIT") "DEPOSIT" else "WITHDRAW", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
@@ -1753,10 +1754,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                     Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().border(1.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF00F5FF), Color(0xFF8B35FF), Color(0xFFFF2B9D), Color(0xFFFFB52E), Color(0xFF00FF9D), Color(0xFF00F5FF))), RoundedCornerShape(16.dp))) {
                         Column(Modifier.padding(16.dp)) {
                             Text("ADD MONEY TO WALLET", color = Gold, fontWeight = FontWeight.Black, fontSize = 16.sp)
-                            Text("Temporary platform fee: 10% · Minimum deposit ₹10", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                            Text("No deposit fee · Minimum deposit ₹10", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
                             if (depositStep == 1) {
                                 OutlinedTextField(amount, { amount = it.filter { ch -> ch.isDigit() || ch == '.' } }, Modifier.fillMaxWidth().padding(top = 12.dp), label = { Text("Enter amount (minimum ₹10)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
-                                Text("Wallet credit ₹${"%.2f".format(numeric)}  ·  Fee ₹${"%.2f".format(fee)}  ·  Total ₹${"%.2f".format(total)}", color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+                                Text("Wallet credit ₹${"%.2f".format(numeric)}  ·  Total to pay ₹${"%.2f".format(total)}", color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
                                 Button(onClick = {
                                     if (numeric < 10) note = "Minimum deposit ₹10 hai."
                                     else { note = ""; depositStep = 2 }
@@ -1764,7 +1765,6 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                             } else if (depositStep == 2) {
                                 Text("COMPLETE YOUR PAYMENT", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
                                 Text("Wallet credit: ₹${"%.2f".format(numeric)}", color = Color.White, modifier = Modifier.padding(top = 8.dp))
-                                Text("Platform fee (10%): ₹${"%.2f".format(fee)}", color = Muted, fontSize = 12.sp)
                                 Text("Total to pay: ₹${"%.2f".format(total)}", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
                                 Text("SCAN & PAY WITH ANY UPI APP", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
                                 UpiQrCode(total)
@@ -1786,7 +1786,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                         busy = true; note = "Submitting deposit request..."
                                         try {
                                             val body = JSONObject().put("user_id", userId).put("amount", numeric)
-                                                .put("fee_amount", fee).put("paid_amount", total)
+                                                .put("fee_amount", 0).put("paid_amount", numeric)
                                                 .put("transaction_id", utr.trim()).put("utr", utr.trim()).put("status", "pending")
                                             val response = Backend.requestAsync("/rest/v1/deposits?select=id", token, "POST", body, "return=representation")
                                             val rows = JSONArray(response)
@@ -1825,7 +1825,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                 Text("+ ₹${row.optString("amount", "0")}", color = Gold, fontWeight = FontWeight.Bold)
                                 Text(row.optString("status", "pending").uppercase(), color = if (row.optString("status") == "approved") Color(0xFF58D68D) else Gold)
                             }
-                            Text("Fee ₹${row.optString("fee_amount", "0")} · Paid ₹${row.optString("paid_amount", row.optString("amount", "0"))}", color = Muted, fontSize = 11.sp)
+                            Text("Paid ₹${row.optString("paid_amount", row.optString("amount", "0"))} · Deposit fee ₹0", color = Muted, fontSize = 11.sp)
                             Text("UTR: ${row.optString("utr", row.optString("transaction_id", "—"))}", color = Muted, fontSize = 11.sp)
                             Text(row.optString("rejection_reason", ""), color = Color(0xFFFF7777), fontSize = 11.sp)
                             if (!row.isNull("payment_proof_path")) {
