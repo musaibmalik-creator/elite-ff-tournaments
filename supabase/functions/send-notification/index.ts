@@ -238,8 +238,11 @@ Deno.serve(async (req) => {
           body: JSON.stringify({
             message: {
               token: sub.fcm_token,
-              notification: { title, body },
+              // Data-only lets Android's messaging service and the web worker
+              // consistently display alerts in foreground and background.
               data: {
+                title,
+                body,
                 type,
                 tournamentId: tournamentId || "",
                 url: isAdminRequest
@@ -248,6 +251,8 @@ Deno.serve(async (req) => {
                     ? "https://elite-ff-tournaments-nine.vercel.app/user.html?tournament=" + tournamentId
                     : "https://elite-ff-tournaments-nine.vercel.app/user.html"),
               },
+              android: { priority: "HIGH", ttl: "3600s" },
+              webpush: { headers: { Urgency: "high", TTL: "3600" } },
             },
           }),
         },
@@ -267,10 +272,13 @@ Deno.serve(async (req) => {
       await adminClient.from("push_subscriptions").delete().in("id", invalidIds);
     }
 
+    const accountsWithPush = new Set((subscriptions || []).map((sub: any) => sub.user_id)).size;
     return new Response(JSON.stringify({
       success: true,
       recipients: recipients.length,
       registeredPlayers: type === "room_released" ? registeredPlayerRecipients : recipients.length,
+      accountsWithPush,
+      accountsWithoutPush: Math.max(0, recipients.length - accountsWithPush),
       phoneTokens: (subscriptions || []).length,
       pushSent: sent,
       pushFailed: failed,
