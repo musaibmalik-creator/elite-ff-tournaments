@@ -122,7 +122,7 @@ Deno.serve(async (req) => {
         adminClient.from("tournament_room_details")
           .select("room_id,room_password,custom_id,custom_password")
           .eq("tournament_id", tournamentId).maybeSingle(),
-        adminClient.from("players").select("user_id").eq("tournament_id", tournamentId).eq("status", "confirmed").not("user_id", "is", null),
+        adminClient.from("players").select("user_id").eq("tournament_id", tournamentId).not("user_id", "is", null),
       ]);
       if (tError || !tournament) throw new Error("Tournament not found");
       // Releasing room details makes them immediately visible to confirmed participants.
@@ -142,7 +142,8 @@ Deno.serve(async (req) => {
       title = String(payload.title || "").trim().slice(0, 100);
       body = String(payload.body || "").trim().slice(0, 500);
       if (!title || !body) throw new Error("Notification title and message are required");
-      const { data: users, error } = await adminClient.from("profiles").select("id");
+      // Broadcasts are for player accounts only; never send admin-created tournament alerts back to admins.
+      const { data: users, error } = await adminClient.from("profiles").select("id").neq("role", "admin");
       if (error) throw new Error("Unable to load users");
       recipients = [...new Set((users || []).map((u: any) => u.id).filter(Boolean))];
     } else if (type !== "deposit_request" && type !== "withdrawal_request") {
