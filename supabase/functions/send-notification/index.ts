@@ -148,9 +148,9 @@ Deno.serve(async (req) => {
       title = String(payload.title || "").trim().slice(0, 100);
       body = String(payload.body || "").trim().slice(0, 500);
       if (!title || !body) throw new Error("Notification title and message are required");
-      // Broadcasts are for player accounts only; never send admin-created tournament alerts back to admins.
-      const { data: users, error } = await adminClient.from("profiles").select("id").neq("role", "admin");
-      if (error) throw new Error("Unable to load users");
+      // Broadcast notifications go to all accounts, including admin accounts using the user app.
+      const { data: users, error } = await adminClient.from("profiles").select("id");
+      if (error) throw new Error("Unable to load accounts");
       recipients = [...new Set((users || []).map((u: any) => u.id).filter(Boolean))];
     } else if (type !== "deposit_request" && type !== "withdrawal_request") {
       throw new Error("Unknown notification type");
