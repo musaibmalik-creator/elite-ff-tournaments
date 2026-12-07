@@ -678,6 +678,12 @@ body{min-height:100vh;min-height:100dvh;}
   <h2 class="sectionTitle">Tournament Dashboard</h2>
 
   <div id="dashboardTournamentInfo"></div>
+  <div id="dashboardRoomDetailsCard" class="tournamentCard" style="display:none;margin:15px 0;padding:14px;border:1px solid #806300;background:linear-gradient(145deg,#1b1709,#111);">
+    <h3 style="color:#D6A642;font-size:15px;margin-bottom:13px;">🎮 ROOM DETAILS</h3>
+    <div style="padding:11px;border-radius:10px;background:#191919;border:1px solid #333;margin-bottom:9px;"><p style="color:#999;font-size:11px;font-weight:800;margin-bottom:5px;">ROOM ID</p><p id="dashboardRoomIdValue" style="color:#ffc107;font-size:18px;font-weight:900;overflow-wrap:anywhere;">HERE</p></div>
+    <div style="padding:11px;border-radius:10px;background:#191919;border:1px solid #333;"><p style="color:#999;font-size:11px;font-weight:800;margin-bottom:5px;">ROOM PASSWORD</p><p id="dashboardRoomPasswordValue" style="color:#ffc107;font-size:18px;font-weight:900;overflow-wrap:anywhere;">HERE</p></div>
+    <p id="dashboardRoomReleaseTime" style="color:#888;font-size:11px;margin-top:10px;">Admin ke submit karte hi Room ID aur Password yahan show honge.</p>
+  </div>
 
   <div id="dashboardSlotStats"></div>
 
@@ -2199,9 +2205,13 @@ async function refreshTournamentRoomDetails(tournamentId){
   const result=await supabaseClient.from("tournament_room_details").select("room_id,room_password,custom_id,custom_password,room_released_at").eq("tournament_id",tournamentId).maybeSingle();
   if(result.error){console.warn("Room details refresh:",result.error.message);return;}
   const room=result.data;
+  const card=document.getElementById("dashboardRoomDetailsCard");
+  if(!card)return;
+  if(!room?.room_released_at){card.style.display="block";return;}
   const roomId=room?.room_id||room?.custom_id||"";
   const roomPassword=room?.room_password||room?.custom_password||"";
-  if(!room?.room_released_at||(!roomId&&!roomPassword))return;
+  if(!roomId&&!roomPassword)return;
+  card.style.display="block";
   const idNode=document.getElementById("dashboardRoomIdValue");
   const passwordNode=document.getElementById("dashboardRoomPasswordValue");
   const timeNode=document.getElementById("dashboardRoomReleaseTime");
@@ -2229,6 +2239,8 @@ async function openTournamentDashboard(id){
   const stats = document.getElementById("dashboardSlotStats");
   const slotsBox = document.getElementById("dashboardSlots");
   const joinedPlayersBox = document.getElementById("dashboardJoinedPlayers");
+  const roomDetailsCard = document.getElementById("dashboardRoomDetailsCard");
+  if(roomDetailsCard)roomDetailsCard.style.display="none";
 
   info.innerHTML = "Loading tournament...";
   stats.innerHTML = "";
@@ -2303,6 +2315,7 @@ async function openTournamentDashboard(id){
   const occupiedSlots=slotSnapshotError?allPlayers.length:Number(slotStatus?.joined_players ?? allPlayers.length);
   const availableSlots=Math.max(0,totalSlots-occupiedSlots);
   const alreadyJoined=Boolean(slotStatus?.is_registered)||allPlayers.some(player=>player.user_id===currentUser?.id);
+  if(roomDetailsCard)roomDetailsCard.style.display=alreadyJoined?"block":"none";
 
 
   /* TOURNAMENT INFORMATION + MATCH INSTRUCTIONS */
@@ -2329,18 +2342,7 @@ async function openTournamentDashboard(id){
           <div class="tournamentMeta"><small>MAP</small><strong>${escapeHTML(tournament.map_name||"Not set")}</strong></div>
         </div>
         <p style="color:#aaa;font-size:12px;">📌 Status: ${escapeHTML(normalizeTournamentStatus(tournament.status).toUpperCase())}</p>
-        <div id="dashboardRoomDetailsCard" class="tournamentCard" style="display:${alreadyJoined?"block":"none"};margin-top:18px;padding:14px;border:1px solid #806300;background:linear-gradient(145deg,#1b1709,#111);">
-          <h3 style="color:#D6A642;font-size:15px;margin-bottom:13px;">🎮 ROOM DETAILS</h3>
-          <div style="padding:11px;border-radius:10px;background:#191919;border:1px solid #333;margin-bottom:9px;">
-            <p style="color:#999;font-size:11px;font-weight:800;margin-bottom:5px;">ROOM ID</p>
-            <p id="dashboardRoomIdValue" style="color:#ffc107;font-size:18px;font-weight:900;overflow-wrap:anywhere;">HERE</p>
-          </div>
-          <div style="padding:11px;border-radius:10px;background:#191919;border:1px solid #333;">
-            <p style="color:#999;font-size:11px;font-weight:800;margin-bottom:5px;">ROOM PASSWORD</p>
-            <p id="dashboardRoomPasswordValue" style="color:#ffc107;font-size:18px;font-weight:900;overflow-wrap:anywhere;">HERE</p>
-          </div>
-          <p id="dashboardRoomReleaseTime" style="color:#888;font-size:11px;margin-top:10px;">Room details admin ke submit karte hi yahan automatically show hongi.</p>
-        </div>
+
       </div>
     </div>
 
