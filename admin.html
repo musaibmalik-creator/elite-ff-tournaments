@@ -4240,12 +4240,6 @@ async function updateTournament(){
   }
 
 
-  const {data:oldRoom} = await supabase
-    .from("tournament_room_details")
-    .select("room_id,room_password,custom_id,custom_password")
-    .eq("tournament_id",editingTournamentId)
-    .maybeSingle();
-
   const {error:roomError} = await supabase
     .from("tournament_room_details")
     .upsert({
@@ -4267,13 +4261,12 @@ async function updateTournament(){
   }
 
 
+  // Every successful Submit/Update with room credentials saves AND releases
+  // immediately. No separate Release button or "changed value" check is required.
   const roomFields = ["room_id","room_password","custom_id","custom_password"];
   const roomReady = roomFields.some(key => !!roomDetails[key]);
-  const roomChanged = roomFields.some(key =>
-    String(oldRoom?.[key] || "") !== String(roomDetails[key] || "")
-  );
   let roomReleaseResult = null;
-  if(roomReady && roomChanged) roomReleaseResult = await notifyRoomReleased(editingTournamentId);
+  if(roomReady) roomReleaseResult = await notifyRoomReleased(editingTournamentId);
 
   if(roomReleaseResult?.error){
     showMessage($("tournamentMessage"),
