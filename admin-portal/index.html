@@ -1990,8 +1990,8 @@ async function enableAdminPhoneAlerts(){
       });
       window.adminForegroundPushAttached=true;
     }
-    if(status) status.textContent="✅ Phone alerts enabled on this device. Deposit and withdrawal requests will notify you.";
-    if(button) button.textContent="✓ Phone Alerts Enabled";
+    if(status) status.textContent="✅ Phone alerts are active. This device will be restored automatically on your next admin login.";
+    if(button){button.textContent="✓ Phone Alerts Enabled";button.disabled=true;}
   }catch(error){
     console.error("Admin push setup failed:",error);
     if(status) status.textContent="Notification setup failed: "+(error.message||error);
@@ -2007,6 +2007,18 @@ async function updatePendingDepositBadge(){
   badge.textContent=error?"!":String(count||0);
 }
 
+function showAdminInAppAlert(title,body){
+  const box=$("adminPushStatus");
+  if(box) box.textContent=title+" — "+body;
+  const alerts=$("adminRequestNotifications");
+  if(alerts){
+    const toast=document.createElement("div");
+    toast.style.cssText="padding:12px;margin-top:8px;border:1px solid rgba(214,169,46,.38);border-radius:12px;background:rgba(214,169,46,.12);color:#f5d77b;font-size:13px;line-height:1.5";
+    toast.textContent=title+" · "+body;
+    alerts.prepend(toast);
+  }
+}
+
 function startAdminDepositRealtime(){
   if(adminDepositRealtimeChannel) return;
   adminDepositRealtimeChannel=supabase.channel("elite-admin-payment-alerts")
@@ -2015,9 +2027,15 @@ function startAdminDepositRealtime(){
       const section=$("depositsSection");
       if(section && !section.classList.contains("hidden")) loadDeposits();
     })
-    .on("postgres_changes",{event:"*",schema:"public",table:"withdrawals"},()=>{
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"withdrawals"},payload=>{
       const section=$("withdrawalsSection");
       if(section && !section.classList.contains("hidden")) loadWithdrawals();
+      const amount=Number(payload.new?.amount||0).toFixed(2);
+      showAdminInAppAlert("💸 New Withdrawal Request","A player requested a withdrawal of ₹"+amount+". Open Withdrawal History to review.");
+    })
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"deposits"},payload=>{
+      const amount=Number(payload.new?.amount||0).toFixed(2);
+      showAdminInAppAlert("💰 New Deposit Request","A player submitted a deposit of ₹"+amount+". Open Deposit Requests to review.");
     })
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"user_notifications",filter:"user_id=eq."+activeAdminUserId},()=>{
       loadAdminRequestNotifications();
@@ -3559,7 +3577,9 @@ async function showDashboard(user){
   }
   if("Notification" in window && Notification.permission==="granted"){
     const pushStatus=$("adminPushStatus");
-    if(pushStatus) pushStatus.textContent="Notification permission is already allowed. Tap Enable Phone Alerts once to register this admin device.";
+    if(pushStatus) pushStatus.textContent="Restoring saved phone notification setup...";
+    // Permission was granted earlier: silently restore the FCM token on every admin login.
+    await enableAdminPhoneAlerts();
   }
 
 
