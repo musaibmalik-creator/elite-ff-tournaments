@@ -1389,6 +1389,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
     var ffNameConfirmation by remember { mutableStateOf("") }
     var detailMessage by remember { mutableStateOf("") }
     var statusFilter by remember { mutableStateOf("UPCOMING") }
+    var playerCounts by remember { mutableStateOf(mapOf<String, Int>()) }
     val scope = rememberCoroutineScope()
     fun capacity(mode: String): Int = when (mode.lowercase()) {
         "cs_2v2", "br_duo" -> 2
@@ -1437,6 +1438,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
             registered = status.optBoolean("is_registered")
             val rows = Backend.loadRows("/rest/v1/players?select=id,team_id,user_id,name,uid,slot_number,status&tournament_id=eq." + id + "&order=slot_number.asc", token)
             joinedPlayers = (0 until rows.length()).map { rows.getJSONObject(it) }
+            playerCounts = playerCounts + (id to joinedPlayers.count {
+                it.optString("user_id").isNotBlank() &&
+                    it.optString("status").lowercase() !in listOf("cancelled", "rejected", "removed", "deleted")
+            })
             val teamRows = Backend.loadRows("/rest/v1/teams?select=id,name,created_at&tournament_id=eq." + id + "&order=created_at.asc", token)
             teams = (0 until teamRows.length()).map { teamRows.getJSONObject(it) }
             registered = registered || joinedPlayers.any { it.optString("user_id") == userId }
@@ -1470,6 +1475,34 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                 selectedMatch = target
                 loadDetails(target)
                 onTournamentOpened()
+            }
+        }
+    }
+
+    // Load joined-player counts for all tournament cards in one request.
+    LaunchedEffect(matches) {
+        if (matches.isNotEmpty()) {
+            try {
+                val ids = matches.map { it.optString("id") }.filter { it.isNotBlank() }
+                if (ids.isNotEmpty()) {
+                    val filter = ids.joinToString(",")
+                    val rows = Backend.loadRows(
+                        "/rest/v1/players?select=tournament_id,user_id,status&tournament_id=in.($filter)&user_id=not.is.null",
+                        token
+                    )
+                    val counts = mutableMapOf<String, Int>()
+                    for (i in 0 until rows.length()) {
+                        val row = rows.getJSONObject(i)
+                        val status = row.optString("status").lowercase()
+                        if (status !in listOf("cancelled", "rejected", "removed", "deleted")) {
+                            val tournamentId = row.optString("tournament_id")
+                            counts[tournamentId] = (counts[tournamentId] ?: 0) + 1
+                        }
+                    }
+                    playerCounts = counts
+                }
+            } catch (_: Exception) {
+                // Keep the last known card counts if a refresh temporarily fails.
             }
         }
     }
@@ -1573,9 +1606,18 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                                 Column(Modifier.weight(1f)) { Text("VERSION", color = Muted, fontSize = 9.sp); Text(presentation.version, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
                                 Column(Modifier.weight(1f)) { Text("MAP", color = Muted, fontSize = 9.sp); Text(match.optString("map_name", "Not set").ifBlank { "Not set" }, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
                             }
+                            val cardMode = match.optString("sport").lowercase()
+                            val cardCapacity = capacity(cardMode)
+                            val cardTotalSlots = if (cardMode.startsWith("cs_") || cardMode == "lone_wolf") {
+                                cardCapacity * 2
+                            } else {
+                                match.optInt("max_teams", 0) * cardCapacity
+                            }
+                            val cardJoined = playerCounts[match.optString("id")] ?: 0
+                            val cardSlotsLeft = (cardTotalSlots - cardJoined).coerceAtLeast(0)
                             Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Text(match.optString("status", "open").uppercase(), color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
-                                Text(match.optInt("max_teams", 0).toString() + " slots/groups", color = Muted, fontSize = 10.sp)
+                                Text("$cardSlotsLeft / $cardTotalSlots SLOTS LEFT", color = if (cardSlotsLeft > 0) Color(0xFF55D68B) else Color(0xFFFF7777), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             }
                             Button(onClick = { selectedMatch = match; scope.launch { loadDetails(match) } }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
                                 Text("VIEW TOURNAMENT", fontWeight = FontWeight.Black)
