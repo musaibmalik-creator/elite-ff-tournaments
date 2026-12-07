@@ -1,15 +1,12 @@
 -- Secure immediate room release for individually wallet-paid tournament players.
--- Run this migration in Supabase SQL Editor after deploying the matching app update.
--- A player may read room credentials only when:
---   1) the admin has released the room (room_released_at is set), and
---   2) that same user's player row has a completed tournament_entry wallet debit.
+-- A player may read room credentials only when the admin has released the room
+-- and that same user's player row has a completed tournament_entry wallet debit.
 -- Admins retain their existing access policy.
 
 ALTER TABLE public.tournament_room_details ENABLE ROW LEVEL SECURITY;
 
--- Remove every older SELECT policy so a permissive legacy rule cannot
--- accidentally expose room credentials to unpaid users.
-DO $
+-- Remove older SELECT policies so a permissive legacy rule cannot expose credentials.
+DO $$
 DECLARE
   existing_policy record;
 BEGIN
@@ -26,7 +23,7 @@ BEGIN
     );
   END LOOP;
 END
-$;
+$$;
 
 CREATE POLICY "Admins and paid players can view released room details"
 ON public.tournament_room_details
