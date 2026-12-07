@@ -2459,12 +2459,12 @@ async function openTournamentDashboard(id){
       const releasedAt=new Date(room.room_released_at);
       joinedPlayersBox.innerHTML=`
         <div class="tournamentCard" style="padding:16px;border-color:#806300;">
-          <h3 style="color:#D6A642;margin-bottom:12px;">🎮 ROOM ID & PASSWORD</h3>
+          <h3 style="color:#D6A642;margin-bottom:12px;">🎮 ROOM DETAILS</h3>
           <p style="margin:10px 0;color:#aaa;">ROOM ID</p>
           <p style="font-size:20px;font-weight:900;color:#ffc107;overflow-wrap:anywhere;">${escapeHTML(room.room_id || "Not provided")}</p>
           <p style="margin:14px 0 10px;color:#aaa;">ROOM PASSWORD</p>
           <p style="font-size:20px;font-weight:900;color:#ffc107;overflow-wrap:anywhere;">${escapeHTML(room.room_password || "Not provided")}</p>
-          <p style="color:#9ca3af;font-size:12px;margin-top:14px;border-top:1px solid #333;padding-top:10px;">🕒 Shared by Admin: ${escapeHTML(releasedAt.toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}))}</p>
+          <p style="color:#9ca3af;font-size:12px;margin-top:14px;border-top:1px solid #333;padding-top:10px;">🕒 SHARED AT: ${escapeHTML(releasedAt.toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}))}</p>
         </div>`;
     }else if(isRegistered){
       joinedPlayersBox.innerHTML='<div class="tournamentCard" style="padding:16px;"><h3 style="color:#D6A642;">🎮 ROOM ID & PASSWORD</h3><p style="color:#aaa;line-height:1.6;margin-top:8px;">Admin ne abhi room details release nahi ki hain. Release hote hi yahin show hongi.</p></div>';
