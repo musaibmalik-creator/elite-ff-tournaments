@@ -2444,31 +2444,32 @@ async function openTournamentDashboard(id){
   }
 
   if(joinedPlayersBox){
-    if(!isRegistered){
-      joinedPlayersBox.innerHTML='<div class="tournamentCard" style="padding:16px;"><p style="color:#aaa;line-height:1.6;">Room ID and Password are available only to players who have joined this tournament.</p></div>';
-    }else{
-      joinedPlayersBox.innerHTML='<div class="tournamentCard" style="padding:16px;"><p style="color:#aaa;">Checking room details...</p></div>';
-      const {data:room,error:roomError}=await supabaseClient
-        .from("tournament_room_details")
-        .select("room_id,room_password,room_released_at")
-        .eq("tournament_id",id)
-        .maybeSingle();
+    // RLS is the source of truth: admins can preview saved room details;
+    // players only receive a row after registration and room release.
+    joinedPlayersBox.innerHTML='<div class="tournamentCard" style="padding:16px;"><p style="color:#aaa;">Checking room details...</p></div>';
+    const {data:room,error:roomError}=await supabaseClient
+      .from("tournament_room_details")
+      .select("room_id,room_password,room_released_at")
+      .eq("tournament_id",id)
+      .maybeSingle();
 
-      if(roomError){
-        joinedPlayersBox.innerHTML='<div class="tournamentCard" style="padding:16px;"><h3 style="color:#D6A642;">🎮 ROOM DETAILS</h3><p style="color:#aaa;margin-top:8px;">Room details could not be loaded. Please refresh.</p></div>';
-      }else if(room && room.room_released_at && (room.room_id || room.room_password)){
-        joinedPlayersBox.innerHTML=`
-          <div class="tournamentCard" style="padding:16px;border-color:#806300;">
-            <h3 style="color:#D6A642;margin-bottom:12px;">🎮 YOUR ROOM DETAILS</h3>
-            <p style="margin:10px 0;color:#aaa;">ROOM ID</p>
-            <p style="font-size:20px;font-weight:900;color:#ffc107;overflow-wrap:anywhere;">${escapeHTML(room.room_id || "Not provided")}</p>
-            <p style="margin:14px 0 10px;color:#aaa;">ROOM PASSWORD</p>
-            <p style="font-size:20px;font-weight:900;color:#ffc107;overflow-wrap:anywhere;">${escapeHTML(room.room_password || "Not provided")}</p>
-            <p style="color:#777;font-size:11px;margin-top:12px;">Released: ${escapeHTML(new Date(room.room_released_at).toLocaleString())}</p>
-          </div>`;
-      }else{
-        joinedPlayersBox.innerHTML='<div class="tournamentCard" style="padding:16px;"><h3 style="color:#D6A642;">🎮 ROOM ID & PASSWORD</h3><p style="color:#aaa;line-height:1.6;margin-top:8px;">Room details will appear here once the admin releases them. Please check back in a few minutes.</p></div>';
-      }
+    if(roomError){
+      joinedPlayersBox.innerHTML='<div class="tournamentCard" style="padding:16px;"><h3 style="color:#D6A642;">🎮 ROOM DETAILS</h3><p style="color:#aaa;margin-top:8px;">Room details could not be loaded: '+escapeHTML(roomError.message)+'</p></div>';
+    }else if(room && room.room_released_at && (room.room_id || room.room_password)){
+      const releasedAt=new Date(room.room_released_at);
+      joinedPlayersBox.innerHTML=`
+        <div class="tournamentCard" style="padding:16px;border-color:#806300;">
+          <h3 style="color:#D6A642;margin-bottom:12px;">🎮 ROOM ID & PASSWORD</h3>
+          <p style="margin:10px 0;color:#aaa;">ROOM ID</p>
+          <p style="font-size:20px;font-weight:900;color:#ffc107;overflow-wrap:anywhere;">${escapeHTML(room.room_id || "Not provided")}</p>
+          <p style="margin:14px 0 10px;color:#aaa;">ROOM PASSWORD</p>
+          <p style="font-size:20px;font-weight:900;color:#ffc107;overflow-wrap:anywhere;">${escapeHTML(room.room_password || "Not provided")}</p>
+          <p style="color:#9ca3af;font-size:12px;margin-top:14px;border-top:1px solid #333;padding-top:10px;">🕒 Shared by Admin: ${escapeHTML(releasedAt.toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}))}</p>
+        </div>`;
+    }else if(isRegistered){
+      joinedPlayersBox.innerHTML='<div class="tournamentCard" style="padding:16px;"><h3 style="color:#D6A642;">🎮 ROOM ID & PASSWORD</h3><p style="color:#aaa;line-height:1.6;margin-top:8px;">Admin ne abhi room details release nahi ki hain. Release hote hi yahin show hongi.</p></div>';
+    }else{
+      joinedPlayersBox.innerHTML='<div class="tournamentCard" style="padding:16px;"><h3 style="color:#D6A642;">🔒 ROOM DETAILS LOCKED</h3><p style="color:#aaa;line-height:1.6;margin-top:8px;">Room ID aur Password sirf tournament ke registered players ko milenge.</p></div>';
     }
   }
   } catch(dashboardError) {
@@ -3233,14 +3234,16 @@ async function enablePushNotifications(){
     if(error) throw error;
     if(!foregroundPushListenerAttached){
       messagingModule.onMessage(messaging,payload=>{
-        const title=payload.notification?.title || "ESPORTIX";
-        const body=payload.notification?.body || "You have a new notification.";
+        const title=payload.data?.title || payload.notification?.title || "ESPORTIX";
+        const body=payload.data?.body || payload.notification?.body || "You have a new notification.";
         if(Notification.permission==="granted"){
           registration.showNotification(title,{
             body,
             icon:"/assets/battle-royale.jpg",
             badge:"/assets/battle-royale.jpg",
-            data:payload.data || {}
+            data:payload.data || {},
+            tag:payload.data?.tournamentId ? ("esportix-"+payload.data.tournamentId) : undefined,
+            renotify:true
           }).catch(notificationError=>console.warn("Foreground notification display:",notificationError));
         }
       });
