@@ -1410,10 +1410,14 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
     fun ongoing(m: JSONObject) = m.optString("status").lowercase() in listOf("ongoing", "live", "started")
     fun complete(m: JSONObject) = m.optString("status").lowercase() in listOf("complete", "completed", "finished")
     fun date(value: String): String = try {
-        java.time.OffsetDateTime.parse(value).format(java.time.format.DateTimeFormatter.ofPattern("EEE, dd MMM yyyy · hh:mm a"))
+        val formatter = java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy · hh:mm a", java.util.Locale("en", "IN"))
+        java.time.OffsetDateTime.parse(value)
+            .atZoneSameInstant(java.time.ZoneId.systemDefault())
+            .format(formatter)
     } catch (_: Exception) { try {
-        java.time.Instant.parse(value).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("EEE, dd MMM yyyy · hh:mm a"))
-    } catch (_: Exception) { value.ifBlank { "Schedule to be announced" } } }
+        java.time.Instant.parse(value).atZone(java.time.ZoneId.systemDefault())
+            .format(java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy · hh:mm a", java.util.Locale("en", "IN")))
+    } catch (_: Exception) { value.ifBlank { "Time unavailable" } } }
 
     suspend fun loadDetails(m: JSONObject, preserveSelection: Boolean = false) {
         loading = true
