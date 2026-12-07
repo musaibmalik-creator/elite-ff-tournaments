@@ -715,9 +715,9 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                 NativeSplashScreen()
             } else if (authMode == "UPDATE_PASSWORD" && !token.isNullOrBlank()) {
                 AuthScreen(
-                    mode = authMode, email = email, password = passwordInput, confirmPassword = confirmPasswordInput,
+                    mode = authMode, email = email, username = usernameInput, password = passwordInput, confirmPassword = confirmPasswordInput,
                     message = message, busy = busy,
-                    onEmail = { }, onPassword = { passwordInput = it }, onConfirmPassword = { confirmPasswordInput = it },
+                    onEmail = { }, onUsername = { }, onPassword = { passwordInput = it }, onConfirmPassword = { confirmPasswordInput = it },
                     onMode = { },
                     onSubmit = {
                         scope.launch {
@@ -829,12 +829,10 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                         "SUPPORT" -> SupportScreen()
                         "TERMS" -> TermsScreen()
                         "PROFILE" -> PlayerProfileScreen(
-                            email = email, username = usernameInput, userId = userId, publicUid = publicUid, balance = wallet, name = ffName, uid = ffUid,
+                            email = email, username = usernameInput, userId = userId, publicUid = publicUid, balance = wallet,
                             played = playedMatches, kills = totalKills, earnings = earnings, totalDeposit = totalDeposit,
-                            onName = { ffName = it }, onUid = { ffUid = it },
                             onSettings = { page = "SETTINGS" },
                             onSupport = { page = "SUPPORT" }, onTerms = { page = "TERMS" }, onContact = { page = "CONTACT" },
-                            onSave = { scope.launch { try { Backend.saveProfile(token!!, userId, ffName, ffUid); message = "Free Fire details saved." } catch (e: Exception) { message = e.message ?: "Profile save failed." } } },
                             onMyMatches = { page = "MY_MATCHES" },
                             onNotifications = { page = "NOTIFICATIONS" },
                             onLogout = { logout() }
@@ -2644,7 +2642,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.ContactScreen(onBack:
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.PlayerProfileScreen(email: String, username: String, userId: String, publicUid: String, balance: String, name: String, uid: String, played: Int, kills: Int, earnings: String, totalDeposit: String, onName: (String) -> Unit, onUid: (String) -> Unit, onSettings: () -> Unit, onSupport: () -> Unit, onTerms: () -> Unit, onContact: () -> Unit, onSave: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
+private fun androidx.compose.foundation.layout.ColumnScope.PlayerProfileScreen(email: String, username: String, userId: String, publicUid: String, balance: String, played: Int, kills: Int, earnings: String, totalDeposit: String, onSettings: () -> Unit, onSupport: () -> Unit, onTerms: () -> Unit, onContact: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
             .padding(horizontal = 15.dp, vertical = 12.dp),
@@ -2688,43 +2686,6 @@ private fun androidx.compose.foundation.layout.ColumnScope.PlayerProfileScreen(e
                     StatCard("TOTAL DEPOSIT", totalDeposit, Modifier.weight(1f))
                 }
                 ProfileInfoRow("BALANCE", balance, valueColor = Gold, emphasized = true)
-
-                Text("FREE FIRE PLAYER DETAILS", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
-                ProfileInfoRow("FREE FIRE NAME", name.ifBlank { "Not Added" })
-                ProfileInfoRow("FREE FIRE UID", uid.ifBlank { "Not Added" })
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = onName,
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("Enter your Free Fire Name", color = Muted) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(9.dp),
-                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Gold, unfocusedBorderColor = Color(0xFF444444),
-                        focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                        cursorColor = Gold
-                    )
-                )
-                OutlinedTextField(
-                    value = uid,
-                    onValueChange = onUid,
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("Enter your Free Fire UID", color = Muted) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(9.dp),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Gold, unfocusedBorderColor = Color(0xFF444444),
-                        focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                        cursorColor = Gold
-                    )
-                )
-                Button(
-                    onClick = onSave,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Gold),
-                    shape = RoundedCornerShape(9.dp)
-                ) { Text("SAVE FREE FIRE DETAILS", color = Color.Black, fontWeight = FontWeight.Black) }
 
                 Text("ACCOUNT", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
                 ProfileActionButton("🏆  MY TOURNAMENTS", "View your registered matches and room details", onMyMatches)
