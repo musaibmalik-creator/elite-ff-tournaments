@@ -134,16 +134,44 @@ Deno.serve(async (req) => {
         .eq("tournament_id", tournamentId);
       if (releaseError) throw new Error("Unable to release room details: " + releaseError.message);
 
-      // Send the room-release alert to all accounts, including admin accounts
-      // that also use the user app. Actual room credentials remain participant-only
-      // through the tournament dashboard and participant RLS.
-      const { data: allAccounts, error: allAccountsError } = await adminClient
-        .from("profiles").select("id");
-      if (allAccountsError) throw new Error("Unable to load accounts");
-      recipients = [...new Set((allAccounts || []).map((u: any) => u.id).filter(Boolean))];
+      // Only notify accounts whose own player entry has a completed wallet payment.
+      // Match both player.id and player.user_id so another player's payment cannot unlock this account.
+      const { data: tournamentPlayers, error: playersError } = await adminClient
+        .from("players")
+        .select("id,user_id,status")
+        .eq("tournament_id", tournamentId)
+        .in("status", ["pending", "confirmed"]);
+      if (playersError) throw new Error("Unable to verify tournament players: " + playersError.message);
+
+      const eligiblePlayers = (tournamentPlayers || []).filter((player: any) => player.id && player.user_id);
+      if (eligiblePlayers.length) {
+        const playerIds = [...new Set(eligiblePlayers.map((player: any) => player.id))];
+        const { data: payments, error: paymentsError } = await adminClient
+          .from("wallet_transactions")
+          .select("reference_id,user_id,type,status,amount")
+          .in("reference_id", playerIds)
+          .eq("type", "tournament_entry")
+          .eq("status", "completed")
+          .lt("amount", 0);
+        if (paymentsError) throw new Error("Unable to verify entry payments: " + paymentsError.message);
+
+        const paidEntries = new Set(
+          (payments || []).map((payment: any) => payment.reference_id + ":" + payment.user_id)
+        );
+        recipients = [...new Set(
+          eligiblePlayers
+            .filter((player: any) => paidEntries.has(player.id + ":" + player.user_id))
+            .map((player: any) => player.user_id)
+            .filter(Boolean)
+        )];
+      } else {
+        recipients = [];
+      }
+
+      // Count only paid accounts before applying each user's room-notification preference.
       registeredPlayerRecipients = recipients.length;
       title = "🎮 Room ID & Password Released";
-      body = tournament.name + ": Room ID and Password have been released. If you are registered for this tournament, open your tournament dashboard to view them.";
+      body = tournament.name + ": Room ID and Password are ready. Open your tournament dashboard to view them.";
     } else if (type === "broadcast") {
       title = String(payload.title || "").trim().slice(0, 100);
       body = String(payload.body || "").trim().slice(0, 500);
@@ -187,8 +215,8 @@ Deno.serve(async (req) => {
     if (!recipients.length) {
       const message = type === "room_released"
         ? (registeredPlayerRecipients === 0
-          ? "Room details released, but no accounts are available to notify."
-          : "Room details released, but all registered players have disabled room notifications.")
+          ? "Room details released, but no players have a completed individual entry payment."
+          : "Room details released, but all paid players have disabled room notifications.")
         : "No eligible recipients yet.";
       return new Response(JSON.stringify({
         success: true,
