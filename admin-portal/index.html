@@ -1193,6 +1193,179 @@ button:focus-visible{
   #tournamentsSection > .card::after{animation:none}
 }
 
+
+/* RGB GAMING LIGHTS - ALL ADMIN MANAGEMENT SECTIONS */
+@keyframes eliteAdminSectionRgb{
+  0%{background-position:0 0,0% 50%}
+  50%{background-position:0 0,100% 50%}
+  100%{background-position:0 0,0% 50%}
+}
+@keyframes eliteAdminSectionFan{
+  to{transform:rotate(360deg)}
+}
+#walletManageSection > .card,
+#playerBanSection > .card,
+#withdrawalsSection > .card,
+#resultsSection > .card,
+#leaderboardSection > .card,
+#notificationsSection > .card,
+#playersSection > .card,
+#teamsSection > .card,
+#paymentsSection > .card,
+#depositsSection > .card{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border:1px solid transparent;
+  background:
+    linear-gradient(145deg,rgba(21,23,30,.98),rgba(10,11,15,.98)) padding-box,
+    linear-gradient(125deg,#00f5ff,#8b35ff,#ff2b9d,#ffb52e,#00ff9d,#00f5ff) border-box;
+  background-size:100% 100%,300% 300%;
+  animation:eliteAdminSectionRgb 7s linear infinite;
+  box-shadow:0 0 10px rgba(0,220,255,.15),0 0 24px rgba(170,40,255,.12),0 18px 48px rgba(0,0,0,.32);
+}
+#teamsSection > .card::after,
+#walletManageSection > .card::after,
+#playerBanSection > .card::after,
+#withdrawalsSection > .card::after,
+#resultsSection > .card::after,
+#leaderboardSection > .card::after,
+#notificationsSection > .card::after,
+#playersSection > .card::after,
+#paymentsSection > .card::after,
+#depositsSection > .card::after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:-48%;
+  pointer-events:none;
+  background:conic-gradient(from 0deg,transparent 0 18%,rgba(0,245,255,.23) 25%,transparent 33%,rgba(150,40,255,.25) 46%,transparent 55%,rgba(255,35,145,.21) 68%,transparent 77%,rgba(0,255,150,.2) 88%,transparent 100%);
+  filter:blur(30px);
+  animation:eliteAdminSectionFan 10s linear infinite;
+}
+#walletManageSection > .card > *,
+#playerBanSection > .card > *,
+#withdrawalsSection > .card > *,
+#resultsSection > .card > *,
+#leaderboardSection > .card > *,
+#notificationsSection > .card > *,
+#playersSection > .card > *,
+#teamsSection > .card > *,
+#paymentsSection > .card > *,
+#depositsSection > .card > *{
+  position:relative;
+  z-index:1;
+}
+#walletManageSection > .card .card{
+  background:rgba(13,16,22,.94);
+  border-color:rgba(255,255,255,.1);
+}
+@media(prefers-reduced-motion:reduce){
+  #walletManageSection > .card,
+  #playerBanSection > .card,
+  #withdrawalsSection > .card,
+  #resultsSection > .card,
+  #leaderboardSection > .card,
+  #notificationsSection > .card,
+  #playersSection > .card,
+  #teamsSection > .card,
+  #paymentsSection > .card,
+  #depositsSection > .card,
+  #teamsSection > .card::after,
+  #walletManageSection > .card::after,
+  #playerBanSection > .card::after,
+  #withdrawalsSection > .card::after,
+  #resultsSection > .card::after,
+  #leaderboardSection > .card::after,
+  #notificationsSection > .card::after,
+  #playersSection > .card::after,
+  #paymentsSection > .card::after,
+  #depositsSection > .card::after{animation:none}
+}
+
+/* PREMIUM DASHBOARD - DISTINCT AURORA / GLASS LIGHTING */
+@keyframes eliteDashboardAurora{
+  0%{background-position:0% 50%;filter:hue-rotate(0deg)}
+  50%{background-position:100% 50%;filter:hue-rotate(35deg)}
+  100%{background-position:0% 50%;filter:hue-rotate(0deg)}
+}
+@keyframes eliteDashboardSweep{
+  0%{transform:translateX(-130%) rotate(12deg);opacity:0}
+  25%{opacity:.35}
+  65%{opacity:.15}
+  100%{transform:translateX(130%) rotate(12deg);opacity:0}
+}
+#dashboard .admin-hero{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border:1px solid rgba(0,220,255,.32);
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(0,220,255,.2),transparent 42%),
+    radial-gradient(ellipse at 90% 100%,rgba(160,55,255,.22),transparent 45%),
+    linear-gradient(125deg,#101a27,#171124,#111923,#101a27);
+  background-size:100% 100%,100% 100%,300% 300%;
+  animation:eliteDashboardAurora 13s ease-in-out infinite;
+  box-shadow:0 12px 36px rgba(0,0,0,.35),0 0 24px rgba(0,200,255,.12),inset 0 1px 0 rgba(255,255,255,.08);
+}
+#dashboard .admin-hero::after{
+  content:"";
+  position:absolute;
+  z-index:0;
+  top:-40%;
+  bottom:-40%;
+  left:0;
+  width:38%;
+  pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.11),transparent);
+  filter:blur(9px);
+  animation:eliteDashboardSweep 8s ease-in-out infinite;
+}
+#dashboard .admin-hero > *{position:relative;z-index:1}
+#dashboard .admin-brand-mark{
+  border:1px solid rgba(0,230,255,.45);
+  box-shadow:0 0 16px rgba(0,220,255,.2),inset 0 0 14px rgba(0,220,255,.1);
+}
+#dashboard .admin-stats .stat{
+  position:relative;
+  overflow:hidden;
+  border:1px solid rgba(139,92,246,.35);
+  background:linear-gradient(145deg,rgba(18,30,45,.98),rgba(24,17,39,.98));
+  box-shadow:0 8px 24px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.06);
+}
+#dashboard .admin-stats .stat::after{
+  content:"";
+  position:absolute;
+  left:12%;
+  right:12%;
+  bottom:0;
+  height:2px;
+  background:linear-gradient(90deg,transparent,#00e5ff,#a855f7,#ff4da6,transparent);
+  background-size:200% 100%;
+  animation:eliteDashboardAurora 6s linear infinite;
+}
+#dashboard .admin-action{
+  border:1px solid rgba(0,220,255,.2);
+  background:linear-gradient(135deg,rgba(20,29,43,.97),rgba(25,18,39,.97));
+  box-shadow:0 7px 20px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.05);
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+#dashboard .admin-action:nth-child(3n+2){border-color:rgba(168,85,247,.34)}
+#dashboard .admin-action:nth-child(3n){border-color:rgba(255,77,166,.28)}
+#dashboard .admin-action:hover{
+  transform:translateY(-2px);
+  border-color:rgba(0,230,255,.65);
+  box-shadow:0 10px 25px rgba(0,0,0,.3),0 0 18px rgba(0,220,255,.12);
+}
+#dashboard .admin-action .action-icon{
+  box-shadow:0 0 16px rgba(0,220,255,.12);
+}
+@media(prefers-reduced-motion:reduce){
+  #dashboard .admin-hero,#dashboard .admin-hero::after,
+  #dashboard .admin-stats .stat::after{animation:none}
+  #dashboard .admin-action{transition:none}
+}
+
 </style>
 
 </head>
