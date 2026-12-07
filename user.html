@@ -2449,27 +2449,34 @@ async function openTournamentDashboard(id){
     joinedPlayersBox.innerHTML='<div class="tournamentCard" style="padding:16px;"><p style="color:#aaa;">Checking room details...</p></div>';
     const {data:room,error:roomError}=await supabaseClient
       .from("tournament_room_details")
-      .select("room_id,room_password,room_released_at")
+      .select("room_id,room_password,custom_id,custom_password,room_released_at")
       .eq("tournament_id",id)
       .maybeSingle();
 
     if(roomError){
       joinedPlayersBox.innerHTML='<div class="tournamentCard" style="padding:16px;"><h3 style="color:#D6A642;">🎮 ROOM DETAILS</h3><p style="color:#aaa;margin-top:8px;">Room details could not be loaded: '+escapeHTML(roomError.message)+'</p></div>';
-    }else if(room && room.room_released_at && (room.room_id || room.room_password)){
-      const releasedAt=new Date(room.room_released_at);
-      joinedPlayersBox.innerHTML=`
-        <div class="tournamentCard" style="padding:16px;border-color:#806300;">
-          <h3 style="color:#D6A642;margin-bottom:12px;">🎮 ROOM DETAILS</h3>
-          <p style="margin:10px 0;color:#aaa;">ROOM ID</p>
-          <p style="font-size:20px;font-weight:900;color:#ffc107;overflow-wrap:anywhere;">${escapeHTML(room.room_id || "Not provided")}</p>
-          <p style="margin:14px 0 10px;color:#aaa;">ROOM PASSWORD</p>
-          <p style="font-size:20px;font-weight:900;color:#ffc107;overflow-wrap:anywhere;">${escapeHTML(room.room_password || "Not provided")}</p>
-          <p style="color:#9ca3af;font-size:12px;margin-top:14px;border-top:1px solid #333;padding-top:10px;">🕒 SHARED AT: ${escapeHTML(releasedAt.toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}))}</p>
-        </div>`;
-    }else if(isRegistered){
-      joinedPlayersBox.innerHTML='<div class="tournamentCard" style="padding:16px;"><h3 style="color:#D6A642;">🎮 ROOM ID & PASSWORD</h3><p style="color:#aaa;line-height:1.6;margin-top:8px;">Admin ne abhi room details release nahi ki hain. Release hote hi yahin show hongi.</p></div>';
     }else{
-      joinedPlayersBox.innerHTML='<div class="tournamentCard" style="padding:16px;"><h3 style="color:#D6A642;">🔒 ROOM DETAILS LOCKED</h3><p style="color:#aaa;line-height:1.6;margin-top:8px;">Room ID aur Password sirf tournament ke registered players ko milenge.</p></div>';
+      // Admin can save either the standard Room ID/Password or the custom fields.
+      // RLS on tournament_room_details ensures only admins and individually paid players can read this row.
+      const visibleRoomId = room?.room_id || room?.custom_id || "";
+      const visibleRoomPassword = room?.room_password || room?.custom_password || "";
+      const roomIsReleased = !!room?.room_released_at;
+      if(room && roomIsReleased && (visibleRoomId || visibleRoomPassword)){
+        const releasedAt=new Date(room.room_released_at);
+        joinedPlayersBox.innerHTML=`
+          <div class="tournamentCard" style="padding:16px;border-color:#806300;">
+            <h3 style="color:#D6A642;margin-bottom:12px;">🎮 ROOM DETAILS</h3>
+            <p style="margin:10px 0;color:#aaa;">ROOM ID</p>
+            <p style="font-size:20px;font-weight:900;color:#ffc107;overflow-wrap:anywhere;">${escapeHTML(visibleRoomId || "Not provided")}</p>
+            <p style="margin:14px 0 10px;color:#aaa;">ROOM PASSWORD</p>
+            <p style="font-size:20px;font-weight:900;color:#ffc107;overflow-wrap:anywhere;">${escapeHTML(visibleRoomPassword || "Not provided")}</p>
+            <p style="color:#9ca3af;font-size:12px;margin-top:14px;border-top:1px solid #333;padding-top:10px;">🕒 SHARED AT: ${escapeHTML(releasedAt.toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}))}</p>
+          </div>`;
+      }else if(isRegistered){
+        joinedPlayersBox.innerHTML='<div class="tournamentCard" style="padding:16px;"><h3 style="color:#D6A642;">🎮 ROOM ID & PASSWORD</h3><p style="color:#aaa;line-height:1.6;margin-top:8px;">Admin ne abhi room details release nahi ki hain. Submit hote hi yahin show hongi.</p></div>';
+      }else{
+        joinedPlayersBox.innerHTML='<div class="tournamentCard" style="padding:16px;"><h3 style="color:#D6A642;">🔒 ROOM DETAILS LOCKED</h3><p style="color:#aaa;line-height:1.6;margin-top:8px;">Room ID aur Password sirf fee pay karne wale tournament players ko milenge.</p></div>';
+      }
     }
   }
   } catch(dashboardError) {
