@@ -293,8 +293,9 @@ private object Backend {
         JSONObject(request("/auth/v1/token?grant_type=password", method = "POST", body = body))
     }
 
-    suspend fun signUp(email: String, password: String): JSONObject = withContext(Dispatchers.IO) {
+    suspend fun signUp(email: String, password: String, username: String): JSONObject = withContext(Dispatchers.IO) {
         val body = JSONObject().put("email", email).put("password", password)
+            .put("data", JSONObject().put("username", username))
         JSONObject(request("/auth/v1/signup", method = "POST", body = body))
     }
 
@@ -418,6 +419,7 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
     var notificationPromptDismissedThisRun by remember { mutableStateOf(false) }
     val notificationResumeTick = MainActivity.notificationResumeTick.intValue
     var emailInput by remember { mutableStateOf("") }
+    var usernameInput by remember { mutableStateOf("") }
     var passwordInput by remember { mutableStateOf("") }
     var confirmPasswordInput by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -455,6 +457,10 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                 wallet = if (walletRows.length() > 0) "₹" + walletRows.getJSONObject(0).optDouble("balance", 0.0).let { String.format("%.2f", it) } else "₹0.00"
                 val matches = Backend.loadRows("/rest/v1/tournaments?select=id,name,sport,description,entry_fee,prize_pool,max_teams,status,starts_at,cs_mode,image_url,per_kill,map_name,booyah_reward&order=starts_at.asc&limit=50", activeToken)
                 tournaments = (0 until matches.length()).map { matches.getJSONObject(it) }
+                try {
+                    val authUser = JSONObject(Backend.request("/auth/v1/user", activeToken))
+                    usernameInput = authUser.optJSONObject("user_metadata")?.optString("username").orEmpty()
+                } catch (_: Exception) { }
                 val profile = Backend.loadRows("/rest/v1/profiles?select=ff_name,ff_uid,public_uid&id=eq.$activeUserId&limit=1", activeToken)
                 if (profile.length() > 0) {
                     ffName = profile.getJSONObject(0).optString("ff_name")
@@ -732,9 +738,9 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                 )
             } else if (token.isNullOrBlank() || userId.isBlank()) {
                 AuthScreen(
-                    mode = authMode, email = emailInput, password = passwordInput, confirmPassword = confirmPasswordInput,
+                    mode = authMode, email = emailInput, username = usernameInput, password = passwordInput, confirmPassword = confirmPasswordInput,
                     message = message, busy = busy,
-                    onEmail = { emailInput = it }, onPassword = { passwordInput = it }, onConfirmPassword = { confirmPasswordInput = it },
+                    onEmail = { emailInput = it }, onUsername = { usernameInput = it }, onPassword = { passwordInput = it }, onConfirmPassword = { confirmPasswordInput = it },
                     onMode = { authMode = if (it == "SIGNUP") "SIGNUP" else if (it == "RESET") "RESET" else "LOGIN"; message = ""; confirmPasswordInput = "" },
                     onSubmit = {
                         scope.launch {
@@ -746,11 +752,15 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                                     return@launch
                                 }
                                 if (authMode == "SIGNUP") {
+                                    val cleanUsername = usernameInput.trim()
+                                    if (!Regex("^[A-Za-z0-9_]{3,20}$").matches(cleanUsername)) {
+                                        throw IOException("Username 3-20 characters ka ho; sirf letters, numbers aur underscore (_) use karo.")
+                                    }
                                     passwordValidationError(passwordInput)?.let { throw IOException(it) }
                                     if (passwordInput != confirmPasswordInput) throw IOException("Passwords match nahi karte.")
                                 }
                                 val result = if (authMode == "LOGIN") Backend.signIn(emailInput.trim(), passwordInput)
-                                             else Backend.signUp(emailInput.trim(), passwordInput)
+                                             else Backend.signUp(emailInput.trim(), passwordInput, usernameInput.trim())
                                 val access = result.optString("access_token")
                                 val user = result.optJSONObject("user")
                                 if (access.isBlank() || user == null) {
@@ -764,6 +774,7 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                                         refreshToken = result.optString("refresh_token")
                                         userId = user.optString("id")
                                         email = user.optString("email", emailInput.trim())
+                                        usernameInput = user.optJSONObject("user_metadata")?.optString("username").orEmpty()
                                         SecureSessionStore.save(context, mapOf("access_token" to token.orEmpty(), "refresh_token" to refreshToken, "user_id" to userId, "email" to email))
                                     }
                                 }
@@ -818,7 +829,7 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                         "SUPPORT" -> SupportScreen()
                         "TERMS" -> TermsScreen()
                         "PROFILE" -> PlayerProfileScreen(
-                            email = email, userId = userId, publicUid = publicUid, balance = wallet, name = ffName, uid = ffUid,
+                            email = email, username = usernameInput, userId = userId, publicUid = publicUid, balance = wallet, name = ffName, uid = ffUid,
                             played = playedMatches, kills = totalKills, earnings = earnings, totalDeposit = totalDeposit,
                             onName = { ffName = it }, onUid = { ffUid = it },
                             onSettings = { page = "SETTINGS" },
@@ -1037,8 +1048,8 @@ private fun NativeSplashScreen() {
 }
 
 @Composable
-private fun AuthScreen(mode: String, email: String, password: String, confirmPassword: String, message: String, busy: Boolean,
-                       onEmail: (String) -> Unit, onPassword: (String) -> Unit, onConfirmPassword: (String) -> Unit, onMode: (String) -> Unit, onSubmit: () -> Unit) {
+private fun AuthScreen(mode: String, email: String, username: String, password: String, confirmPassword: String, message: String, busy: Boolean,
+                       onEmail: (String) -> Unit, onUsername: (String) -> Unit, onPassword: (String) -> Unit, onConfirmPassword: (String) -> Unit, onMode: (String) -> Unit, onSubmit: () -> Unit) {
     Column(
         Modifier.fillMaxSize().statusBarsPadding().background(Black).imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.Center,
@@ -1052,7 +1063,11 @@ private fun AuthScreen(mode: String, email: String, password: String, confirmPas
                 Text("PLAYER ACCOUNT", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                 Text(when (mode) { "LOGIN" -> "WELCOME BACK"; "RESET" -> "RESET PASSWORD"; else -> "CREATE ACCOUNT" }, color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
                 Spacer(Modifier.height(16.dp))
-                OutlinedTextField(email, onEmail, Modifier.fillMaxWidth(), label = { Text("Email") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+                OutlinedTextField(email, onEmail, Modifier.fillMaxWidth(), label = { Text("Gmail") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+                if (mode == "SIGNUP") {
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(username, onUsername, Modifier.fillMaxWidth(), label = { Text("Username") }, singleLine = true)
+                }
                 Spacer(Modifier.height(10.dp))
                 if (mode != "RESET") OutlinedTextField(password, onPassword, Modifier.fillMaxWidth(), label = { Text(if (mode == "UPDATE_PASSWORD") "New password" else "Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
                 if (mode == "UPDATE_PASSWORD" || mode == "SIGNUP") {
@@ -2629,7 +2644,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.ContactScreen(onBack:
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.PlayerProfileScreen(email: String, userId: String, publicUid: String, balance: String, name: String, uid: String, played: Int, kills: Int, earnings: String, totalDeposit: String, onName: (String) -> Unit, onUid: (String) -> Unit, onSettings: () -> Unit, onSupport: () -> Unit, onTerms: () -> Unit, onContact: () -> Unit, onSave: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
+private fun androidx.compose.foundation.layout.ColumnScope.PlayerProfileScreen(email: String, username: String, userId: String, publicUid: String, balance: String, name: String, uid: String, played: Int, kills: Int, earnings: String, totalDeposit: String, onName: (String) -> Unit, onUid: (String) -> Unit, onSettings: () -> Unit, onSupport: () -> Unit, onTerms: () -> Unit, onContact: () -> Unit, onSave: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
             .padding(horizontal = 15.dp, vertical = 12.dp),
@@ -2648,6 +2663,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.PlayerProfileScreen(e
             )
         ) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.fillMaxWidth()) {
+                    Text("USERNAME", color = Muted, fontSize = 10.sp, letterSpacing = 0.5.sp)
+                    Text(username.ifBlank { "Not set" }, color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text("UID", color = Muted, fontSize = 10.sp, letterSpacing = 0.5.sp)
