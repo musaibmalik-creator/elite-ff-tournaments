@@ -118,17 +118,14 @@ Deno.serve(async (req) => {
       tournamentId = String(payload.tournament_id || "");
       if (!tournamentId) throw new Error("Tournament ID required");
 
-      const [{ data: tournament, error: tError }, { data: room, error: rError }, { data: players, error: pError }] = await Promise.all([
+      const [{ data: tournament, error: tError }, { data: room, error: rError }] = await Promise.all([
         adminClient.from("tournaments").select("id,name,starts_at").eq("id", tournamentId).maybeSingle(),
         adminClient.from("tournament_room_details")
           .select("room_id,room_password,custom_id,custom_password")
           .eq("tournament_id", tournamentId).maybeSingle(),
-        adminClient.from("players").select("user_id").eq("tournament_id", tournamentId).not("user_id", "is", null),
       ]);
       if (tError || !tournament) throw new Error("Tournament not found");
-      // Releasing room details makes them immediately visible to registered participants.
       if (rError) throw new Error("Unable to verify room details");
-      if (pError) throw new Error("Unable to load registered players");
       const hasRoom = !!(room?.room_id || room?.room_password || room?.custom_id || room?.custom_password);
       if (!hasRoom) throw new Error("Room details are empty");
       const { error: releaseError } = await adminClient
@@ -136,14 +133,14 @@ Deno.serve(async (req) => {
         .update({ room_released_at: new Date().toISOString() })
         .eq("tournament_id", tournamentId);
       if (releaseError) throw new Error("Unable to release room details: " + releaseError.message);
-      recipients = [...new Set((players || []).map((p: any) => p.user_id).filter(Boolean))];
-      // Room release alerts belong to player accounts only; exclude any admin account
-      // even if an admin account has an old/test player registration row.
-      const { data: adminAccounts, error: adminAccountsError } = await adminClient
-        .from("profiles").select("id").eq("role", "admin");
-      if (adminAccountsError) throw new Error("Unable to verify admin notification recipients");
-      const adminIds = new Set((adminAccounts || []).map((a: any) => a.id));
-      recipients = recipients.filter((userId) => !adminIds.has(userId));
+
+      // Restore the previous behaviour: room-release alerts go to every registered
+      // player account/device, not only accounts present in the legacy players table.
+      // The room ID/password itself remains protected by tournament participant RLS.
+      const { data: playerAccounts, error: playerAccountsError } = await adminClient
+        .from("profiles").select("id").neq("role", "admin");
+      if (playerAccountsError) throw new Error("Unable to load player accounts");
+      recipients = [...new Set((playerAccounts || []).map((u: any) => u.id).filter(Boolean))];
       registeredPlayerRecipients = recipients.length;
       title = "🎮 Room ID & Password Released";
       body = tournament.name + ": Admin ne Room ID aur Password release kar diye hain. Abhi apne tournament dashboard mein check karein.";
