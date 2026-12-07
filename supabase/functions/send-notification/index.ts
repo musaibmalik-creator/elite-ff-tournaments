@@ -122,21 +122,22 @@ Deno.serve(async (req) => {
         adminClient.from("tournament_room_details")
           .select("room_id,room_password,custom_id,custom_password")
           .eq("tournament_id", tournamentId).maybeSingle(),
-        adminClient.from("players").select("user_id").eq("tournament_id", tournamentId).in("status", ["confirmed", "pending"]).not("user_id", "is", null),
+        adminClient.from("players").select("user_id").eq("tournament_id", tournamentId).eq("status", "confirmed").not("user_id", "is", null),
       ]);
       if (tError || !tournament) throw new Error("Tournament not found");
-      // Admin may send the reminder at any time before the match.
-      // The database RLS policy and user dashboard keep room credentials locked
-      // until 7 minutes before starts_at.
+      // Releasing room details makes them immediately visible to confirmed participants.
       if (rError) throw new Error("Unable to verify room details");
       if (pError) throw new Error("Unable to load registered players");
       const hasRoom = !!(room?.room_id || room?.room_password || room?.custom_id || room?.custom_password);
       if (!hasRoom) throw new Error("Room details are empty");
-      // Allow an admin to re-release updated room credentials; recipients remain
-      // limited to players who actually paid/joined (pending or confirmed).
+      const { error: releaseError } = await adminClient
+        .from("tournament_room_details")
+        .update({ room_released_at: new Date().toISOString() })
+        .eq("tournament_id", tournamentId);
+      if (releaseError) throw new Error("Unable to release room details: " + releaseError.message);
       recipients = [...new Set((players || []).map((p: any) => p.user_id).filter(Boolean))];
-      title = "🎮 Match Room Reminder";
-      body = tournament.name + ": Room ID and Password will unlock in your tournament dashboard 7 minutes before match start. Please stay active.";
+      title = "🎮 Room ID & Password Released";
+      body = tournament.name + ": Admin ne Room ID aur Password release kar diye hain. Abhi apne tournament dashboard mein check karein.";
     } else if (type === "broadcast") {
       title = String(payload.title || "").trim().slice(0, 100);
       body = String(payload.body || "").trim().slice(0, 500);
