@@ -1382,6 +1382,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
     var teams by remember { mutableStateOf(listOf<JSONObject>()) }
     var results by remember { mutableStateOf(listOf<JSONObject>()) }
     var room by remember { mutableStateOf<JSONObject?>(null) }
+    var roomLoadError by remember { mutableStateOf("") }
     var registered by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var joining by remember { mutableStateOf(false) }
@@ -1426,6 +1427,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
         teams = emptyList()
         results = emptyList()
         room = null
+        roomLoadError = ""
         registered = false
         try {
             val id = m.optString("id")
@@ -1453,16 +1455,23 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                     results = (0 until resultRows.length()).map { resultRows.getJSONObject(it) }
                 } catch (_: Exception) { results = emptyList() }
             }
-            // Room access is controlled by room_released_at and database RLS, not by match time.
-            // Only registered players can read the row after the admin releases it.
+            // RLS is the security boundary: players can read this row only after release.
+            // Fetch the row without a client-side release filter, then verify its timestamp.
             if (registered) {
                 try {
                     val roomRows = Backend.loadRows(
-                        "/rest/v1/tournament_room_details?select=room_id,room_password,room_released_at&tournament_id=eq." + id + "&room_released_at=not.is.null&limit=1",
+                        "/rest/v1/tournament_room_details?select=room_id,room_password,room_released_at&tournament_id=eq." + id + "&limit=1",
                         token
                     )
-                    if (roomRows.length() > 0) room = roomRows.getJSONObject(0)
-                } catch (_: Exception) { room = null }
+                    if (roomRows.length() > 0) {
+                        val candidate = roomRows.getJSONObject(0)
+                        val releasedAt = candidate.optString("room_released_at")
+                        if (releasedAt.isNotBlank() && releasedAt != "null") room = candidate
+                    }
+                } catch (e: Exception) {
+                    room = null
+                    roomLoadError = e.message ?: "Room details could not be loaded."
+                }
             }
             if (totalSlots <= 0) detailMessage = "Admin ne tournament capacity set nahi ki."
             else if (registered) detailMessage = "You are already registered in this tournament."
@@ -1760,7 +1769,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                             Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
                                 Column(Modifier.padding(14.dp)) {
                                     Text("🎮 ROOM ID & PASSWORD", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
-                                    if (room == null) {
+                                    if (roomLoadError.isNotBlank()) {
+                                        Text("Room details could not load: " + roomLoadError, color = Color(0xFFFF7777), fontSize = 10.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 8.dp))
+                                        TextButton(onClick = { scope.launch { loadDetails(selected, preserveSelection = true) } }) { Text("RETRY", color = Gold) }
+                                    } else if (room == null) {
                                         Text("Room details will appear here once the admin releases them. Please check back in a few minutes.", color = Muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 8.dp))
                                     } else {
                                         Text("ROOM ID", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 10.dp))
