@@ -3804,13 +3804,28 @@ async function createTournament(){
     console.error("New tournament notification failed:", notificationError);
   }
 
-  // Room release notifications are sent when room details are updated near match time.
+  // Entering room credentials during creation is also an explicit room release.
+  // The Edge Function sets room_released_at and notifies registered non-admin players.
+  const roomReady = ["room_id","room_password","custom_id","custom_password"]
+    .some(key => !!roomDetails[key]);
+  let roomReleaseResult = null;
+  if(roomReady) roomReleaseResult = await notifyRoomReleased(data.id);
 
-  showMessage(
-    $("tournamentMessage"),
-    "Tournament and Room Details created successfully! ✅",
-    true
-  );
+  if(roomReleaseResult?.error){
+    showMessage($("tournamentMessage"),
+      "Tournament created and room details saved, but notification request failed: " + roomReleaseResult.error);
+  }else if(roomReleaseResult?.data?.recipients === 0){
+    showMessage($("tournamentMessage"),
+      "✅ Tournament created and Room ID & Password released. " +
+      (roomReleaseResult.data.message || "No registered player accounts to notify yet."));
+  }else if(roomReleaseResult?.data){
+    showMessage($("tournamentMessage"),
+      "✅ Tournament created. Room released to " + (roomReleaseResult.data.recipients||0) +
+      " players · Push sent: " + (roomReleaseResult.data.pushSent||0) +
+      " · Failed: " + (roomReleaseResult.data.pushFailed||0), true);
+  }else{
+    showMessage($("tournamentMessage"),"Tournament and Room Details created successfully! ✅",true);
+  }
 
 
   resetTournamentForm();
