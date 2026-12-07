@@ -710,7 +710,7 @@ body{min-height:100vh;min-height:100dvh;}
 
   <h3 style="color:#D6A642;">⚠️ TOURNAMENT RULES & NOTICE</h3>
 
-  <p>1. Room ID and Password match start hone se 5–7 minutes pehle release honge.</p>
+  <p>1. Room ID aur Password match start se 7 minutes pehle unlock honge.</p>
 
   <p>2. Room details sirf registered players ko milengi.</p>
 
@@ -2140,6 +2140,17 @@ async function loadTournaments(filter=currentTournamentModeFilter){
     return;
   }
 
+  const liveSlotCounts=await Promise.all(filtered.map(async tournament=>{
+    const total=tournamentTotalSlots(tournament);
+    const {data,error:slotError}=await supabaseClient.rpc("get_tournament_slot_status",{
+      p_tournament_id:tournament.id
+    });
+    const snapshot=Array.isArray(data)?data[0]:data;
+    const joined=slotError?null:Number(snapshot?.joined_players||0);
+    return {id:tournament.id,total,remaining:joined===null?null:Math.max(0,total-joined)};
+  }));
+  const liveSlotCountById=new Map(liveSlotCounts.map(item=>[item.id,item]));
+
   list.innerHTML=filtered.map(t=>{
     const details=tournamentModeDetails(t.sport);
     const date=formatTournamentDate(t.starts_at);
@@ -2169,6 +2180,7 @@ async function loadTournaments(filter=currentTournamentModeFilter){
             <span class="badge">${escapeHTML(status.toUpperCase())}</span>
             <span style="color:#999;font-size:11px;">${Number(t.max_teams||0)} slots/groups</span>
           </div>
+          <p class="tournamentDate" style="color:#55d68b;font-weight:800;">${liveSlotCountById.get(t.id)?.remaining===null?"Slots updating…":(liveSlotCountById.get(t.id)?.remaining??"—")+" SLOTS REMAINING"}</p>
           <button class="joinBtn" onclick="event.stopPropagation();openTournamentDashboard('${t.id}')">VIEW TOURNAMENT</button>
         </div>
       </div>
@@ -2301,7 +2313,7 @@ async function openTournamentDashboard(id){
         ⚠️ MATCH INSTRUCTIONS
       </h3>
 
-      <p>🕒 Room ID & Password match se 5–7 minutes pehle release honge.</p>
+      <p>🕒 Room ID & Password match start se 7 minutes pehle unlock honge.</p>
 
       <p>🔒 Room details sirf registered players ko milengi.</p>
 
@@ -2571,6 +2583,21 @@ async function openTournamentDashboard(id){
     showDashboardError(dashboardError?.message || dashboardError);
   }
 }
+
+/* AUTO-REFRESH TOURNAMENT DATA EVERY 30 SECONDS */
+let tournamentDashboardRefreshBusy=false;
+setInterval(async()=>{
+  if(!currentUser || document.hidden) return;
+  const dashboard=document.getElementById("tournamentDashboardSection");
+  const tournamentList=document.getElementById("tournamentsSection");
+  if(dashboard && dashboard.offsetParent!==null && selectedTournamentId && !tournamentDashboardRefreshBusy){
+    tournamentDashboardRefreshBusy=true;
+    try{ await openTournamentDashboard(selectedTournamentId); }
+    finally{ tournamentDashboardRefreshBusy=false; }
+  }else if(tournamentList && tournamentList.offsetParent!==null){
+    await loadTournaments();
+  }
+},30000);
 
 /* FILTER */
 
