@@ -3973,11 +3973,14 @@ async function notifyRoomReleased(tournamentId){
     if(error) {
       console.error("Room notification error:",error);
       showMessage($("tournamentMessage"),"Room saved, but notification failed: "+error.message);
-      return;
+      return null;
     }
     console.log("Room notification result:",data);
+    return data;
   } catch(error) {
     console.error("Room notification error:",error);
+    showMessage($("tournamentMessage"),"Room saved, but notification failed: "+(error.message||error));
+    return null;
   }
 }
 
@@ -4566,13 +4569,17 @@ async function updateTournament(){
   const roomChanged = roomFields.some(key =>
     String(oldRoom?.[key] || "") !== String(roomDetails[key] || "")
   );
-  if(roomReady && roomChanged) await notifyRoomReleased(editingTournamentId);
+  let roomNotice = null;
+  if(roomReady && roomChanged) {
+    roomNotice = await notifyRoomReleased(editingTournamentId);
+  }
 
-  showMessage(
-    $("tournamentMessage"),
-    "Tournament and Room Details updated successfully! ✅",
-    true
-  );
+  const successText = roomNotice
+    ? "Tournament updated. Room notification saved for " + (roomNotice.recipients || 0) +
+      " joined players. Push sent: " + (roomNotice.pushSent || 0) +
+      " · Failed: " + (roomNotice.pushFailed || 0) + " ✅"
+    : "Tournament and Room Details updated successfully! ✅";
+  showMessage($("tournamentMessage"), successText, true);
 
 
   resetTournamentForm();
