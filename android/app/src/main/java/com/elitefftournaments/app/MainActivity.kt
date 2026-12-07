@@ -1383,6 +1383,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
     var results by remember { mutableStateOf(listOf<JSONObject>()) }
     var room by remember { mutableStateOf<JSONObject?>(null) }
     var roomLoadError by remember { mutableStateOf("") }
+    var roomPaymentVerified by remember { mutableStateOf(false) }
     var registered by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var joining by remember { mutableStateOf(false) }
@@ -1432,6 +1433,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
         results = emptyList()
         room = null
         roomLoadError = ""
+        roomPaymentVerified = false
         registered = false
         try {
             val id = m.optString("id")
@@ -1453,6 +1455,24 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
             val teamRows = Backend.loadRows("/rest/v1/teams?select=id,name,created_at&tournament_id=eq." + id + "&order=created_at.asc", token)
             teams = (0 until teamRows.length()).map { teamRows.getJSONObject(it) }
             registered = registered || joinedPlayers.any { it.optString("user_id") == userId }
+            // Verify this exact player's own entry-fee debit before showing room credentials.
+            val myPlayerRow = joinedPlayers.firstOrNull {
+                it.optString("user_id") == userId &&
+                    it.optString("status").lowercase() !in listOf("cancelled", "rejected", "removed", "deleted")
+            }
+            if (myPlayerRow != null) {
+                try {
+                    val paymentRows = Backend.loadRows(
+                        "/rest/v1/wallet_transactions?select=id&user_id=eq." + userId +
+                            "&type=eq.tournament_entry&status=eq.completed&reference_id=eq." +
+                            myPlayerRow.optString("id") + "&limit=1",
+                        token
+                    )
+                    roomPaymentVerified = paymentRows.length() > 0
+                } catch (_: Exception) {
+                    roomPaymentVerified = false
+                }
+            }
             if (complete(m)) {
                 try {
                     val resultRows = Backend.loadRows("/rest/v1/player_match_results?select=user_id,kills,is_winner,prize_amount,results_submitted&tournament_id=eq." + id + "&results_submitted=eq.true", token)
@@ -1461,7 +1481,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
             }
             // RLS is the security boundary: players can read this row only after release.
             // Fetch the row without a client-side release filter, then verify its timestamp.
-            if (registered) {
+            if (registered && roomPaymentVerified) {
                 try {
                     val roomRows = Backend.loadRows(
                         "/rest/v1/tournament_room_details?select=room_id,room_password,room_released_at&tournament_id=eq." + id + "&limit=1",
@@ -1768,7 +1788,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                             }
                         }
                     }
-                    if (registered) {
+                    if (registered && roomPaymentVerified) {
                         item {
                             Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
                                 Column(Modifier.padding(14.dp)) {
