@@ -1710,7 +1710,7 @@ button:focus-visible{
     <select id="roomReleaseTournament">
       <option value="">Loading tournaments...</option>
     </select>
-    <button id="sendRoomReleaseButton" type="button">🔐 NOTIFY CONFIRMED PLAYERS</button>
+    <button id="sendRoomReleaseButton" type="button">🔐 NOTIFY JOINED PLAYERS</button>
     <div id="roomReleaseMessage" class="message"></div>
   </div>
 </div>
@@ -6209,7 +6209,7 @@ $("sendRoomReleaseButton").addEventListener("click",async()=>{
     showMessage($("roomReleaseMessage"),"Pehle tournament select karein.");
     return;
   }
-  if(!confirm("Selected tournament ke sabhi confirmed players ko room release notification bhejein?")) return;
+  if(!confirm("Selected tournament ke sabhi joined players ko room details prepared notification bhejein?")) return;
   button.disabled=true;
   button.textContent="Sending...";
   const {data,error}=await supabase.functions.invoke("send-notification",{
