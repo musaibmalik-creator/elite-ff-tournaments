@@ -1399,25 +1399,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
         it.optString("user_id").isNotBlank() &&
             it.optString("status").lowercase() !in listOf("cancelled", "rejected", "removed", "deleted")
     }
-    val modeForSlots = selectedMatch?.optString("sport")?.lowercase().orEmpty()
-    val capForSlots = capacity(modeForSlots)
-    val occupiedFromPlayers = activeJoinedPlayers.mapNotNull { player ->
-        val teamName = teams.firstOrNull { it.optString("id") == player.optString("team_id") }?.optString("name")
-            ?: player.optString("team_name")
-        val localSlot = player.optInt("slot_number", 1).coerceAtLeast(1)
-        when {
-            modeForSlots == "br_solo" ->
-                Regex("(\\d+)").find(teamName)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: localSlot
-            modeForSlots == "br_duo" || modeForSlots == "br_squad" ->
-                ((Regex("(\\d+)").find(teamName)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 1) - 1) * capForSlots + localSlot
-            modeForSlots.startsWith("cs_") ->
-                (if (teamName.equals("Team B", true)) capForSlots else 0) + localSlot
-            modeForSlots == "lone_wolf" -> if (teamName.equals("Team B", true)) 2 else 1
-            else -> localSlot
-        }.takeIf { it in 1..(totalSlots.coerceAtLeast(1)) }
-    }.toSet()
-    val effectiveOccupiedSlots = occupiedSlots + occupiedFromPlayers
-    val joinedCount = maxOf(occupiedSlots.size, activeJoinedPlayers.size, effectiveOccupiedSlots.size)
+    // The database RPC is the single source of truth for occupied slot numbers.
+    // Do not reconstruct global slots from team labels in the Android client.
+    val effectiveOccupiedSlots = occupiedSlots
+    val joinedCount = maxOf(occupiedSlots.size, activeJoinedPlayers.size)
 
     fun upcoming(m: JSONObject) = m.optString("status").lowercase() in listOf("open", "upcoming", "registration_open")
     fun ongoing(m: JSONObject) = m.optString("status").lowercase() in listOf("ongoing", "live", "started")
@@ -1485,6 +1470,28 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                 selectedMatch = target
                 loadDetails(target)
                 onTournamentOpened()
+            }
+        }
+    }
+
+    // Refresh the opened tournament automatically when its room-release window starts.
+    LaunchedEffect(selectedMatch?.optString("id").orEmpty()) {
+        val match = selectedMatch
+        if (match != null) {
+            val deadline = System.currentTimeMillis() + 10_000L
+            while (!registered && System.currentTimeMillis() < deadline) delay(250L)
+            if (registered) {
+                val startAt = try {
+                    java.time.OffsetDateTime.parse(match.optString("starts_at")).toInstant().toEpochMilli()
+                } catch (_: Exception) {
+                    try { java.time.Instant.parse(match.optString("starts_at")).toEpochMilli() }
+                    catch (_: Exception) { Long.MAX_VALUE }
+                }
+                if (startAt != Long.MAX_VALUE) {
+                    val waitMs = startAt - 7L * 60L * 1000L - System.currentTimeMillis()
+                    if (waitMs > 0L) delay(waitMs)
+                    if (selectedMatch?.optString("id") == match.optString("id")) loadDetails(match)
+                }
             }
         }
     }
@@ -1672,7 +1679,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                                             singleLine = true
                                         )
                                         val ffNameMatches = playerName.isNotBlank() &&
-                                            ffNameConfirmation.trim().equals(playerName.trim(), ignoreCase = true)
+                                            ffNameConfirmation.trim() == playerName.trim()
                                         Text(
                                             if (ffNameMatches) "✓ Name matches your saved Free Fire profile."
                                             else if (playerName.isBlank()) "Pehle Profile mein apna Free Fire Name aur UID save karo."
