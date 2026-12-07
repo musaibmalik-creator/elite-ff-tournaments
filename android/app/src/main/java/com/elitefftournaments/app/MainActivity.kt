@@ -1079,11 +1079,48 @@ private fun NativeSplashScreen() {
 @Composable
 private fun AuthScreen(mode: String, email: String, username: String, password: String, confirmPassword: String, message: String, busy: Boolean,
                        onEmail: (String) -> Unit, onUsername: (String) -> Unit, onPassword: (String) -> Unit, onConfirmPassword: (String) -> Unit, onMode: (String) -> Unit, onSubmit: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().statusBarsPadding().background(Black).imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                androidx.compose.ui.graphics.Brush.radialGradient(
+                    colors = listOf(Color(0xFF20233B), Color(0xFF11131D), Black),
+                    radius = 1250f
+                )
+            )
+            .border(
+                2.dp,
+                androidx.compose.ui.graphics.Brush.sweepGradient(
+                    listOf(
+                        Color(0xFF00E5FF), Color(0xFF7C4DFF), Color(0xFFFF2D95),
+                        Color(0xFFFFC107), Color(0xFF00E5FF)
+                    )
+                ),
+                RoundedCornerShape(0.dp)
+            )
     ) {
+        // Match the deposit screen's RGB edge lighting.
+        Box(
+            Modifier.align(Alignment.CenterStart).fillMaxHeight().width(3.dp)
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(Color(0xFF00E5FF), Color(0xFF9C55FF), Color(0xFFFF3D9A), Gold)
+                    )
+                )
+        )
+        Box(
+            Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(3.dp)
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(Gold, Color(0xFFFF3D9A), Color(0xFF9C55FF), Color(0xFF00E5FF))
+                    )
+                )
+        )
+        Column(
+            Modifier.fillMaxSize().statusBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
         Image(painterResource(com.elitefftournaments.app.R.drawable.ic_launcher), contentDescription = "ESPORTIX logo", modifier = Modifier.size(86.dp))
         Text("ESPORTIX", color = Gold, fontSize = 34.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp, modifier = Modifier.padding(top = 12.dp))
         Text("THE NEXT LEVEL OF MOBILE ESPORTS", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp, modifier = Modifier.padding(top = 7.dp, bottom = 25.dp))
@@ -1120,6 +1157,7 @@ private fun AuthScreen(mode: String, email: String, username: String, password: 
             }
         }
         Text("SECURE LOGIN  ·  FAIR PLAY  ·  COMPETE TO WIN", color = Muted, fontSize = 8.sp, letterSpacing = 0.8.sp, modifier = Modifier.padding(top = 22.dp))
+        }
     }
 }
 
