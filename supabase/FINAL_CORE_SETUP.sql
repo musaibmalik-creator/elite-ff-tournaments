@@ -554,7 +554,7 @@ create table if not exists public.user_notifications (
   title text not null,
   body text not null,
   notification_type text not null default 'general'
-    check (notification_type in ('general','room_released')),
+    check (notification_type in ('general','room_released','deposit_request','withdrawal_request')),
   tournament_id uuid null references public.tournaments(id) on delete set null,
   created_at timestamptz not null default now(),
   read_at timestamptz null
