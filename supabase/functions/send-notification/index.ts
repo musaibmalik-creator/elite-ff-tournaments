@@ -92,6 +92,7 @@ Deno.serve(async (req) => {
     let body = "";
     let tournamentId: string | null = null;
     let recipients: string[] = [];
+    let registeredPlayerRecipients = 0;
 
     if (type === "deposit_request" || type === "withdrawal_request") {
       const requestId = String(payload.request_id || "");
