@@ -5939,9 +5939,15 @@ $("sendRoomReleaseButton").addEventListener("click",async()=>{
     showMessage($("roomReleaseMessage"),"Failed: "+detail);
     return;
   }
-  const resultMessage = data?.message ||
+  let resultMessage = data?.message ||
     ("Players: "+(data?.recipients||0)+" · Phone tokens: "+(data?.phoneTokens||0)+
      " · Push sent: "+(data?.pushSent||0)+" · Failed: "+(data?.pushFailed||0));
+  if(data?.recipients>0 && data?.phoneTokens===0){
+    resultMessage += " · Inbox saved, but players have not enabled mobile push on a device yet.";
+  }
+  if(data?.firebaseErrors?.length){
+    resultMessage += " · Firebase: " + data.firebaseErrors.join(" | ");
+  }
   showMessage($("roomReleaseMessage"),
     (data?.pushFailed>0 ? "⚠ Room released, push delivery issue: " : "✅ ")+resultMessage,
     data?.pushFailed===0 && (data?.recipients||0)>0);
