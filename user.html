@@ -710,7 +710,7 @@ body{min-height:100vh;min-height:100dvh;}
 
   <h3 style="color:#D6A642;">⚠️ TOURNAMENT RULES & NOTICE</h3>
 
-  <p>1. Room ID aur Password match start se 7 minutes pehle unlock honge.</p>
+  <p>1. Admin jab Room ID aur Password release karega, woh confirmed registered players ko usi waqt dikh jayenge.</p>
 
   <p>2. Room details sirf registered players ko milengi.</p>
 
@@ -1069,7 +1069,7 @@ LOGOUT
   <p>ESPORTIX may restrict, suspend, or close access where required for legal, safety, fraud-prevention, or compliance reasons.</p>
 
   <h4>5. ROOM DETAILS & NOTIFICATIONS</h4>
-  <p>Tournament room ID and password are intended only for registered participants. Do not share them with other people or publish them. Room details may be released close to the scheduled match time and remain subject to tournament rules.</p>
+  <p>Tournament room ID and password are intended only for registered participants. Do not share them with other people or publish them. Room details become visible to confirmed registered participants as soon as the admin releases them.</p>
 
   <h4>6. SUPPORT & UPDATES</h4>
   <p>If you have a question about your account, tournament, payment, or withdrawal, contact the support channel shown in the app. These terms may be updated when app features, tournament rules, or applicable requirements change. Please review this section periodically.</p>
@@ -2313,7 +2313,7 @@ async function openTournamentDashboard(id){
         ⚠️ MATCH INSTRUCTIONS
       </h3>
 
-      <p>🕒 Room ID & Password match start se 7 minutes pehle unlock honge.</p>
+      <p>🕒 Admin ke release karte hi Room ID & Password confirmed registered players ko available ho jayenge.</p>
 
       <p>🔒 Room details sirf registered players ko milengi.</p>
 
@@ -2377,81 +2377,40 @@ async function openTournamentDashboard(id){
   const isRegistered = players.some(player => player.user_id === currentUser?.id && player.status === "confirmed");
 
 
-  /* ROOM DETAILS: SHOW ONLY FROM 7 MINUTES BEFORE MATCH */
-
+  /* ROOM DETAILS: SHOW IMMEDIATELY AFTER ADMIN RELEASE, ONLY FOR CONFIRMED PLAYERS */
   if(isRegistered){
+    const {data:room,error:roomError} = await supabaseClient
+      .from("tournament_room_details")
+      .select("room_id,room_password,custom_id,custom_password,room_released_at")
+      .eq("tournament_id",id)
+      .maybeSingle();
 
-    const matchStart = tournament.starts_at
-      ? new Date(tournament.starts_at).getTime()
-      : NaN;
-
-    const releaseAt = matchStart - (7 * 60 * 1000);
-    const now = Date.now();
-
-    if(!Number.isFinite(matchStart)){
-
+    if(roomError){
+      info.innerHTML += `
+        <div class="tournamentCard">
+          Room details could not be loaded. Please refresh.
+        </div>
+      `;
+    }else if(room && room.room_released_at && (room.room_id || room.room_password || room.custom_id || room.custom_password)){
+      info.innerHTML += `
+        <div class="tournamentCard">
+          <h3>🎮 YOUR ROOM DETAILS</h3>
+          <p><b>Room ID:</b> ${escapeHTML(room.room_id || "Not released")}</p>
+          <p><b>Room Password:</b> ${escapeHTML(room.room_password || "Not released")}</p>
+          <p><b>Custom ID:</b> ${escapeHTML(room.custom_id || "Not available")}</p>
+          <p><b>Custom Password:</b> ${escapeHTML(room.custom_password || "Not available")}</p>
+          <p style="color:#999;font-size:11px;margin-top:8px;">Released: ${escapeHTML(new Date(room.room_released_at).toLocaleString())}</p>
+        </div>
+      `;
+    }else{
       info.innerHTML += `
         <div class="tournamentCard">
           <h3>🔒 ROOM DETAILS</h3>
-          <p>Admin ne match ka start time set nahi kiya hai. Room details abhi available nahi hain.</p>
+          <p>Admin ne abhi Room ID aur Password release nahi kiye hain. Release hote hi yahan show ho jayenge.</p>
         </div>
       `;
-
-    }else if(now < releaseAt){
-
-      const minutesLeft = Math.ceil((releaseAt - now) / 60000);
-
-      info.innerHTML += `
-        <div class="tournamentCard">
-          <h3>🔒 ROOM DETAILS LOCKED</h3>
-          <p>Room ID aur Password match start hone se 7 minutes pehle release honge.</p>
-          <p style="color:#D6A642;font-weight:bold;">Release in approximately ${minutesLeft} minute(s).</p>
-        </div>
-      `;
-
-    }else{
-
-      const {data:room,error:roomError} = await supabaseClient
-        .from("tournament_room_details")
-        .select("room_id,room_password,custom_id,custom_password")
-        .eq("tournament_id",id)
-        .maybeSingle();
-
-      if(roomError){
-
-        info.innerHTML += `
-          <div class="tournamentCard">
-            Room details could not be loaded. Please refresh.
-          </div>
-        `;
-
-      }else if(room && (room.room_id || room.room_password || room.custom_id || room.custom_password)){
-
-        info.innerHTML += `
-          <div class="tournamentCard">
-            <h3>🎮 YOUR ROOM DETAILS</h3>
-            <p><b>Room ID:</b> ${escapeHTML(room.room_id || "Not released")}</p>
-            <p><b>Room Password:</b> ${escapeHTML(room.room_password || "Not released")}</p>
-            <p><b>Custom ID:</b> ${escapeHTML(room.custom_id || "Not available")}</p>
-            <p><b>Custom Password:</b> ${escapeHTML(room.custom_password || "Not available")}</p>
-          </div>
-        `;
-
-      }else{
-
-        info.innerHTML += `
-          <div class="tournamentCard">
-            <h3>🎮 ROOM DETAILS</h3>
-            <p>Match ka release time aa gaya hai, lekin admin ne abhi room details add nahi ki hain.</p>
-          </div>
-        `;
-
-      }
-
     }
-
   }
-
 
   /* UPCOMING: SHOW SLOT GRID ONLY */
   const mode=String(tournament.sport || "").toLowerCase();
