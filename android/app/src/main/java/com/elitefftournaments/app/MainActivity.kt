@@ -1403,7 +1403,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
     // The database RPC is the single source of truth for occupied slot numbers.
     // Do not reconstruct global slots from team labels in the Android client.
     val effectiveOccupiedSlots = occupiedSlots
-    val joinedCount = maxOf(occupiedSlots.size, activeJoinedPlayers.size)
+    val joinedCount = maxOf(occupiedSlots.size, activeJoinedPlayers.distinctBy { it.optString("user_id") }.size)
 
     fun upcoming(m: JSONObject) = m.optString("status").lowercase() in listOf("open", "upcoming", "registration_open")
     fun ongoing(m: JSONObject) = m.optString("status").lowercase() in listOf("ongoing", "live", "started")
