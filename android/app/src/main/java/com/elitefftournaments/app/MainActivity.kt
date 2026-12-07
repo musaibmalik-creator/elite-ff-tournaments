@@ -1390,6 +1390,11 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
     var detailMessage by remember { mutableStateOf("") }
     var statusFilter by remember { mutableStateOf("UPCOMING") }
     val scope = rememberCoroutineScope()
+    fun capacity(mode: String): Int = when (mode.lowercase()) {
+        "cs_2v2", "br_duo" -> 2
+        "cs_4v4", "br_squad" -> 4
+        else -> 1
+    }
     val activeJoinedPlayers = joinedPlayers.filter {
         it.optString("user_id").isNotBlank() &&
             it.optString("status").lowercase() !in listOf("cancelled", "rejected", "removed", "deleted")
@@ -1414,11 +1419,6 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
     val effectiveOccupiedSlots = occupiedSlots + occupiedFromPlayers
     val joinedCount = maxOf(occupiedSlots.size, activeJoinedPlayers.size, effectiveOccupiedSlots.size)
 
-    fun capacity(mode: String): Int = when (mode.lowercase()) {
-        "cs_2v2", "br_duo" -> 2
-        "cs_4v4", "br_squad" -> 4
-        else -> 1
-    }
     fun upcoming(m: JSONObject) = m.optString("status").lowercase() in listOf("open", "upcoming", "registration_open")
     fun ongoing(m: JSONObject) = m.optString("status").lowercase() in listOf("ongoing", "live", "started")
     fun complete(m: JSONObject) = m.optString("status").lowercase() in listOf("complete", "completed", "finished")
