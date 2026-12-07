@@ -681,15 +681,14 @@ body{min-height:100vh;min-height:100dvh;}
 
   <div id="dashboardSlotStats"></div>
 
-  <h3 id="dashboardSlotsTitle" class="sectionTitle">REGISTERED SLOTS</h3>
+  <h3 id="dashboardSlotsTitle" class="sectionTitle">PARTICIPANTS</h3>
+  <div id="dashboardSlots"><div class="empty">Loading participants...</div></div>
 
-  <div id="dashboardSlots">
-    <div class="empty">Loading slots...</div>
-  </div>
-
-  <h3 id="dashboardJoinedTitle" class="sectionTitle">ROOM ID & PASSWORD</h3>
-  <div id="dashboardJoinedPlayers"><div class="empty">Loading players...</div></div>
+  <h3 id="dashboardJoinedTitle" class="sectionTitle hidden">ROOM ID & PASSWORD</h3>
+  <div id="dashboardJoinedPlayers" class="hidden"></div>
   <button class="floatingJoinBtn" type="button" onclick="joinSelectedTournament()">⚡ JOIN SLOT</button>
+
+  <div id="dashboardMatchInstructions"></div>
 
   <button class="btn btnDark"
     onclick="showOnly('tournamentsSection')">
@@ -2191,6 +2190,31 @@ async function loadTournaments(filter=currentTournamentModeFilter){
 }
 
 
+let tournamentRoomRealtimeChannel=null;
+let tournamentRoomRefreshTimer=null;
+async function refreshTournamentRoomDetails(tournamentId){
+  if(!currentUser||selectedTournamentId!==tournamentId)return;
+  const dashboard=document.getElementById("tournamentDashboardSection");
+  if(!dashboard||dashboard.offsetParent===null)return;
+  const result=await supabaseClient.from("tournament_room_details").select("room_id,room_password,custom_id,custom_password,room_released_at").eq("tournament_id",tournamentId).maybeSingle();
+  if(result.error){console.warn("Room details refresh:",result.error.message);return;}
+  const room=result.data;
+  const roomId=room?.room_id||room?.custom_id||"";
+  const roomPassword=room?.room_password||room?.custom_password||"";
+  if(!room?.room_released_at||(!roomId&&!roomPassword))return;
+  const idNode=document.getElementById("dashboardRoomIdValue");
+  const passwordNode=document.getElementById("dashboardRoomPasswordValue");
+  const timeNode=document.getElementById("dashboardRoomReleaseTime");
+  if(idNode)idNode.textContent=roomId||"Not provided";
+  if(passwordNode)passwordNode.textContent=roomPassword||"Not provided";
+  if(timeNode)timeNode.textContent="🕒 SHARED AT: "+new Date(room.room_released_at).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"});
+}
+function setupTournamentRoomRealtime(tournamentId){
+  if(tournamentRoomRealtimeChannel){void supabaseClient.removeChannel(tournamentRoomRealtimeChannel);tournamentRoomRealtimeChannel=null;}
+  tournamentRoomRealtimeChannel=supabaseClient.channel("tournament-room-"+tournamentId).on("postgres_changes",{event:"*",schema:"public",table:"tournament_room_details",filter:"tournament_id=eq."+tournamentId},()=>void refreshTournamentRoomDetails(tournamentId)).subscribe();
+  if(!tournamentRoomRefreshTimer)tournamentRoomRefreshTimer=setInterval(()=>{if(selectedTournamentId)void refreshTournamentRoomDetails(selectedTournamentId);},2500);
+}
+
 /* =====================================================
    TOURNAMENT DASHBOARD
 ===================================================== */
@@ -2321,31 +2345,6 @@ async function openTournamentDashboard(id){
     </div>
 
 
-    <div class="tournamentCard" style="margin-top:15px;">
-
-      <h3 style="color:#D6A642;">
-        ⚠️ MATCH INSTRUCTIONS
-      </h3>
-
-      <p>🕒 Admin ke release karte hi Room ID & Password registered players ko available ho jayenge.</p>
-
-      <p>🔒 Room details sirf tournament mein registered players ko milengi.</p>
-
-      <p>🎮 Apne registered Free Fire in-game name se entry karein.</p>
-
-      <p>🚫 Room ID aur Password kisi ke saath share na karein.</p>
-
-      <p>🚫 Hacks, scripts, configs aur unfair gameplay prohibited hain.</p>
-
-      <p>⏰ Match start hone se pehle room join karein.</p>
-
-      <p>⚠️ Late entry aur rule violations par disqualification ho sakti hai.</p>
-
-      <p style="color:#D6A642;font-weight:bold;text-align:center;">
-        PLAY FAIR • RESPECT ALL • GOOD LUCK!
-      </p>
-
-    </div>
 
   `;
 
@@ -2367,19 +2366,18 @@ async function openTournamentDashboard(id){
   if(slotsTitle) slotsTitle.style.display=isUpcoming?"":"none";
   if(joinButton) joinButton.style.display=(isUpcoming&&availableSlots>0&&!alreadyJoined)?"":"none";
 
-  // Ongoing shows participation; Complete shows winners only.
-  // Room details are displayed directly under the tournament status card.
-  // Keep the old lower room panel hidden to avoid duplicate room-detail sections.
+  // Room details stay directly under STATUS; participant list follows slot summary.
   if(joinedTitle) joinedTitle.style.display="none";
   if(joinedPlayersBox) joinedPlayersBox.style.display="none";
 
   if(isUpcoming){
     stats.innerHTML = `
-      <div class="tournamentCard">
-        <h3>SLOT AVAILABILITY</h3>
-        <p>🔢 Total Slots: ${totalSlots}</p>
-        <p>🟡 Joined Players: ${occupiedSlots}</p>
-        <p style="font-size:20px;font-weight:900;color:#ffc107;margin-top:8px;">🟢 ${availableSlots} SLOTS LEFT</p>
+      <div class="tournamentCard" style="margin-top:15px;">
+        <h3 style="color:#D6A642;margin-bottom:14px;">SLOT AVAILABILITY</h3>
+        <p style="color:#aaa;font-size:14px;">Total Slots: ${totalSlots} &nbsp; • &nbsp; Joined Players: ${occupiedSlots}</p>
+        <p style="font-size:27px;font-weight:900;color:#55d69b;margin-top:12px;">${availableSlots} SLOTS LEFT</p>
+        ${alreadyJoined?'<p style="color:#55d69b;font-weight:900;margin-top:12px;">✅ YOU HAVE JOINED THIS TOURNAMENT</p>':''}
+        ${alreadyJoined?'<p style="color:#e3bd48;margin-top:10px;">You are already registered in this tournament.</p>':''}
       </div>
     `;
   }else{
@@ -2413,26 +2411,34 @@ async function openTournamentDashboard(id){
     `;
   }
 
-  if(isUpcoming){
-    if(isGroupedSlots){
-      const groupCount=isHeadToHead?2:totalSlots/cap;
-      slotsBox.innerHTML=Array.from({length:groupCount},(_,groupIndex)=>{
-        const groupNo=groupIndex+1;
-        const start=groupIndex*cap+1;
-        const heading=isHeadToHead?(groupNo===1?"TEAM A":"TEAM B"):(mode==="br_duo"?"DUO ":"SQUAD ")+groupNo;
-        return `
-          <div class="tournamentCard" style="margin:12px 0;padding:12px;border:1px solid #4a3b1b;">
-            <h3 style="color:#D6A642;margin:0 0 12px;">${heading}</h3>
-            <div style="display:grid;grid-template-columns:repeat(${cap},minmax(0,1fr));gap:8px;">
-              ${Array.from({length:cap},(_,i)=>dashboardSlotCard(start+i)).join("")}
-            </div>
-          </div>`;
+  // Participant list styled like Match Details: grouped by team with numbered slots.
+  if(slotsTitle) slotsTitle.textContent="Participants ("+players.length+")";
+  if(isUpcoming || isOngoing || isComplete){
+    const groups=new Map();
+    players.slice().sort((a,b)=>Number(a.slot_number||0)-Number(b.slot_number||0)).forEach(player=>{
+      const key=player.team_id||"ungrouped";
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(player);
+    });
+    if(groups.size){
+      slotsBox.innerHTML=Array.from(groups.entries()).map(([teamId,group])=>{
+        const team=teamList.find(item=>item.id===teamId);
+        const groupName=team?.name||(group.length>1?"Team":"Participant");
+        return '<div class="tournamentCard" style="margin:12px 0;padding:14px;border:1px solid #282828;background:#141414;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px;"><strong style="color:#55a9ff;font-size:16px;">'+escapeHTML(groupName)+'</strong><span style="color:#999;font-size:12px;">'+group.length+'/'+Math.max(group.length,cap)+'</span></div>'+
+          group.map((player,index)=>'<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:'+(index===group.length-1?"0":"1px solid #303030")+'"><div style="width:44px;height:44px;flex:0 0 44px;border-radius:50%;display:grid;place-items:center;background:'+(Number(player.slot_number)===1?"#f4cf16":"#c7c7c7")+' ;color:#111;font-size:18px;font-weight:900;">'+escapeHTML(String(player.slot_number||index+1))+'</div><div style="min-width:0;flex:1;"><div style="font-size:16px;font-weight:900;overflow-wrap:anywhere;">'+escapeHTML(player.name||"Player")+'</div><div style="color:#999;font-size:13px;margin-top:4px;overflow-wrap:anywhere;">'+(player.uid?"UID: "+escapeHTML(player.uid):"Registered player")+'</div></div></div>').join("")+
+          '</div>';
       }).join("");
     }else{
-      slotsBox.innerHTML=Array.from({length:totalSlots},(_,index)=>dashboardSlotCard(index+1)).join("");
+      slotsBox.innerHTML='<div class="tournamentCard" style="padding:18px;color:#999;">No participants have joined yet.</div>';
     }
   }else{
     slotsBox.innerHTML="";
+  }
+
+  const instructions=document.getElementById("dashboardMatchInstructions");
+  if(instructions){
+    instructions.innerHTML='<div class="tournamentCard" style="margin-top:15px;"><h3 style="color:#D6A642;margin-bottom:12px;">⚠️ MATCH INSTRUCTIONS</h3><p>🕒 Admin ke release karte hi Room ID & Password registered players ko available ho jayenge.</p><p>🔒 Room details sirf tournament mein registered players ko milengi.</p><p>🎮 Apne registered Free Fire in-game name se entry karein.</p><p>🚫 Room ID aur Password kisi ke saath share na karein.</p><p>🚫 Hacks, scripts, configs aur unfair gameplay prohibited hain.</p><p>⏰ Match start hone se pehle room join karein.</p><p>⚠️ Late entry aur rule violations par disqualification ho sakti hai.</p><p style="color:#D6A642;font-weight:bold;text-align:center;">PLAY FAIR • RESPECT ALL • GOOD LUCK!</p></div>';
   }
 
   /* RESULTS ARE PUBLIC ONLY AFTER ADMIN SUBMITS THEM */
@@ -2457,6 +2463,7 @@ async function openTournamentDashboard(id){
   }
 
   {
+    setupTournamentRoomRealtime(id);
     // RLS is the source of truth: only admins and individually paid players can read released room details.
     const {data:room,error:roomError}=await supabaseClient
       .from("tournament_room_details")
