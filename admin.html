@@ -1463,12 +1463,12 @@ button:focus-visible{
 
   <div class="card" style="margin-top:16px;">
     <h3>🎮 Release Room Details Notification</h3>
-    <p class="info">Ye notification selected tournament ke confirmed players ko kisi bhi waqt bhej sakte hain. Admin ke send karte hi Room ID aur Password unke dashboard mein show ho jayenge.</p>
+    <p class="info">Ye notification selected tournament ke registered players ko kisi bhi waqt bhej sakte hain. Admin ke send karte hi Room ID aur Password unke dashboard mein show ho jayenge.</p>
     <label for="roomReleaseTournament">Select Tournament</label>
     <select id="roomReleaseTournament">
       <option value="">Loading tournaments...</option>
     </select>
-    <button id="sendRoomReleaseButton" type="button">🔐 NOTIFY CONFIRMED PLAYERS</button>
+    <button id="sendRoomReleaseButton" type="button">🔐 NOTIFY REGISTERED PLAYERS</button>
     <div id="roomReleaseMessage" class="message"></div>
   </div>
 </div>
@@ -5889,14 +5889,14 @@ $("sendRoomReleaseButton").addEventListener("click",async()=>{
     showMessage($("roomReleaseMessage"),"Pehle tournament select karein.");
     return;
   }
-  if(!confirm("Selected tournament ke sabhi confirmed players ko room release notification bhejein?")) return;
+  if(!confirm("Selected tournament ke sabhi registered players ko room release notification bhejein?")) return;
   button.disabled=true;
   button.textContent="Sending...";
   const {data,error}=await supabase.functions.invoke("send-notification",{
     body:{type:"room_released",tournament_id:tournamentId}
   });
   button.disabled=false;
-  button.textContent="🔐 NOTIFY CONFIRMED PLAYERS";
+  button.textContent="🔐 NOTIFY REGISTERED PLAYERS";
   if(error){
     let detail=error.message||"Notification failed";
     try{
