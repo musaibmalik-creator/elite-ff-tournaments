@@ -125,7 +125,7 @@ Deno.serve(async (req) => {
         adminClient.from("players").select("user_id").eq("tournament_id", tournamentId).not("user_id", "is", null),
       ]);
       if (tError || !tournament) throw new Error("Tournament not found");
-      // Releasing room details makes them immediately visible to confirmed participants.
+      // Releasing room details makes them immediately visible to registered participants.
       if (rError) throw new Error("Unable to verify room details");
       if (pError) throw new Error("Unable to load registered players");
       const hasRoom = !!(room?.room_id || room?.room_password || room?.custom_id || room?.custom_password);
