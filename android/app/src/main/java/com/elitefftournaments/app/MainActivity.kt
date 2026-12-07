@@ -1768,7 +1768,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                         item {
                             Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
                                 Column(Modifier.padding(14.dp)) {
-                                    Text("🎮 ROOM ID & PASSWORD", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                                    Text("🎮 ROOM DETAILS", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
                                     if (roomLoadError.isNotBlank()) {
                                         Text("Room details could not load: " + roomLoadError, color = Color(0xFFFF7777), fontSize = 10.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 8.dp))
                                         TextButton(onClick = { scope.launch { loadDetails(selected, preserveSelection = true) } }) { Text("RETRY", color = Gold) }
@@ -1779,7 +1779,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                                         Text(room!!.optString("room_id").takeIf { it.isNotBlank() && it != "null" } ?: "Not provided", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                                         Text("ROOM PASSWORD", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 10.dp))
                                         Text(room!!.optString("room_password").takeIf { it.isNotBlank() && it != "null" } ?: "Not provided", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                        Text("Released: " + room!!.optString("room_released_at"), color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 8.dp))
+                                        Text("SHARED AT: " + date(room!!.optString("room_released_at")), color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 9.dp))
                                     }
                                 }
                             }
