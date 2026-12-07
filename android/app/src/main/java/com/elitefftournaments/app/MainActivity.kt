@@ -405,11 +405,10 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
     var ffName by remember { mutableStateOf("") }
     var ffUid by remember { mutableStateOf("") }
     var publicUid by remember { mutableStateOf("") }
-    var joinedMatches by remember { mutableIntStateOf(0) }
     var playedMatches by remember { mutableIntStateOf(0) }
     var totalKills by remember { mutableIntStateOf(0) }
-    var totalWins by remember { mutableIntStateOf(0) }
     var earnings by remember { mutableStateOf("₹0") }
+    var totalDeposit by remember { mutableStateOf("₹0") }
     var unreadNotificationCount by remember { mutableIntStateOf(0) }
     var homeBanNotice by remember { mutableStateOf("") }
     var availableUpdate by remember { mutableStateOf<AppUpdateInfo?>(null) }
@@ -462,18 +461,25 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                     ffUid = profile.getJSONObject(0).optString("ff_uid")
                     publicUid = profile.getJSONObject(0).optString("public_uid")
                 }
-                val joined = Backend.loadRows("/rest/v1/players?select=id&user_id=eq.$activeUserId&tournament_id=not.is.null", activeToken)
-                joinedMatches = joined.length()
-                val results = Backend.loadRows("/rest/v1/player_match_results?select=kills,is_winner,prize_amount&user_id=eq.$activeUserId&results_submitted=eq.true", activeToken)
+                val results = Backend.loadRows("/rest/v1/player_match_results?select=kills,prize_amount&user_id=eq.$activeUserId&results_submitted=eq.true", activeToken)
                 playedMatches = results.length()
-                totalKills = 0; totalWins = 0; var totalEarnings = 0.0
+                totalKills = 0
+                var totalEarnings = 0.0
                 for (i in 0 until results.length()) {
                     val row = results.getJSONObject(i)
                     totalKills += row.optInt("kills", 0)
-                    if (row.optBoolean("is_winner")) totalWins++
                     totalEarnings += row.optDouble("prize_amount", 0.0)
                 }
                 earnings = "₹" + String.format("%.2f", totalEarnings)
+
+                // Sum all approved deposits for a lifetime cumulative deposit total.
+                val approvedDeposits = Backend.loadRows("/rest/v1/deposits?select=amount,paid_amount&user_id=eq.$activeUserId&status=eq.approved", activeToken)
+                var depositTotal = 0.0
+                for (i in 0 until approvedDeposits.length()) {
+                    val row = approvedDeposits.getJSONObject(i)
+                    depositTotal += if (row.has("paid_amount") && !row.isNull("paid_amount")) row.optDouble("paid_amount", 0.0) else row.optDouble("amount", 0.0)
+                }
+                totalDeposit = "₹" + String.format("%.2f", depositTotal)
                 val ranks = Backend.loadRows("/rest/v1/leaderboard_winnings?select=user_id,player_name,player_uid,amount&limit=500", activeToken)
                 leaderboard = (0 until ranks.length()).map { ranks.getJSONObject(it) }
                 try {
@@ -813,7 +819,7 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                         "TERMS" -> TermsScreen()
                         "PROFILE" -> PlayerProfileScreen(
                             email = email, userId = userId, publicUid = publicUid, balance = wallet, name = ffName, uid = ffUid,
-                            joined = joinedMatches, played = playedMatches, kills = totalKills, wins = totalWins, earnings = earnings,
+                            played = playedMatches, kills = totalKills, earnings = earnings, totalDeposit = totalDeposit,
                             onName = { ffName = it }, onUid = { ffUid = it },
                             onSettings = { page = "SETTINGS" },
                             onSupport = { page = "SUPPORT" }, onTerms = { page = "TERMS" }, onContact = { page = "CONTACT" },
@@ -2623,7 +2629,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.ContactScreen(onBack:
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.PlayerProfileScreen(email: String, userId: String, publicUid: String, balance: String, name: String, uid: String, joined: Int, played: Int, kills: Int, wins: Int, earnings: String, onName: (String) -> Unit, onUid: (String) -> Unit, onSettings: () -> Unit, onSupport: () -> Unit, onTerms: () -> Unit, onContact: () -> Unit, onSave: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
+private fun androidx.compose.foundation.layout.ColumnScope.PlayerProfileScreen(email: String, userId: String, publicUid: String, balance: String, name: String, uid: String, played: Int, kills: Int, earnings: String, totalDeposit: String, onName: (String) -> Unit, onUid: (String) -> Unit, onSettings: () -> Unit, onSupport: () -> Unit, onTerms: () -> Unit, onContact: () -> Unit, onSave: () -> Unit, onMyMatches: () -> Unit, onNotifications: () -> Unit, onLogout: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
             .padding(horizontal = 15.dp, vertical = 12.dp),
@@ -2655,14 +2661,13 @@ private fun androidx.compose.foundation.layout.ColumnScope.PlayerProfileScreen(e
                 Divider(color = Color(0xFF292929))
                 Text("PLAYER STATISTICS", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Black)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatCard("MATCHES JOINED", joined.toString(), Modifier.weight(1f))
                     StatCard("MATCHES PLAYED", played.toString(), Modifier.weight(1f))
+                    StatCard("TOTAL KILLED", kills.toString(), Modifier.weight(1f))
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatCard("TOTAL KILLS", kills.toString(), Modifier.weight(1f))
-                    StatCard("MATCHES WON", wins.toString(), Modifier.weight(1f))
+                    StatCard("AMOUNT WON", earnings, Modifier.weight(1f))
+                    StatCard("TOTAL DEPOSIT", totalDeposit, Modifier.weight(1f))
                 }
-                StatCard("TOTAL EARNINGS", earnings, Modifier.fillMaxWidth())
                 ProfileInfoRow("BALANCE", balance, valueColor = Gold, emphasized = true)
 
                 Text("FREE FIRE PLAYER DETAILS", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
