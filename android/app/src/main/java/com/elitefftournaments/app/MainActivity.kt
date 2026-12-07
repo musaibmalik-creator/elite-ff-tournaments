@@ -1453,14 +1453,16 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                     results = (0 until resultRows.length()).map { resultRows.getJSONObject(it) }
                 } catch (_: Exception) { results = emptyList() }
             }
+            // Room access is controlled by room_released_at and database RLS, not by match time.
+            // Only registered players can read the row after the admin releases it.
             if (registered) {
-                val startAt = try { java.time.OffsetDateTime.parse(m.optString("starts_at")).toInstant().toEpochMilli() } catch (_: Exception) { try { java.time.Instant.parse(m.optString("starts_at")).toEpochMilli() } catch (_: Exception) { Long.MAX_VALUE } }
-                if (startAt != Long.MAX_VALUE && System.currentTimeMillis() >= startAt - 7L * 60L * 1000L) {
-                    try {
-                        val roomRows = Backend.loadRows("/rest/v1/tournament_room_details?select=room_id,room_password,custom_id,custom_password&tournament_id=eq." + id + "&limit=1", token)
-                        if (roomRows.length() > 0) room = roomRows.getJSONObject(0)
-                    } catch (_: Exception) { room = null }
-                }
+                try {
+                    val roomRows = Backend.loadRows(
+                        "/rest/v1/tournament_room_details?select=room_id,room_password,room_released_at&tournament_id=eq." + id + "&room_released_at=not.is.null&limit=1",
+                        token
+                    )
+                    if (roomRows.length() > 0) room = roomRows.getJSONObject(0)
+                } catch (_: Exception) { room = null }
             }
             if (totalSlots <= 0) detailMessage = "Admin ne tournament capacity set nahi ki."
             else if (registered) detailMessage = "You are already registered in this tournament."
@@ -1673,20 +1675,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(13.dp)) {
                                 Text("⚠ MATCH INSTRUCTIONS", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
-                                listOf("Room ID & Password match se 5–7 minutes pehle release honge.", "Room details sirf registered players ko milengi.", "Apne registered Free Fire Name aur UID se entry karein.", "Room ID aur Password kisi ke saath share na karein.", "Hacks, scripts, configs aur unfair gameplay prohibited hain.", "Match start hone se pehle room join karein.", "Late entry aur rule violations par disqualification ho sakti hai.").forEach {
+                                listOf("Admin ke release karte hi Room ID & Password registered players ke dashboard mein show honge.", "Room details sirf registered players ko milengi.", "Join karte waqt apna exact Free Fire in-game name enter karein.", "Room ID aur Password kisi ke saath share na karein.", "Hacks, scripts, configs aur unfair gameplay prohibited hain.", "Match start hone se pehle room join karein.", "Late entry aur rule violations par disqualification ho sakti hai.").forEach {
                                     Text("• " + it, color = Muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 6.dp))
                                 }
                                 Text("PLAY FAIR • RESPECT ALL • GOOD LUCK!", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp))
-                            }
-                        }
-                    }
-                    item {
-                        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(13.dp)) {
-                                Text("YOUR FREE FIRE PLAYER DETAILS", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Black)
-                                Text("Name: " + playerName.ifBlank { "Not added — open Profile to save" }, color = Color.White, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
-                                Text("UID: " + playerUid.ifBlank { "Not added — open Profile to save" }, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
-                                if (playerName.isBlank() || playerUid.isBlank()) Text("Save your Free Fire Name and UID in Profile before joining.", color = Color(0xFFFFB52E), fontSize = 10.sp, modifier = Modifier.padding(top = 7.dp))
                             }
                         }
                     }
@@ -1702,24 +1694,15 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                                     if (registered) Text("✅ YOU HAVE JOINED THIS TOURNAMENT", color = Color(0xFF55D68B), fontSize = 11.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
                                     else if (available == 0) Text("🔒 SLOT FULL — REGISTRATION CLOSED", color = Color(0xFFFF7777), fontSize = 11.sp, fontWeight = FontWeight.Black)
                                     else if (upcoming(selected)) {
-                                        Text("PLAYER NAME VERIFICATION", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 10.dp))
+                                        Text("FREE FIRE NAME", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 10.dp))
                                         OutlinedTextField(
                                             value = ffNameConfirmation,
                                             onValueChange = { ffNameConfirmation = it.take(40) },
                                             modifier = Modifier.fillMaxWidth().padding(top = 5.dp),
-                                            label = { Text("Enter exact Free Fire name") },
+                                            label = { Text("Enter your Free Fire in-game name") },
                                             singleLine = true
                                         )
-                                        val ffNameMatches = playerName.isNotBlank() &&
-                                            ffNameConfirmation.trim() == playerName.trim()
-                                        Text(
-                                            if (ffNameMatches) "✓ Name matches your saved Free Fire profile."
-                                            else if (playerName.isBlank()) "Pehle Profile mein apna Free Fire Name aur UID save karo."
-                                            else "Profile wala exact FF name enter karo. Galat name par player remove ho sakta hai.",
-                                            color = if (ffNameMatches) Color(0xFF55D68B) else Color(0xFFFFB52E),
-                                            fontSize = 9.sp,
-                                            modifier = Modifier.padding(top = 5.dp)
-                                        )
+                                        Text("Sirf aapka Free Fire in-game name required hai. UID ya profile name match karna zaroori nahi.", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 5.dp))
                                         Text("Select any available slot. Occupied slots are disabled.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 7.dp))
                                         val mode = selected.optString("sport").lowercase()
                                         val cap = capacity(mode)
@@ -1772,39 +1755,19 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                             }
                         }
                     }
-                    if (upcoming(selected) || ongoing(selected)) {
-                        item {
-                            Column {
-                                Text((if (ongoing(selected)) "PLAYER PARTICIPATION" else "JOINED PLAYERS") + " · " + activeJoinedPlayers.size, color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
-                                if (activeJoinedPlayers.isEmpty()) Text("Abhi kisi player ne join nahi kiya.", color = Muted, fontSize = 11.sp)
-                                activeJoinedPlayers.forEachIndexed { index, player ->
-                                    val teamName = teams.firstOrNull { it.optString("id") == player.optString("team_id") }?.optString("name").orEmpty()
-                                    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(9.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
-                                        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            Text((index + 1).toString() + ".", color = Gold, fontWeight = FontWeight.Black)
-                                            Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                                                Text(player.optString("name", "Player"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                                Text((teamName.ifBlank { "Player" }) + " • Slot " + player.optInt("slot_number", 0), color = Muted, fontSize = 10.sp)
-                                            }
-                                            Text(if (player.optString("status").equals("confirmed", true)) "CONFIRMED" else "WAITING", color = if (player.optString("status").equals("confirmed", true)) Color(0xFF55D68B) else Gold, fontSize = 8.sp, fontWeight = FontWeight.Black)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
                     if (registered) {
                         item {
-                            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(12.dp)) {
-                                    val startAt = try { java.time.OffsetDateTime.parse(selected.optString("starts_at")).toInstant().toEpochMilli() } catch (_: Exception) { try { java.time.Instant.parse(selected.optString("starts_at")).toEpochMilli() } catch (_: Exception) { 0L } }
-                                    val releaseAt = startAt - 7L * 60L * 1000L
-                                    Text(if (startAt > 0 && System.currentTimeMillis() < releaseAt) "🔒 ROOM DETAILS LOCKED" else "🎮 YOUR ROOM DETAILS", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Black)
-                                    if (startAt <= 0) Text("Admin ne match ka start time set nahi kiya hai.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
-                                    else if (System.currentTimeMillis() < releaseAt) Text("Room ID aur Password match start hone se 7 minutes pehle release honge.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
-                                    else if (room == null) Text("Release time aa gaya hai, lekin admin ne abhi room details add nahi ki hain.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
-                                    else listOf("Room ID" to "room_id", "Room Password" to "room_password", "Custom ID" to "custom_id", "Custom Password" to "custom_password").forEach { pair ->
-                                        Text(pair.first + ": " + room!!.optString(pair.second).takeIf { it.isNotBlank() && it != "null" }.orEmpty().ifBlank { "Not released" }, color = Color.White, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(14.dp)) {
+                                    Text("🎮 ROOM ID & PASSWORD", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                                    if (room == null) {
+                                        Text("Room details will appear here once the admin releases them. Please check back in a few minutes.", color = Muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 8.dp))
+                                    } else {
+                                        Text("ROOM ID", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 10.dp))
+                                        Text(room!!.optString("room_id").takeIf { it.isNotBlank() && it != "null" } ?: "Not provided", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                        Text("ROOM PASSWORD", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 10.dp))
+                                        Text(room!!.optString("room_password").takeIf { it.isNotBlank() && it != "null" } ?: "Not provided", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                        Text("Released: " + room!!.optString("room_released_at"), color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 8.dp))
                                     }
                                 }
                             }
@@ -1840,6 +1803,15 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                                 joining = true
                                 detailMessage = "Processing wallet payment…"
                                 try {
+                                    val enteredFreeFireName = ffNameConfirmation.trim()
+                                    if (enteredFreeFireName.isBlank()) throw IOException("Apna Free Fire in-game name enter karein.")
+                                    Backend.requestAsync(
+                                        "/rest/v1/profiles?id=eq.$userId",
+                                        token,
+                                        "PATCH",
+                                        JSONObject().put("ff_name", enteredFreeFireName),
+                                        "return=minimal"
+                                    )
                                     detailMessage = onJoin(selected.optString("id"), selectedSlot)
                                     onRefresh()
                                     loadDetails(selected)
@@ -1848,8 +1820,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                             }
                         },
                         enabled = !joining && selectedSlot > 0 && selectedSlot !in effectiveOccupiedSlots &&
-                            rulesAccepted && playerName.isNotBlank() &&
-                            ffNameConfirmation.trim().equals(playerName.trim(), ignoreCase = true),
+                            rulesAccepted && ffNameConfirmation.trim().isNotBlank(),
                         modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)
                     ) { Text(if (joining) "PROCESSING PAYMENT…" else "JOIN TOURNAMENT & PAY", fontWeight = FontWeight.Black) }
@@ -2316,14 +2287,12 @@ private fun androidx.compose.foundation.layout.ColumnScope.MyTournamentsScreen(t
     var rows by remember { mutableStateOf(listOf<MyTournamentItem>()) }
     var busy by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf("") }
-    var selected by remember { mutableStateOf<MyTournamentItem?>(null) }
-    var roomText by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
     suspend fun reload() {
         busy = true; error = ""
         try {
-            val players = Backend.loadRows("/rest/v1/players?select=id,tournament_id,status,slot_number,team_name,created_at&user_id=eq.$userId&order=created_at.desc", token)
+            val players = Backend.loadRows("/rest/v1/players?select=id,tournament_id,status,slot_number,created_at&user_id=eq.$userId&order=created_at.desc", token)
             val result = mutableListOf<MyTournamentItem>()
             for (i in 0 until players.length()) {
                 val player = players.getJSONObject(i)
@@ -2343,7 +2312,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MyTournamentsScreen(t
             Column(Modifier.padding(16.dp)) {
                 Text("YOUR ARENA", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                 Text("MY TOURNAMENTS", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 4.dp))
-                Text("Track your registrations and secure room access", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+                Text("Track your registrations and match status", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2361,48 +2330,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.MyTournamentsScreen(t
                         Text(item.tournament.optString("sport", "").replace('_',' ').uppercase(), color = Gold, fontSize = 11.sp)
                         Text("Slot: ${item.player.optInt("slot_number", 0)}  ·  Status: ${item.player.optString("status", "pending").uppercase()}", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
                         Text("Entry ₹${item.tournament.optString("entry_fee", "0")}  ·  Prize ₹${item.tournament.optString("prize_pool", "0")}", color = Muted, fontSize = 11.sp)
-                        Button(onClick = { selected = item; roomText = "" }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("MATCH DETAILS") }
                     }
                 }
             }
         }
-    }
-
-    if (selected != null) {
-        AlertDialog(
-            onDismissRequest = { selected = null },
-            containerColor = Panel,
-            title = { Text(selected?.tournament?.optString("name", "Match") ?: "Match", color = Gold) },
-            text = {
-                Column {
-                    Text("Mode: ${selected?.tournament?.optString("sport")?.replace('_',' ')}", color = Color.White)
-                    Text("Status: ${selected?.player?.optString("status")?.uppercase()}", color = Muted)
-                    Text("Room ID and password are only visible to confirmed players, 7 minutes before match start.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
-                    if (roomText.isNotBlank()) Text(roomText, color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
-                    Button(onClick = {
-                        val item = selected!!
-                        scope.launch {
-                            roomText = "Checking secure room access..."
-                            try {
-                                if (item.player.optString("status") != "confirmed") throw IOException("Your registration is not confirmed yet.")
-                                val start = item.tournament.optString("starts_at")
-                                if (start.isBlank() || start == "null") throw IOException("Match start time is not set.")
-                                val release = java.time.Instant.parse(start).toEpochMilli() - 7L*60*1000
-                                if (System.currentTimeMillis() < release) {
-                                    val mins = ((release - System.currentTimeMillis()) / 60000L) + 1
-                                    throw IOException("Room details locked. Available in about $mins minute(s).")
-                                }
-                                val room = Backend.loadRows("/rest/v1/tournament_room_details?select=room_id,room_password,custom_id,custom_password&tournament_id=eq.${item.tournament.optString("id")}&limit=1", token)
-                                if (room.length() == 0) throw IOException("Admin has not released room details yet.")
-                                val data = room.getJSONObject(0)
-                                roomText = "Room ID: ${data.optString("room_id", "—")}\nPassword: ${data.optString("room_password", "—")}\nCustom ID: ${data.optString("custom_id", "—")}\nCustom Password: ${data.optString("custom_password", "—")}"
-                            } catch (e: Exception) { roomText = e.message ?: "Room details unavailable." }
-                        }
-                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("CHECK ROOM DETAILS") }
-                }
-            },
-            confirmButton = { TextButton(onClick = { selected = null }) { Text("CLOSE", color = Muted) } }
-        )
     }
 }
 
