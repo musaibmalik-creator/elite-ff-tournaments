@@ -1676,7 +1676,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                                         Text(
                                             if (ffNameMatches) "✓ Name matches your saved Free Fire profile."
                                             else if (playerName.isBlank()) "Pehle Profile mein apna Free Fire Name aur UID save karo."
-                                            else "Tournament mein wahi FF name use hoga jo Profile mein saved hai.",
+                                            else "Profile wala exact FF name enter karo. Galat name par player remove ho sakta hai.",
                                             color = if (ffNameMatches) Color(0xFF55D68B) else Color(0xFFFFB52E),
                                             fontSize = 9.sp,
                                             modifier = Modifier.padding(top = 5.dp)
