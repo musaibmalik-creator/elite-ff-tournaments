@@ -4574,12 +4574,15 @@ async function updateTournament(){
     roomNotice = await notifyRoomReleased(editingTournamentId);
   }
 
-  const successText = roomNotice
-    ? "Tournament updated. Room notification saved for " + (roomNotice.recipients || 0) +
-      " joined players. Push sent: " + (roomNotice.pushSent || 0) +
-      " · Failed: " + (roomNotice.pushFailed || 0) + " ✅"
+  const notificationAttempted = roomReady && roomChanged;
+  const successText = notificationAttempted
+    ? (roomNotice
+        ? "Tournament updated. Room notification saved for " + (roomNotice.recipients || 0) +
+          " joined players. Push sent: " + (roomNotice.pushSent || 0) +
+          " · Failed: " + (roomNotice.pushFailed || 0) + " ✅"
+        : "Room details saved, but notification could not be sent. Check that release time is within 7 minutes of match start.")
     : "Tournament and Room Details updated successfully! ✅";
-  showMessage($("tournamentMessage"), successText, true);
+  showMessage($("tournamentMessage"), successText, !!roomNotice || !notificationAttempted);
 
 
   resetTournamentForm();
