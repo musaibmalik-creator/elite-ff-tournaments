@@ -3662,12 +3662,13 @@ async function notifyRoomReleased(tournamentId){
     });
     if(error) {
       console.error("Room notification error:",error);
-      showMessage($("tournamentMessage"),"Room saved, but notification failed: "+error.message);
-      return;
+      return {error:error.message||"Notification request failed"};
     }
     console.log("Room notification result:",data);
+    return {data};
   } catch(error) {
     console.error("Room notification error:",error);
+    return {error:error.message||"Notification request failed"};
   }
 }
 
@@ -4256,13 +4257,28 @@ async function updateTournament(){
   const roomChanged = roomFields.some(key =>
     String(oldRoom?.[key] || "") !== String(roomDetails[key] || "")
   );
-  if(roomReady && roomChanged) await notifyRoomReleased(editingTournamentId);
+  let roomReleaseResult = null;
+  if(roomReady && roomChanged) roomReleaseResult = await notifyRoomReleased(editingTournamentId);
 
-  showMessage(
-    $("tournamentMessage"),
-    "Tournament and Room Details updated successfully! ✅",
-    true
-  );
+  if(roomReleaseResult?.error){
+    showMessage($("tournamentMessage"),
+      "Room ID & Password saved, but notification request failed: " + roomReleaseResult.error);
+  }else if(roomReleaseResult?.data?.recipients === 0){
+    showMessage($("tournamentMessage"),
+      "✅ Room ID & Password released. " + (roomReleaseResult.data.message || "No eligible player accounts to notify.") );
+  }else if(roomReleaseResult?.data?.pushFailed > 0){
+    showMessage($("tournamentMessage"),
+      "Room ID & Password released. Push sent: " + (roomReleaseResult.data.pushSent||0) +
+      ", failed: " + roomReleaseResult.data.pushFailed +
+      ". " + ((roomReleaseResult.data.firebaseErrors||[]).join(" | ")));
+  }else if(roomReleaseResult?.data){
+    showMessage($("tournamentMessage"),
+      "✅ Room ID & Password released. Players: " + (roomReleaseResult.data.recipients||0) +
+      " · Phone tokens: " + (roomReleaseResult.data.phoneTokens||0) +
+      " · Push sent: " + (roomReleaseResult.data.pushSent||0), true);
+  }else{
+    showMessage($("tournamentMessage"),"Tournament and Room Details updated successfully! ✅",true);
+  }
 
 
   resetTournamentForm();
@@ -5908,9 +5924,12 @@ $("sendRoomReleaseButton").addEventListener("click",async()=>{
     showMessage($("roomReleaseMessage"),"Failed: "+detail);
     return;
   }
+  const resultMessage = data?.message ||
+    ("Players: "+(data?.recipients||0)+" · Phone tokens: "+(data?.phoneTokens||0)+
+     " · Push sent: "+(data?.pushSent||0)+" · Failed: "+(data?.pushFailed||0));
   showMessage($("roomReleaseMessage"),
-    "✅ Notification saved for "+(data?.recipients||0)+" players. Push sent: "+
-    (data?.pushSent||0)+" | Failed: "+(data?.pushFailed||0),true);
+    (data?.pushFailed>0 ? "⚠ Room released, push delivery issue: " : "✅ ")+resultMessage,
+    data?.pushFailed===0 && (data?.recipients||0)>0);
 });
 
 $("backNotificationsButton").addEventListener("click",()=>{
