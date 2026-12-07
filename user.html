@@ -2305,6 +2305,18 @@ async function openTournamentDashboard(id){
           <div class="tournamentMeta"><small>MAP</small><strong>${escapeHTML(tournament.map_name||"Not set")}</strong></div>
         </div>
         <p style="color:#aaa;font-size:12px;">📌 Status: ${escapeHTML(normalizeTournamentStatus(tournament.status).toUpperCase())}</p>
+        <div id="dashboardRoomDetailsCard" class="tournamentCard" style="margin-top:18px;padding:14px;border:1px solid #806300;background:linear-gradient(145deg,#1b1709,#111);">
+          <h3 style="color:#D6A642;font-size:15px;margin-bottom:13px;">🎮 ROOM DETAILS</h3>
+          <div style="padding:11px;border-radius:10px;background:#191919;border:1px solid #333;margin-bottom:9px;">
+            <p style="color:#999;font-size:11px;font-weight:800;margin-bottom:5px;">ROOM ID</p>
+            <p id="dashboardRoomIdValue" style="color:#ffc107;font-size:18px;font-weight:900;overflow-wrap:anywhere;">HERE</p>
+          </div>
+          <div style="padding:11px;border-radius:10px;background:#191919;border:1px solid #333;">
+            <p style="color:#999;font-size:11px;font-weight:800;margin-bottom:5px;">ROOM PASSWORD</p>
+            <p id="dashboardRoomPasswordValue" style="color:#ffc107;font-size:18px;font-weight:900;overflow-wrap:anywhere;">HERE</p>
+          </div>
+          <p id="dashboardRoomReleaseTime" style="color:#888;font-size:11px;margin-top:10px;">Room details admin ke submit karte hi yahan automatically show hongi.</p>
+        </div>
       </div>
     </div>
 
@@ -2356,9 +2368,10 @@ async function openTournamentDashboard(id){
   if(joinButton) joinButton.style.display=(isUpcoming&&availableSlots>0&&!alreadyJoined)?"":"none";
 
   // Ongoing shows participation; Complete shows winners only.
-  if(joinedTitle) joinedTitle.textContent="ROOM ID & PASSWORD";
-  if(joinedTitle) joinedTitle.style.display="";
-  if(joinedPlayersBox) joinedPlayersBox.style.display="";
+  // Room details are displayed directly under the tournament status card.
+  // Keep the old lower room panel hidden to avoid duplicate room-detail sections.
+  if(joinedTitle) joinedTitle.style.display="none";
+  if(joinedPlayersBox) joinedPlayersBox.style.display="none";
 
   if(isUpcoming){
     stats.innerHTML = `
@@ -2443,10 +2456,8 @@ async function openTournamentDashboard(id){
     }
   }
 
-  if(joinedPlayersBox){
-    // RLS is the source of truth: admins can preview saved room details;
-    // players only receive a row after registration and room release.
-    joinedPlayersBox.innerHTML='<div class="tournamentCard" style="padding:16px;"><p style="color:#aaa;">Checking room details...</p></div>';
+  {
+    // RLS is the source of truth: only admins and individually paid players can read released room details.
     const {data:room,error:roomError}=await supabaseClient
       .from("tournament_room_details")
       .select("room_id,room_password,custom_id,custom_password,room_released_at")
@@ -2454,28 +2465,22 @@ async function openTournamentDashboard(id){
       .maybeSingle();
 
     if(roomError){
-      joinedPlayersBox.innerHTML='<div class="tournamentCard" style="padding:16px;"><h3 style="color:#D6A642;">🎮 ROOM DETAILS</h3><p style="color:#aaa;margin-top:8px;">Room details could not be loaded: '+escapeHTML(roomError.message)+'</p></div>';
+      console.error("Tournament room details load error:",roomError.message);
     }else{
-      // Admin can save either the standard Room ID/Password or the custom fields.
-      // RLS on tournament_room_details ensures only admins and individually paid players can read this row.
+      // Admin may use either standard or custom room fields.
       const visibleRoomId = room?.room_id || room?.custom_id || "";
       const visibleRoomPassword = room?.room_password || room?.custom_password || "";
       const roomIsReleased = !!room?.room_released_at;
       if(room && roomIsReleased && (visibleRoomId || visibleRoomPassword)){
-        const releasedAt=new Date(room.room_released_at);
-        joinedPlayersBox.innerHTML=`
-          <div class="tournamentCard" style="padding:16px;border-color:#806300;">
-            <h3 style="color:#D6A642;margin-bottom:12px;">🎮 ROOM DETAILS</h3>
-            <p style="margin:10px 0;color:#aaa;">ROOM ID</p>
-            <p style="font-size:20px;font-weight:900;color:#ffc107;overflow-wrap:anywhere;">${escapeHTML(visibleRoomId || "Not provided")}</p>
-            <p style="margin:14px 0 10px;color:#aaa;">ROOM PASSWORD</p>
-            <p style="font-size:20px;font-weight:900;color:#ffc107;overflow-wrap:anywhere;">${escapeHTML(visibleRoomPassword || "Not provided")}</p>
-            <p style="color:#9ca3af;font-size:12px;margin-top:14px;border-top:1px solid #333;padding-top:10px;">🕒 SHARED AT: ${escapeHTML(releasedAt.toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"}))}</p>
-          </div>`;
-      }else if(isRegistered){
-        joinedPlayersBox.innerHTML='<div class="tournamentCard" style="padding:16px;"><h3 style="color:#D6A642;">🎮 ROOM ID & PASSWORD</h3><p style="color:#aaa;line-height:1.6;margin-top:8px;">Admin ne abhi room details release nahi ki hain. Submit hote hi yahin show hongi.</p></div>';
-      }else{
-        joinedPlayersBox.innerHTML='<div class="tournamentCard" style="padding:16px;"><h3 style="color:#D6A642;">🔒 ROOM DETAILS LOCKED</h3><p style="color:#aaa;line-height:1.6;margin-top:8px;">Room ID aur Password sirf fee pay karne wale tournament players ko milenge.</p></div>';
+        const roomIdValue=document.getElementById("dashboardRoomIdValue");
+        const roomPasswordValue=document.getElementById("dashboardRoomPasswordValue");
+        const releaseTime=document.getElementById("dashboardRoomReleaseTime");
+        if(roomIdValue) roomIdValue.textContent=visibleRoomId || "Not provided";
+        if(roomPasswordValue) roomPasswordValue.textContent=visibleRoomPassword || "Not provided";
+        if(releaseTime){
+          const releasedAt=new Date(room.room_released_at);
+          releaseTime.textContent="🕒 SHARED AT: "+releasedAt.toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"});
+        }
       }
     }
   }
