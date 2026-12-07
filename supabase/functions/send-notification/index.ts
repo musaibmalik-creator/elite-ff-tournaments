@@ -136,6 +136,13 @@ Deno.serve(async (req) => {
         .eq("tournament_id", tournamentId);
       if (releaseError) throw new Error("Unable to release room details: " + releaseError.message);
       recipients = [...new Set((players || []).map((p: any) => p.user_id).filter(Boolean))];
+      // Room release alerts belong to player accounts only; exclude any admin account
+      // even if an admin account has an old/test player registration row.
+      const { data: adminAccounts, error: adminAccountsError } = await adminClient
+        .from("profiles").select("id").eq("role", "admin");
+      if (adminAccountsError) throw new Error("Unable to verify admin notification recipients");
+      const adminIds = new Set((adminAccounts || []).map((a: any) => a.id));
+      recipients = recipients.filter((userId) => !adminIds.has(userId));
       title = "🎮 Room ID & Password Released";
       body = tournament.name + ": Admin ne Room ID aur Password release kar diye hain. Abhi apne tournament dashboard mein check karein.";
     } else if (type === "broadcast") {
