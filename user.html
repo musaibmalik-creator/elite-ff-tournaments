@@ -2820,18 +2820,18 @@ async function registerTeam(){
     return;
   }
 
-  const button = document.getElementById("registerTeamButton");
-  if(button){
-    button.disabled = true;
-    button.textContent = "PROCESSING PAYMENT...";
-  }
-
   const ffNameInput=document.getElementById("joinFreeFireName");
   const ffName=String(ffNameInput?.value||"").trim();
   if(!ffName){
     setMessage("teamMessage","Please enter your Free Fire in-game name.");
     ffNameInput?.focus();
     return;
+  }
+
+  const button = document.getElementById("registerTeamButton");
+  if(button){
+    button.disabled = true;
+    button.textContent = "PROCESSING PAYMENT...";
   }
 
   setMessage("teamMessage","Saving Free Fire name and checking wallet...");
