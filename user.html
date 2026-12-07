@@ -793,8 +793,8 @@ body{min-height:100vh;min-height:100dvh;}
   <div id="depositStepAmount">
     <div class="infoBox">
       <div style="font-weight:800">Add Money to Wallet</div>
-      <div style="color:#aaa;font-size:13px;margin-top:5px">Minimum deposit ₹10 · Platform fee 10%</div>
-      <div id="depositFeePreview" style="color:#ffc107;margin-top:10px">Enter amount to see total payment.</div>
+      <div style="color:#aaa;font-size:13px;margin-top:5px">Minimum deposit ₹10 · No deposit fee</div>
+      <div id="depositFeePreview" style="color:#ffc107;margin-top:10px">You receive the full deposited amount in your wallet after approval.</div>
     </div>
     <input id="depositAmount" class="input" type="number" min="10" step="0.01" placeholder="Enter Amount (Minimum ₹10)">
     <button id="continueDepositButton" class="btn btnGold" onclick="continueDepositToPayment()">CONTINUE TO PAYMENT</button>
@@ -1795,7 +1795,7 @@ async function loadWallet(){
               <strong style="color:#20c997">+ ₹${safe(Number(item.amount||0).toFixed(2))}</strong>
               <strong style="color:${statusColor(item.status)}">${safe((item.status==="approved"?"COMPLETE":item.status||"pending").toUpperCase())}</strong>
             </div>
-            <div style="color:#aaa;font-size:12px;margin-top:7px">Platform fee: ₹${safe(Number(item.fee_amount??0).toFixed(2))} · Total paid: ₹${safe(Number(item.paid_amount??item.amount??0).toFixed(2))}</div>
+            <div style="color:#aaa;font-size:12px;margin-top:7px">Deposit amount: ₹${safe(Number(item.amount||0).toFixed(2))} · Total paid: ₹${safe(Number(item.paid_amount??item.amount??0).toFixed(2))}</div>
             <div style="color:#aaa;font-size:12px;margin-top:7px">UTR: ${safe(item.utr||item.transaction_id||"Not available")}</div>
             ${item.status==="rejected"?'<div style="color:#ff6b6b;font-size:13px;margin-top:10px;padding:8px;background:#2a1717;border-radius:7px"><strong>Rejection Reason:</strong> '+safe(item.rejection_reason||"Reason not provided")+'</div>':""}
             <div style="color:#9ca3af;font-size:12px;margin-top:8px">UTR submitted. Admin verification is required before wallet credit.</div>
@@ -3020,8 +3020,8 @@ async function submitDeposit(){
 
   const {data:depositRow,error}=await supabaseClient.from("deposits").insert({
     user_id:currentUser.id,amount:amount,
-    fee_amount:Math.round((amount*0.10+Number.EPSILON)*100)/100,
-    paid_amount:Math.round((amount+Math.round((amount*0.10+Number.EPSILON)*100)/100+Number.EPSILON)*100)/100,
+    fee_amount:0,
+    paid_amount:amount,
     transaction_id:utr,utr:utr,status:"pending"
   }).select("id").single();
   button.disabled=false;
@@ -3178,15 +3178,12 @@ function updateDepositFeePreview(){
   const preview=document.getElementById("depositFeePreview");
   if(!preview) return;
   if(!Number.isFinite(amount)||amount<10){
-    preview.textContent="Enter at least ₹10. Platform fee is 10%.";
+    preview.textContent="Enter at least ₹10.";
     return;
   }
-  const fee=Math.round((amount*0.10+Number.EPSILON)*100)/100;
-  const total=Math.round((amount+fee+Number.EPSILON)*100)/100;
   preview.textContent=
-    "Wallet credit: ₹"+amount.toFixed(2)+
-    " | 10% fee: ₹"+fee.toFixed(2)+
-    " | Total to pay: ₹"+total.toFixed(2);
+    "No deposit fee · Pay: ₹"+amount.toFixed(2)+
+    " · Wallet credit after approval: ₹"+amount.toFixed(2);
 }
 
 function updateWithdrawFeePreview(){
