@@ -939,23 +939,28 @@ body{min-height:100vh;min-height:100dvh;}
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:15px 0;">
 
 <div style="background:#171717;border:1px solid #333;border-radius:12px;padding:18px;text-align:center;">
+<div id="profileJoined" style="font-size:28px;font-weight:900;color:#ffc107;">0</div>
+<div style="font-size:12px;color:#aaa;">MATCHES JOINED</div>
+</div>
+
+<div style="background:#171717;border:1px solid #333;border-radius:12px;padding:18px;text-align:center;">
 <div id="profilePlayed" style="font-size:28px;font-weight:900;color:#ffc107;">0</div>
 <div style="font-size:12px;color:#aaa;">MATCHES PLAYED</div>
 </div>
 
 <div style="background:#171717;border:1px solid #333;border-radius:12px;padding:18px;text-align:center;">
 <div id="profileKills" style="font-size:28px;font-weight:900;color:#ffc107;">0</div>
-<div style="font-size:12px;color:#aaa;">TOTAL KILLED</div>
+<div style="font-size:12px;color:#aaa;">TOTAL KILLS</div>
 </div>
 
 <div style="background:#171717;border:1px solid #333;border-radius:12px;padding:18px;text-align:center;">
+<div id="profileWins" style="font-size:28px;font-weight:900;color:#ffc107;">0</div>
+<div style="font-size:12px;color:#aaa;">MATCHES WON</div>
+</div>
+
+<div style="background:#171717;border:1px solid #333;border-radius:12px;padding:18px;text-align:center;grid-column:1/3;">
 <div id="profileEarnings" style="font-size:28px;font-weight:900;color:#ffc107;">₹0</div>
-<div style="font-size:12px;color:#aaa;">AMOUNT WON</div>
-</div>
-
-<div style="background:#171717;border:1px solid #333;border-radius:12px;padding:18px;text-align:center;">
-<div id="profileTotalDeposit" style="font-size:28px;font-weight:900;color:#ffc107;">₹0</div>
-<div style="font-size:12px;color:#aaa;">TOTAL DEPOSIT</div>
+<div style="font-size:12px;color:#aaa;">TOTAL EARNINGS</div>
 </div>
 
 </div>
@@ -1933,44 +1938,53 @@ if(!profileError){
     if(uid) uid.textContent = "Unable to load";
   }
 
-  /* LOAD PLAYER MATCH STATISTICS */
+  /* LOAD MATCHES JOINED
+     Count the player's own registration rows.
+     tournament_entries is group/team-level, so its user_id only
+     represents the first player who created that group. */
+
+  const {count: joinedCount,error: joinedError} =
+    await supabaseClient
+      .from("players")
+      .select("id",{count:"exact",head:true})
+      .eq("user_id",currentUser.id)
+      .not("tournament_id","is",null);
+
+  if(!joinedError){
+
+    const joined = document.getElementById("profileJoined");
+
+    if(joined){
+      joined.textContent = joinedCount || 0;
+    }
+
+  }else{
+    console.error("Player joined statistics error:",joinedError);
+  }
+
+  /* LOAD RESULT STATISTICS. Match history is intentionally not shown in Profile. */
   const {data:results,error:resultsError} = await supabaseClient
     .from("player_match_results")
-    .select("tournament_id,kills,prize_amount,results_submitted")
+    .select("tournament_id,kills,is_winner,prize_amount,results_submitted")
     .eq("user_id",currentUser.id);
 
   const playedElement=document.getElementById("profilePlayed");
   const killsElement=document.getElementById("profileKills");
+  const winsElement=document.getElementById("profileWins");
   const earningsElement=document.getElementById("profileEarnings");
-  const totalDepositElement=document.getElementById("profileTotalDeposit");
 
   if(!resultsError){
     const submittedResults=(results||[]).filter(row=>row.results_submitted===true);
     if(playedElement) playedElement.textContent=submittedResults.length;
     if(killsElement) killsElement.textContent=submittedResults.reduce((sum,row)=>sum+Number(row.kills||0),0);
+    if(winsElement) winsElement.textContent=submittedResults.filter(row=>row.is_winner===true).length;
     if(earningsElement) earningsElement.textContent="₹"+submittedResults.reduce((sum,row)=>sum+Number(row.prize_amount||0),0).toLocaleString("en-IN");
   }else{
     console.error("Player result statistics error:",resultsError);
     if(playedElement) playedElement.textContent="—";
     if(killsElement) killsElement.textContent="—";
+    if(winsElement) winsElement.textContent="—";
     if(earningsElement) earningsElement.textContent="—";
-  }
-
-  /* TOTAL DEPOSIT = cumulative amount of approved deposits only.
-     This is independent of wallet balance and increases with each approved deposit. */
-  const {data:approvedDeposits,error:depositStatsError}=await supabaseClient
-    .from("deposits")
-    .select("amount,paid_amount")
-    .eq("user_id",currentUser.id)
-    .eq("status","approved");
-
-  if(!depositStatsError){
-    const totalDeposit=(approvedDeposits||[]).reduce((sum,row)=>
-      sum+Number(row.paid_amount??row.amount??0),0);
-    if(totalDepositElement) totalDepositElement.textContent="₹"+totalDeposit.toLocaleString("en-IN",{minimumFractionDigits:0,maximumFractionDigits:2});
-  }else{
-    console.error("Player total deposit statistic error:",depositStatsError);
-    if(totalDepositElement) totalDepositElement.textContent="—";
   }
 
 }
