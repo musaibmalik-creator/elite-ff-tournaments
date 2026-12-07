@@ -2376,7 +2376,7 @@ async function openTournamentDashboard(id){
 
   /* CHECK PLAYER REGISTRATION */
 
-  const isRegistered = allPlayers.some(player => player.user_id === currentUser?.id);
+  const isRegistered = alreadyJoined;
 
 
   /* UPCOMING: SHOW SLOT GRID ONLY */
