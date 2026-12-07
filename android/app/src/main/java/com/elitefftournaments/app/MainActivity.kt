@@ -182,7 +182,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class AppUpdateInfo(val versionCode: Int, val versionName: String, val apkUrl: String, val notes: String)
+private data class AppUpdateInfo(val versionCode: Int, val versionName: String, val apkUrl: String, val apkApiUrl: String, val notes: String)
 
 private object AppUpdateChecker {
     suspend fun latest(currentVersionCode: Int): AppUpdateInfo? = withContext(Dispatchers.IO) {
@@ -200,31 +200,51 @@ private object AppUpdateChecker {
             if (code <= currentVersionCode) return@withContext null
             val assets = release.optJSONArray("assets") ?: return@withContext null
             var apkUrl = ""
+            var apkApiUrl = ""
             for (i in 0 until assets.length()) {
                 val asset = assets.optJSONObject(i) ?: continue
-                if (asset.optString("name") == "ESPORTIX.apk") { apkUrl = asset.optString("browser_download_url"); break }
+                if (asset.optString("name") == "ESPORTIX.apk") {
+                    apkUrl = asset.optString("browser_download_url")
+                    apkApiUrl = asset.optString("url")
+                    break
+                }
             }
-            if (!apkUrl.startsWith("https://")) return@withContext null
-            AppUpdateInfo(code, name, apkUrl, body.substringBefore("versionCode=").trim())
+            if (!apkUrl.startsWith("https://") && !apkApiUrl.startsWith("https://")) return@withContext null
+            AppUpdateInfo(code, name, apkUrl, apkApiUrl, body.substringBefore("versionCode=").trim())
         }
     }
 
     suspend fun download(context: android.content.Context, update: AppUpdateInfo): java.io.File = withContext(Dispatchers.IO) {
-        val request = Request.Builder().url(update.apkUrl).header("Accept", "application/octet-stream").build()
-        OkHttpClient().newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("Update download failed: HTTP ${response.code}")
-            val body = response.body ?: throw IOException("Update file is empty.")
-            if (body.contentLength() in 1..500_000) throw IOException("Downloaded update file is incomplete.")
-            val folder = java.io.File(context.cacheDir, "updates")
-            if (!folder.exists() && !folder.mkdirs()) throw IOException("Cannot prepare update folder.")
-            val apk = java.io.File(folder, "ESPORTIX-${update.versionCode}.apk")
-            body.byteStream().use { input -> apk.outputStream().use { output -> input.copyTo(output) } }
-            if (!apk.exists() || apk.length() < 500_000L) {
-                apk.delete()
-                throw IOException("Update download incomplete. Please retry.")
+        val downloadUrls = listOf(update.apkApiUrl, update.apkUrl).filter { it.startsWith("https://") }.distinct()
+        var lastError = "Update download failed."
+        var downloaded: java.io.File? = null
+        for (url in downloadUrls) {
+            val request = Request.Builder().url(url)
+                .header("Accept", "application/octet-stream")
+                .header("X-GitHub-Api-Version", "2022-11-28")
+                .build()
+            OkHttpClient().newCall(request).execute().use { response ->
+                if (response.code == 404) {
+                    lastError = "Update file not found at download source (HTTP 404)."
+                    return@use
+                }
+                if (!response.isSuccessful) throw IOException("Update download failed: HTTP ${response.code}")
+                val body = response.body ?: throw IOException("Update file is empty.")
+                if (body.contentLength() in 1..500_000) throw IOException("Downloaded update file is incomplete.")
+                val folder = java.io.File(context.cacheDir, "updates")
+                if (!folder.exists() && !folder.mkdirs()) throw IOException("Cannot prepare update folder.")
+                val apk = java.io.File(folder, "ESPORTIX-${update.versionCode}.apk")
+                body.byteStream().use { input -> apk.outputStream().use { output -> input.copyTo(output) } }
+                if (!apk.exists() || apk.length() < 500_000L) {
+                    apk.delete()
+                    throw IOException("Update download incomplete. Please retry.")
+                }
+                downloaded = apk
+                return@use
             }
-            apk
+            if (downloaded != null) break
         }
+        downloaded ?: throw IOException(lastError)
     }
 
     fun install(context: android.content.Context, apk: java.io.File) {
