@@ -1975,7 +1975,7 @@ async function enableAdminPhoneAlerts(){
     if(!token) throw new Error("Firebase push token was not generated.");
     const {error}=await supabase.from("push_subscriptions").upsert({
       user_id:activeAdminUserId,fcm_token:token,updated_at:new Date().toISOString()
-    },{onConflict:"user_id,fcm_token"});
+    },{onConflict:"fcm_token"});
     if(error) throw error;
     if(!window.adminForegroundPushAttached){
       messagingModule.onMessage(adminMessaging,payload=>{
