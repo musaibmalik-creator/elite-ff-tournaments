@@ -134,16 +134,16 @@ Deno.serve(async (req) => {
         .eq("tournament_id", tournamentId);
       if (releaseError) throw new Error("Unable to release room details: " + releaseError.message);
 
-      // Restore the previous behaviour: room-release alerts go to every registered
-      // player account/device, not only accounts present in the legacy players table.
-      // The room ID/password itself remains protected by tournament participant RLS.
-      const { data: playerAccounts, error: playerAccountsError } = await adminClient
-        .from("profiles").select("id").neq("role", "admin");
-      if (playerAccountsError) throw new Error("Unable to load player accounts");
-      recipients = [...new Set((playerAccounts || []).map((u: any) => u.id).filter(Boolean))];
+      // Send the room-release alert to all accounts, including admin accounts
+      // that also use the user app. Actual room credentials remain participant-only
+      // through the tournament dashboard and participant RLS.
+      const { data: allAccounts, error: allAccountsError } = await adminClient
+        .from("profiles").select("id");
+      if (allAccountsError) throw new Error("Unable to load accounts");
+      recipients = [...new Set((allAccounts || []).map((u: any) => u.id).filter(Boolean))];
       registeredPlayerRecipients = recipients.length;
       title = "🎮 Room ID & Password Released";
-      body = tournament.name + ": Admin ne Room ID aur Password release kar diye hain. Abhi apne tournament dashboard mein check karein.";
+      body = tournament.name + ": Room ID and Password have been released. If you are registered for this tournament, open your tournament dashboard to view them.";
     } else if (type === "broadcast") {
       title = String(payload.title || "").trim().slice(0, 100);
       body = String(payload.body || "").trim().slice(0, 500);
@@ -187,7 +187,7 @@ Deno.serve(async (req) => {
     if (!recipients.length) {
       const message = type === "room_released"
         ? (registeredPlayerRecipients === 0
-          ? "Room details released, but no non-admin player accounts are registered in this tournament yet."
+          ? "Room details released, but no accounts are available to notify."
           : "Room details released, but all registered players have disabled room notifications.")
         : "No eligible recipients yet.";
       return new Response(JSON.stringify({
