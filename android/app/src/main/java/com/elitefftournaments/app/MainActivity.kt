@@ -1124,7 +1124,20 @@ private fun AuthScreen(mode: String, email: String, username: String, password: 
         Image(painterResource(com.elitefftournaments.app.R.drawable.ic_launcher), contentDescription = "ESPORTIX logo", modifier = Modifier.size(86.dp))
         Text("ESPORTIX", color = Gold, fontSize = 34.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp, modifier = Modifier.padding(top = 12.dp))
         Text("THE NEXT LEVEL OF MOBILE ESPORTS", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp, modifier = Modifier.padding(top = 7.dp, bottom = 25.dp))
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF17130A)), shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF17130A)),
+            shape = RoundedCornerShape(24.dp),
+            modifier = Modifier.fillMaxWidth().border(
+                1.5.dp,
+                androidx.compose.ui.graphics.Brush.sweepGradient(
+                    listOf(
+                        Color(0xFF00E5FF), Color(0xFF7C4DFF), Color(0xFFFF2D95),
+                        Color(0xFFFFC107), Color(0xFF00E5FF)
+                    )
+                ),
+                RoundedCornerShape(24.dp)
+            )
+        ) {
             Column(Modifier.padding(22.dp)) {
                 Text("PLAYER ACCOUNT", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                 Text(when (mode) { "LOGIN" -> "WELCOME BACK"; "RESET" -> "RESET PASSWORD"; else -> "CREATE ACCOUNT" }, color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
