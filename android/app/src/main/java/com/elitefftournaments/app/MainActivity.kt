@@ -1414,12 +1414,14 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
         java.time.Instant.parse(value).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("EEE, dd MMM yyyy · hh:mm a"))
     } catch (_: Exception) { value.ifBlank { "Schedule to be announced" } } }
 
-    suspend fun loadDetails(m: JSONObject) {
+    suspend fun loadDetails(m: JSONObject, preserveSelection: Boolean = false) {
         loading = true
         detailMessage = ""
-        selectedSlot = 0
-        rulesAccepted = false
-        ffNameConfirmation = ""
+        if (!preserveSelection) {
+            selectedSlot = 0
+            rulesAccepted = false
+            ffNameConfirmation = ""
+        }
         joinedPlayers = emptyList()
         teams = emptyList()
         results = emptyList()
@@ -1513,7 +1515,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
         while (selectedMatch != null) {
             delay(30_000L)
             val match = selectedMatch ?: break
-            loadDetails(match)
+            loadDetails(match, preserveSelection = true)
         }
     }
 
