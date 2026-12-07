@@ -4578,8 +4578,10 @@ async function updateTournament(){
   const successText = notificationAttempted
     ? (roomNotice
         ? "Tournament updated. Room notification saved for " + (roomNotice.recipients || 0) +
-          " joined players. Push sent: " + (roomNotice.pushSent || 0) +
-          " · Failed: " + (roomNotice.pushFailed || 0) + " ✅"
+          " joined players. Phone tokens: " + (roomNotice.phoneTokens || 0) +
+          " · Push sent: " + (roomNotice.pushSent || 0) +
+          " · Failed: " + (roomNotice.pushFailed || 0) +
+          (roomNotice.pushError ? " · Push error: " + roomNotice.pushError : "") + " ✅"
         : "Room details saved, but notification could not be sent. Check that release time is within 7 minutes of match start.")
     : "Tournament and Room Details updated successfully! ✅";
   showMessage($("tournamentMessage"), successText, !!roomNotice || !notificationAttempted);
@@ -6229,8 +6231,9 @@ $("sendRoomReleaseButton").addEventListener("click",async()=>{
     return;
   }
   showMessage($("roomReleaseMessage"),
-    "✅ Notification saved for "+(data?.recipients||0)+" players. Push sent: "+
-    (data?.pushSent||0)+" | Failed: "+(data?.pushFailed||0),true);
+    "✅ Notification saved for "+(data?.recipients||0)+" joined players. Phone tokens: "+
+    (data?.phoneTokens||0)+" | Push sent: "+(data?.pushSent||0)+" | Failed: "+
+    (data?.pushFailed||0)+(data?.pushError?" | Push error: "+data.pushError:""),true);
 });
 
 $("backNotificationsButton").addEventListener("click",()=>{
