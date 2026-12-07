@@ -1128,11 +1128,11 @@ private fun AuthScreen(mode: String, email: String, username: String, password: 
             colors = CardDefaults.cardColors(containerColor = Color(0xFF17130A)),
             shape = RoundedCornerShape(24.dp),
             modifier = Modifier.fillMaxWidth().border(
-                1.5.dp,
-                androidx.compose.ui.graphics.Brush.sweepGradient(
+                2.5.dp,
+                androidx.compose.ui.graphics.Brush.linearGradient(
                     listOf(
                         Color(0xFF00E5FF), Color(0xFF7C4DFF), Color(0xFFFF2D95),
-                        Color(0xFFFFC107), Color(0xFF00E5FF)
+                        Color(0xFFFFC107), Color(0xFF00FF9D), Color(0xFF00E5FF)
                     )
                 ),
                 RoundedCornerShape(24.dp)
