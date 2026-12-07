@@ -125,11 +125,9 @@ Deno.serve(async (req) => {
         adminClient.from("players").select("user_id").eq("tournament_id", tournamentId).in("status", ["confirmed", "pending"]).not("user_id", "is", null),
       ]);
       if (tError || !tournament) throw new Error("Tournament not found");
-      if (!tournament.starts_at) throw new Error("Set the match start date and time before releasing room details");
-      const releaseAt = new Date(tournament.starts_at).getTime() - 7 * 60 * 1000;
-      if (!Number.isFinite(releaseAt) || Date.now() < releaseAt) {
-        throw new Error("Room release is allowed only during the final 7 minutes before match start");
-      }
+      // Admin may send the reminder at any time before the match.
+      // The database RLS policy and user dashboard keep room credentials locked
+      // until 7 minutes before starts_at.
       if (rError) throw new Error("Unable to verify room details");
       if (pError) throw new Error("Unable to load registered players");
       const hasRoom = !!(room?.room_id || room?.room_password || room?.custom_id || room?.custom_password);
@@ -137,8 +135,8 @@ Deno.serve(async (req) => {
       // Allow an admin to re-release updated room credentials; recipients remain
       // limited to players who actually paid/joined (pending or confirmed).
       recipients = [...new Set((players || []).map((p: any) => p.user_id).filter(Boolean))];
-      title = "🎮 Room Details Released!";
-      body = tournament.name + ": Room ID and Password are now available. Open your tournament dashboard.";
+      title = "🎮 Match Room Reminder";
+      body = tournament.name + ": Room ID and Password will unlock in your tournament dashboard 7 minutes before match start. Please stay active.";
     } else if (type === "broadcast") {
       title = String(payload.title || "").trim().slice(0, 100);
       body = String(payload.body || "").trim().slice(0, 500);
