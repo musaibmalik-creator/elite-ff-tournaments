@@ -2036,7 +2036,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                 note = ""
                                 try {
                                     val body = JSONObject().put("user_id", userId).put("amount", numeric)
-                                        .put("fee_amount", fee).put("paid_amount", total)
+                                        .put("fee_amount", 0).put("paid_amount", numeric)
                                         .put("transaction_id", utr.trim()).put("utr", utr.trim()).put("status", "pending")
                                     val response = Backend.requestAsync("/rest/v1/deposits?select=id", token, "POST", body, "return=representation")
                                     val rows = JSONArray(response)
