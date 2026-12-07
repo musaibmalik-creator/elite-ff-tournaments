@@ -143,6 +143,7 @@ Deno.serve(async (req) => {
       if (adminAccountsError) throw new Error("Unable to verify admin notification recipients");
       const adminIds = new Set((adminAccounts || []).map((a: any) => a.id));
       recipients = recipients.filter((userId) => !adminIds.has(userId));
+      registeredPlayerRecipients = recipients.length;
       title = "🎮 Room ID & Password Released";
       body = tournament.name + ": Admin ne Room ID aur Password release kar diye hain. Abhi apne tournament dashboard mein check karein.";
     } else if (type === "broadcast") {
@@ -186,7 +187,19 @@ Deno.serve(async (req) => {
     }
 
     if (!recipients.length) {
-      return new Response(JSON.stringify({ success: true, sent: 0, message: "No recipients yet" }), {
+      const message = type === "room_released"
+        ? (registeredPlayerRecipients === 0
+          ? "Room details released, but no non-admin player accounts are registered in this tournament yet."
+          : "Room details released, but all registered players have disabled room notifications.")
+        : "No eligible recipients yet.";
+      return new Response(JSON.stringify({
+        success: true,
+        recipients: 0,
+        phoneTokens: 0,
+        pushSent: 0,
+        pushFailed: 0,
+        message,
+      }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -213,6 +226,7 @@ Deno.serve(async (req) => {
     let sent = 0;
     let failed = 0;
     const invalidIds: string[] = [];
+    const firebaseErrors: string[] = [];
 
     for (const sub of subscriptions || []) {
       const response = await fetch(
@@ -244,6 +258,7 @@ Deno.serve(async (req) => {
       else {
         failed++;
         const detail = await response.text();
+        if (firebaseErrors.length < 3) firebaseErrors.push(detail.slice(0, 350));
         if (detail.includes("UNREGISTERED") || detail.includes("registration-token-not-registered")) {
           invalidIds.push(sub.id);
         }
@@ -255,7 +270,13 @@ Deno.serve(async (req) => {
     }
 
     return new Response(JSON.stringify({
-      success: true, recipients: recipients.length, pushSent: sent, pushFailed: failed,
+      success: true,
+      recipients: recipients.length,
+      registeredPlayers: type === "room_released" ? registeredPlayerRecipients : recipients.length,
+      phoneTokens: (subscriptions || []).length,
+      pushSent: sent,
+      pushFailed: failed,
+      firebaseErrors,
     }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (error) {
     return new Response(JSON.stringify({ error: error.message || String(error) }), {
