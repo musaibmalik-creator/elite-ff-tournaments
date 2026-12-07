@@ -1128,6 +1128,71 @@ button:focus-visible{
 
 
 
+
+/* RGB GAMING LIGHTS - TOURNAMENT SECTION ONLY */
+@keyframes eliteTournamentRgbBorder{
+  0%{background-position:0 0,0% 50%}
+  50%{background-position:0 0,100% 50%}
+  100%{background-position:0 0,0% 50%}
+}
+@keyframes eliteTournamentRgbFan{
+  to{transform:rotate(360deg)}
+}
+#tournamentsSection > .card{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border:1px solid transparent;
+  background:
+    linear-gradient(145deg,rgba(21,23,30,.98),rgba(10,11,15,.98)) padding-box,
+    linear-gradient(125deg,#00f5ff,#8b35ff,#ff2b9d,#ffb52e,#00ff9d,#00f5ff) border-box;
+  background-size:100% 100%,300% 300%;
+  animation:eliteTournamentRgbBorder 7s linear infinite;
+  box-shadow:
+    0 0 10px rgba(0,220,255,.17),
+    0 0 24px rgba(170,40,255,.13),
+    0 18px 48px rgba(0,0,0,.34);
+}
+#tournamentsSection > .card::after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:-48%;
+  pointer-events:none;
+  background:conic-gradient(
+    from 0deg,
+    transparent 0 18%,
+    rgba(0,245,255,.25) 25%,
+    transparent 33%,
+    rgba(150,40,255,.27) 46%,
+    transparent 55%,
+    rgba(255,35,145,.23) 68%,
+    transparent 77%,
+    rgba(0,255,150,.22) 88%,
+    transparent 100%
+  );
+  filter:blur(30px);
+  animation:eliteTournamentRgbFan 10s linear infinite;
+}
+#tournamentsSection > .card > *{
+  position:relative;
+  z-index:1;
+}
+#tournamentsSection > .card .tournament-card{
+  background:linear-gradient(145deg,rgba(25,28,37,.96),rgba(14,16,22,.96));
+  border-color:rgba(255,255,255,.11);
+}
+#tournamentsSection > .card input:focus,
+#tournamentsSection > .card select:focus,
+#tournamentsSection > .card textarea:focus{
+  border-color:rgba(0,220,255,.7);
+  box-shadow:0 0 0 3px rgba(0,220,255,.1),0 0 18px rgba(139,53,255,.13);
+}
+@media(prefers-reduced-motion:reduce){
+  #tournamentsSection > .card,
+  #tournamentsSection > .card::after{animation:none}
+}
+
 </style>
 
 </head>
