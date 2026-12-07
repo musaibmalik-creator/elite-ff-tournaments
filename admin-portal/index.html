@@ -4537,12 +4537,6 @@ async function updateTournament(){
   }
 
 
-  const {data:oldRoom} = await supabase
-    .from("tournament_room_details")
-    .select("room_id,room_password,custom_id,custom_password")
-    .eq("tournament_id",editingTournamentId)
-    .maybeSingle();
-
   const {error:roomError} = await supabase
     .from("tournament_room_details")
     .upsert({
@@ -4564,27 +4558,23 @@ async function updateTournament(){
   }
 
 
+  // Every Submit/Update with room credentials saves and releases immediately.
+  // No separate Release button or changed-value check is needed.
   const roomFields = ["room_id","room_password","custom_id","custom_password"];
   const roomReady = roomFields.some(key => !!roomDetails[key]);
-  const roomChanged = roomFields.some(key =>
-    String(oldRoom?.[key] || "") !== String(roomDetails[key] || "")
-  );
   let roomNotice = null;
-  if(roomReady && roomChanged) {
+  if(roomReady) {
     roomNotice = await notifyRoomReleased(editingTournamentId);
   }
 
-  const notificationAttempted = roomReady && roomChanged;
-  const successText = notificationAttempted
+  const successText = roomReady
     ? (roomNotice
-        ? "Tournament updated. Room notification saved for " + (roomNotice.recipients || 0) +
-          " joined players. Phone tokens: " + (roomNotice.phoneTokens || 0) +
+        ? "✅ Room ID & Password released immediately. Accounts: " + (roomNotice.recipients || 0) +
           " · Push sent: " + (roomNotice.pushSent || 0) +
-          " · Failed: " + (roomNotice.pushFailed || 0) +
-          (roomNotice.pushError ? " · Push error: " + roomNotice.pushError : "") + " ✅"
-        : "Room details saved, but notification could not be sent. Check that release time is within 7 minutes of match start.")
-    : "Tournament and Room Details updated successfully! ✅";
-  showMessage($("tournamentMessage"), successText, !!roomNotice || !notificationAttempted);
+          " · Failed: " + (roomNotice.pushFailed || 0)
+        : "Room details saved, but release request failed. Check the room-release function.")
+    : "Tournament updated successfully. Add Room ID/Password and submit to release them.";
+  showMessage($("tournamentMessage"), successText, !!roomNotice || !roomReady);
 
 
   resetTournamentForm();
