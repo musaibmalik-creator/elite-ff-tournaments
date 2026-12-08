@@ -548,12 +548,12 @@ body{min-height:100vh;min-height:100dvh;}
 <button id="signupSendOtpButton" class="btn btnGold" type="button" onclick="sendSignupOtp()">SEND OTP</button>
 <div id="signupOtpStep" style="display:none">
   <input id="signupOtp" class="input" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter 6-digit email OTP" maxlength="6">
-  <input id="signupPassword" class="input" type="password" placeholder="Create Password" autocomplete="new-password" maxlength="72">
-  <div style="color:#aaa;font-size:11px;line-height:1.6;text-align:left;margin:-5px 0 12px">Password rules: 10–72 characters, uppercase + lowercase + number + special symbol. Common/repeated passwords are rejected.</div>
-  <input id="signupConfirmPassword" class="input" type="password" placeholder="Confirm Password" autocomplete="new-password">
-  <button id="signupVerifyButton" class="btn btnGold" type="button" onclick="verifySignupOtpAndCreateAccount()">VERIFY OTP & CREATE ACCOUNT</button>
   <button class="btn btnDark" type="button" onclick="resendSignupOtp()">RESEND OTP</button>
 </div>
+<input id="signupPassword" class="input" type="password" placeholder="Password" autocomplete="new-password" maxlength="72">
+<div style="color:#aaa;font-size:11px;line-height:1.6;text-align:left;margin:-5px 0 12px">Password rules: 10–72 characters, uppercase + lowercase + number + special symbol. Common/repeated passwords are rejected.</div>
+<input id="signupConfirmPassword" class="input" type="password" placeholder="Confirm password" autocomplete="new-password">
+<button id="signupVerifyButton" class="btn btnGold" type="button" onclick="verifySignupOtpAndCreateAccount()">CREATE ACCOUNT</button>
 <div id="signupMessage" class="message"></div>
 <button class="btn btnDark" onclick="backToLoginFromSignup()">BACK TO LOGIN</button>
 </div>
@@ -1623,6 +1623,9 @@ function backToLoginFromSignup(){
   document.getElementById("loginSection").style.display="flex";
   pendingSignupEmail="";pendingSignupUsername="";signupOtpSent=false;
   document.getElementById("signupOtpStep").style.display="none";
+  document.getElementById("signupOtp").value="";
+  document.getElementById("signupSendOtpButton").disabled=false;
+  document.getElementById("signupSendOtpButton").textContent="SEND OTP";
 }
 
 function validSignupGmail(email){
@@ -1675,7 +1678,7 @@ async function verifySignupOtpAndCreateAccount(){
   if(passwordError){setMessage("signupMessage",passwordError);return;}
   if(password!==confirmPassword){setMessage("signupMessage","Passwords match nahi karte.");return;}
   const button=document.getElementById("signupVerifyButton");
-  button.disabled=true;button.textContent="VERIFYING OTP...";
+  button.disabled=true;button.textContent="CREATING ACCOUNT...";
   try{
     const {data,error}=await supabaseClient.auth.verifyOtp({email:pendingSignupEmail,token,type:"email"});
     if(error)throw error;
@@ -1702,7 +1705,7 @@ async function verifySignupOtpAndCreateAccount(){
     pendingSignupEmail="";pendingSignupUsername="";signupOtpSent=false;
   }catch(error){
     setMessage("signupMessage",error.message||"OTP verification failed. Sahi OTP enter karo.");
-  }finally{button.disabled=false;button.textContent="VERIFY OTP & CREATE ACCOUNT";}
+  }finally{button.disabled=false;button.textContent="CREATE ACCOUNT";}
 }
 
 /* LOGOUT */
