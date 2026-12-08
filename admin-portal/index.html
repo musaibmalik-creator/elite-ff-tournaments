@@ -2257,6 +2257,11 @@ function showAdminInAppAlert(title,body){
     toast.textContent=title+" · "+body;
     alerts.prepend(toast);
   }
+  if("Notification" in window && Notification.permission==="granted" && adminPushRegistration){
+    adminPushRegistration.showNotification(title,{
+      body,icon:"/app-icon.svg",badge:"/app-icon.svg",tag:"elite-admin-payment-request"
+    }).catch(error=>console.warn("Admin payment notification display failed:",error));
+  }
 }
 
 function startAdminDepositRealtime(){
