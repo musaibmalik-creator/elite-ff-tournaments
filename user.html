@@ -1590,6 +1590,7 @@ return;
 
 if(!(await checkPlayerAccess(data.user)))return;
 currentUser = data.user;
+startEliteRealtimeSync();
 if("Notification" in window && Notification.permission==="granted") void enablePushNotifications();
 startElitePresenceTracking(true);
 
@@ -1722,6 +1723,7 @@ return;
 }
 
 currentUser=null;
+stopEliteRealtimeSync();
 try{sessionStorage.removeItem("eliteLastSection");sessionStorage.removeItem("eliteLastScroll");}catch(e){}
 banAnnouncementShownThisVisit=false;
 if(banAnnouncementHideTimer){clearTimeout(banAnnouncementHideTimer);banAnnouncementHideTimer=null;}
@@ -1745,6 +1747,7 @@ if(data.session){
 
 if(!(await checkPlayerAccess(data.session.user)))return;
 currentUser=data.session.user;
+startEliteRealtimeSync();
 if("Notification" in window && Notification.permission==="granted") void enablePushNotifications();
 startElitePresenceTracking(false);
 
@@ -1929,6 +1932,81 @@ async function loadWallet(){
     }
   }
 }
+
+
+/* LIVE APP SYNC: wallet, histories and tournament updates without manual reload */
+let eliteRealtimeChannel=null;
+let eliteRealtimeFallbackTimer=null;
+let eliteRealtimeDebounceTimer=null;
+
+function scheduleEliteRealtimeRefresh(changedTable){
+  if(!currentUser)return;
+  clearTimeout(eliteRealtimeDebounceTimer);
+  eliteRealtimeDebounceTimer=window.setTimeout(async()=>{
+    if(!currentUser || document.hidden)return;
+    // Wallet balance + deposit/withdraw history are refreshed from the database.
+    if(["wallets","deposits","withdrawals"].includes(changedTable) || !changedTable){
+      await loadWallet();
+    }
+    // Update the tournament list only while it is open; don't disturb other screens.
+    const tournamentSection=document.getElementById("tournamentsSection");
+    if((changedTable==="tournaments" || changedTable==="players" || changedTable==="tournament_entries" || !changedTable) &&
+       tournamentSection?.classList.contains("active")){
+      await loadTournaments();
+    }
+    // Keep an already-open match dashboard and its protected room details current.
+    if(selectedTournamentId && document.getElementById("tournamentDashboardSection")?.classList.contains("active")){
+      if(typeof refreshTournamentRoomDetails==="function") await refreshTournamentRoomDetails(selectedTournamentId);
+      if(typeof refreshSelectedTournamentSlotStatus==="function") await refreshSelectedTournamentSlotStatus();
+    }
+  },350);
+}
+
+function stopEliteRealtimeSync(){
+  if(eliteRealtimeChannel){
+    void supabaseClient.removeChannel(eliteRealtimeChannel);
+    eliteRealtimeChannel=null;
+  }
+  if(eliteRealtimeFallbackTimer){
+    clearInterval(eliteRealtimeFallbackTimer);
+    eliteRealtimeFallbackTimer=null;
+  }
+  if(eliteRealtimeDebounceTimer){
+    clearTimeout(eliteRealtimeDebounceTimer);
+    eliteRealtimeDebounceTimer=null;
+  }
+}
+
+function startEliteRealtimeSync(){
+  if(!currentUser)return;
+  stopEliteRealtimeSync();
+  const userId=currentUser.id;
+  eliteRealtimeChannel=supabaseClient.channel("elite-live-sync-"+userId)
+    .on("postgres_changes",{event:"*",schema:"public",table:"wallets",filter:"user_id=eq."+userId},()=>scheduleEliteRealtimeRefresh("wallets"))
+    .on("postgres_changes",{event:"*",schema:"public",table:"deposits",filter:"user_id=eq."+userId},()=>scheduleEliteRealtimeRefresh("deposits"))
+    .on("postgres_changes",{event:"*",schema:"public",table:"withdrawals",filter:"user_id=eq."+userId},()=>scheduleEliteRealtimeRefresh("withdrawals"))
+    .on("postgres_changes",{event:"*",schema:"public",table:"tournaments"},()=>scheduleEliteRealtimeRefresh("tournaments"))
+    .on("postgres_changes",{event:"*",schema:"public",table:"players",filter:"user_id=eq."+userId},()=>scheduleEliteRealtimeRefresh("players"))
+    .on("postgres_changes",{event:"*",schema:"public",table:"tournament_entries",filter:"user_id=eq."+userId},()=>scheduleEliteRealtimeRefresh("tournament_entries"))
+    .on("postgres_changes",{event:"*",schema:"public",table:"payments",filter:"user_id=eq."+userId},()=>scheduleEliteRealtimeRefresh("payments"))
+    .subscribe((status,error)=>{
+      if(status==="SUBSCRIBED")console.info("Elite live sync connected");
+      if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Elite live sync reconnecting",error||status);
+    });
+
+  // Safety fallback for brief network drops / backgrounded Android WebView.
+  // This refreshes data only; it never reloads the page.
+  eliteRealtimeFallbackTimer=window.setInterval(()=>{
+    if(!currentUser||document.hidden)return;
+    scheduleEliteRealtimeRefresh();
+  },12000);
+}
+
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden && currentUser){
+    scheduleEliteRealtimeRefresh();
+  }
+});
 
 /* PROFILE */
 
