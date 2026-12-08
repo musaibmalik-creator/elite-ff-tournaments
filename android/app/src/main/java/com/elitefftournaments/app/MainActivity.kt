@@ -1519,22 +1519,21 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                     results = (0 until resultRows.length()).map { resultRows.getJSONObject(it) }
                 } catch (_: Exception) { results = emptyList() }
             }
-            // The database RLS policy is the security boundary: only this joined
-            // player's own completed entry payment can unlock the released room row.
-            // Do not let a second client-side ledger check block a row RLS has allowed.
+            // Secure SECURITY DEFINER RPC checks auth.uid(), this player's
+            // registration, their own completed entry debit, and admin release.
+            // This avoids PostgREST nested-RLS filtering that can hide a valid row.
             if (registered) {
                 try {
-                    val roomRows = Backend.loadRows(
-                        "/rest/v1/tournament_room_details?select=room_id,room_password,custom_id,custom_password,room_released_at&tournament_id=eq." + id + "&limit=1",
-                        token
+                    val roomRows = JSONArray(
+                        Backend.rpc(
+                            "get_my_tournament_room_details",
+                            token,
+                            JSONObject().put("p_tournament_id", id)
+                        )
                     )
                     if (roomRows.length() > 0) {
-                        val candidate = roomRows.getJSONObject(0)
-                        val releasedAt = candidate.optString("room_released_at")
-                        if (releasedAt.isNotBlank() && releasedAt != "null") {
-                            room = candidate
-                            roomPaymentVerified = true
-                        }
+                        room = roomRows.getJSONObject(0)
+                        roomPaymentVerified = true
                     }
                 } catch (e: Exception) {
                     room = null
