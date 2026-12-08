@@ -1431,7 +1431,6 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
     var detailMessage by remember { mutableStateOf("") }
     var statusFilter by remember { mutableStateOf("UPCOMING") }
     var playerCounts by remember { mutableStateOf(mapOf<String, Int>()) }
-    var releasedRooms by remember { mutableStateOf(mapOf<String, JSONObject>()) }
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
     fun capacity(mode: String): Int = when (mode.lowercase()) {
@@ -1554,42 +1553,6 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                 loadDetails(target)
                 onTournamentOpened()
             }
-        }
-    }
-
-    // Load released room credentials for tournament cards. Database RLS is the
-    // security boundary and returns rows only to eligible, individually paid players.
-    LaunchedEffect(matches, userId, token) {
-        suspend fun refreshReleasedRooms() {
-            try {
-                val ids = matches.map { it.optString("id") }.filter { it.isNotBlank() }
-                if (ids.isEmpty()) {
-                    releasedRooms = emptyMap()
-                    return
-                }
-                val filter = ids.joinToString(",")
-                val rows = Backend.loadRows(
-                    "/rest/v1/tournament_room_details?select=tournament_id,room_id,room_password,room_released_at&tournament_id=in.($filter)",
-                    token
-                )
-                val found = mutableMapOf<String, JSONObject>()
-                for (i in 0 until rows.length()) {
-                    val row = rows.getJSONObject(i)
-                    val releasedAt = row.optString("room_released_at")
-                    val tournamentId = row.optString("tournament_id")
-                    if (tournamentId.isNotBlank() && releasedAt.isNotBlank() && releasedAt != "null") {
-                        found[tournamentId] = row
-                    }
-                }
-                releasedRooms = found
-            } catch (_: Exception) {
-                // Preserve the last successfully loaded room details during transient errors.
-            }
-        }
-        refreshReleasedRooms()
-        while (true) {
-            delay(15_000L)
-            refreshReleasedRooms()
         }
     }
 
@@ -1721,44 +1684,6 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                                 Text(match.optString("status", "open").uppercase(), color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
                                 Text("$cardSlotsLeft / $cardTotalSlots SLOTS LEFT", color = if (cardSlotsLeft > 0) Color(0xFF55D68B) else Color(0xFFFF7777), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             }
-                            // Room credentials appear directly below UPCOMING/ONGOING status
-                            // on the same tournament card, never in Profile > My Tournaments.
-                            val cardRoom = releasedRooms[match.optString("id")]
-                            if (cardRoom != null) {
-                                Column(
-                                    Modifier.fillMaxWidth().padding(top = 10.dp)
-                                        .background(Color(0xFF211900), RoundedCornerShape(10.dp))
-                                        .border(1.dp, Color(0xFF5A4510), RoundedCornerShape(10.dp))
-                                        .padding(11.dp),
-                                    verticalArrangement = Arrangement.spacedBy(5.dp)
-                                ) {
-                                    Text("🎮 ROOM DETAILS", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Black)
-                                    val cardRoomId = cardRoom.optString("room_id").takeIf { it.isNotBlank() && it != "null" } ?: "Not provided"
-                                    val cardRoomPassword = cardRoom.optString("room_password").takeIf { it.isNotBlank() && it != "null" } ?: "Not provided"
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Column(Modifier.weight(1f)) {
-                                            Text("ROOM ID", color = Muted, fontSize = 8.sp)
-                                            Text(cardRoomId, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                        }
-                                        TextButton(onClick = {
-                                            (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
-                                                .setPrimaryClip(android.content.ClipData.newPlainText("ESPORTIX Room ID", cardRoomId))
-                                            android.widget.Toast.makeText(context, "Room ID copied", android.widget.Toast.LENGTH_SHORT).show()
-                                        }) { Text("COPY", color = Gold, fontSize = 9.sp) }
-                                    }
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Column(Modifier.weight(1f)) {
-                                            Text("ROOM PASSWORD", color = Muted, fontSize = 8.sp)
-                                            Text(cardRoomPassword, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                        }
-                                        TextButton(onClick = {
-                                            (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
-                                                .setPrimaryClip(android.content.ClipData.newPlainText("ESPORTIX Room Password", cardRoomPassword))
-                                            android.widget.Toast.makeText(context, "Room password copied", android.widget.Toast.LENGTH_SHORT).show()
-                                        }) { Text("COPY", color = Gold, fontSize = 9.sp) }
-                                    }
-                                }
-                            }
                             Button(onClick = { selectedMatch = match; scope.launch { loadDetails(match) } }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
                                 Text("VIEW TOURNAMENT", fontWeight = FontWeight.Black)
                             }
@@ -1815,6 +1740,37 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                                 if (description.isNotBlank() && description != "null") {
                                     Text("TOURNAMENT DESCRIPTION", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 12.dp))
                                     Text(description, color = Muted, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 5.dp))
+                                }
+                            }
+                        }
+                    }
+                    if (registered) {
+                        item {
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF5A4510), RoundedCornerShape(14.dp))
+                            ) {
+                                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    Text("🎮 TOURNAMENT ROOM DETAILS", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                                    if (!roomPaymentVerified) {
+                                        Text("Your entry payment is being verified. Room details will appear here after verification.", color = Muted, fontSize = 11.sp, lineHeight = 17.sp)
+                                    } else if (roomLoadError.isNotBlank()) {
+                                        Text("Room details could not load: $roomLoadError", color = Color(0xFFFF7777), fontSize = 10.sp, lineHeight = 16.sp)
+                                        TextButton(onClick = { scope.launch { loadDetails(selected, preserveSelection = true) } }) { Text("REFRESH ROOM DETAILS", color = Gold) }
+                                    } else if (room == null) {
+                                        Text("Admin room ID aur password submit/release karega to yahin show honge.", color = Muted, fontSize = 11.sp, lineHeight = 17.sp)
+                                        TextButton(onClick = { scope.launch { loadDetails(selected, preserveSelection = true) } }) { Text("CHECK AGAIN", color = Gold) }
+                                    } else {
+                                        val tournamentRoomId = room!!.optString("room_id").takeIf { it.isNotBlank() && it != "null" } ?: "Not provided"
+                                        val tournamentRoomPassword = room!!.optString("room_password").takeIf { it.isNotBlank() && it != "null" } ?: "Not provided"
+                                        Text("TOURNAMENT ID", color = Muted, fontSize = 9.sp)
+                                        Text(tournamentRoomId, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                        Text("TOURNAMENT PASSWORD", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 4.dp))
+                                        Text(tournamentRoomPassword, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                        Text("RELEASED: " + date(room!!.optString("room_released_at")), color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 4.dp))
+                                        TextButton(onClick = { scope.launch { loadDetails(selected, preserveSelection = true) } }) { Text("REFRESH", color = Gold) }
+                                    }
                                 }
                             }
                         }
@@ -1900,27 +1856,6 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                                     }
                                 }
                                 if (detailMessage.isNotBlank()) Text(detailMessage, color = Gold, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
-                            }
-                        }
-                    }
-                    if (registered && roomPaymentVerified) {
-                        item {
-                            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(14.dp)) {
-                                    Text("🎮 ROOM DETAILS", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
-                                    if (roomLoadError.isNotBlank()) {
-                                        Text("Room details could not load: " + roomLoadError, color = Color(0xFFFF7777), fontSize = 10.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 8.dp))
-                                        TextButton(onClick = { scope.launch { loadDetails(selected, preserveSelection = true) } }) { Text("RETRY", color = Gold) }
-                                    } else if (room == null) {
-                                        Text("Room details will appear here once the admin releases them. Please check back in a few minutes.", color = Muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 8.dp))
-                                    } else {
-                                        Text("ROOM ID", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 10.dp))
-                                        Text(room!!.optString("room_id").takeIf { it.isNotBlank() && it != "null" } ?: "Not provided", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                        Text("ROOM PASSWORD", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 10.dp))
-                                        Text(room!!.optString("room_password").takeIf { it.isNotBlank() && it != "null" } ?: "Not provided", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                                        Text("SHARED AT: " + date(room!!.optString("room_released_at")), color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 9.dp))
-                                    }
-                                }
                             }
                         }
                     }
@@ -2486,7 +2421,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MyTournamentsScreen(t
             Column(Modifier.padding(16.dp)) {
                 Text("YOUR ARENA", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                 Text("MY TOURNAMENTS", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 4.dp))
-                Text("Track your registrations, match status and released room details", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+                Text("Track your registrations and match status", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2981,7 +2916,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.PlayerProfileScreen(e
                 ProfileInfoRow("BALANCE", balance, valueColor = Gold, emphasized = true)
 
                 Text("ACCOUNT", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
-                ProfileActionButton("🏆  MY TOURNAMENTS", "View your registered matches and room details", onMyMatches)
+                ProfileActionButton("🏆  MY TOURNAMENTS", "View your registered matches", onMyMatches)
                 ProfileActionButton("👤  ACCOUNT SETTINGS", "Manage account name, email address and password", onSettings)
                 Text("HELP & SETTINGS", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
                 ProfileActionButton("🔔  NOTIFICATIONS", "Inbox and notification preferences", onNotifications)
