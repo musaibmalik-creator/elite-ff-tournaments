@@ -293,10 +293,15 @@ private object Backend {
         JSONObject(request("/auth/v1/token?grant_type=password", method = "POST", body = body))
     }
 
-    suspend fun signUp(email: String, password: String, username: String): JSONObject = withContext(Dispatchers.IO) {
-        val body = JSONObject().put("email", email).put("password", password)
+    suspend fun sendSignupOtp(email: String, username: String) = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("email", email).put("create_user", true)
             .put("data", JSONObject().put("username", username))
-        JSONObject(request("/auth/v1/signup", method = "POST", body = body))
+        request("/auth/v1/otp", method = "POST", body = body)
+    }
+
+    suspend fun verifySignupOtp(email: String, otp: String): JSONObject = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("email", email).put("token", otp).put("type", "email")
+        JSONObject(request("/auth/v1/verify", method = "POST", body = body))
     }
 
     suspend fun loadRows(path: String, token: String): JSONArray = withContext(Dispatchers.IO) {
@@ -398,6 +403,8 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
     var refreshToken by remember { mutableStateOf(readSessionSafely("refresh_token").orEmpty()) }
     var showNativeSplash by remember { mutableStateOf(true) }
     var authMode by remember { mutableStateOf("LOGIN") }
+    var signupOtpCode by remember { mutableStateOf("") }
+    var signupOtpSent by remember { mutableStateOf(false) }
     var page by remember { mutableStateOf("HOME") }
     var matchModeFilter by remember { mutableStateOf("ALL") }
     var pendingTournamentId by remember { mutableStateOf<String?>(null) }
@@ -749,9 +756,26 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
             } else if (token.isNullOrBlank() || userId.isBlank()) {
                 AuthScreen(
                     mode = authMode, email = emailInput, username = usernameInput, password = passwordInput, confirmPassword = confirmPasswordInput,
+                    otpCode = signupOtpCode, otpSent = signupOtpSent,
                     message = message, busy = busy,
-                    onEmail = { emailInput = it }, onUsername = { usernameInput = it }, onPassword = { passwordInput = it }, onConfirmPassword = { confirmPasswordInput = it },
-                    onMode = { authMode = if (it == "SIGNUP") "SIGNUP" else if (it == "RESET") "RESET" else "LOGIN"; message = ""; confirmPasswordInput = "" },
+                    onEmail = { emailInput = it }, onUsername = { usernameInput = it }, onPassword = { passwordInput = it }, onConfirmPassword = { confirmPasswordInput = it }, onOtpCode = { signupOtpCode = it.filter(Char::isDigit).take(6) },
+                    onSendOtp = {
+                        scope.launch {
+                            busy = true; message = ""
+                            try {
+                                val cleanUsername = usernameInput.trim()
+                                if (!Regex("^[A-Za-z0-9_]{3,20}$").matches(cleanUsername)) throw IOException("Username 3-20 characters ka ho; sirf letters, numbers aur underscore (_) use karo.")
+                                val cleanEmail = emailInput.trim().lowercase()
+                                if (!cleanEmail.substringBefore("@").isNotBlank() || !cleanEmail.endsWith("@gmail.com")) throw IOException("Valid @gmail.com address enter karo.")
+                                Backend.sendSignupOtp(cleanEmail, cleanUsername)
+                                signupOtpSent = true
+                                signupOtpCode = ""
+                                message = "6-digit OTP tumhare Gmail par bhej diya gaya hai. Inbox/Spam check karo."
+                            } catch (e: Exception) { message = e.message ?: "OTP send nahi hua." }
+                            finally { busy = false }
+                        }
+                    },
+                    onMode = { authMode = if (it == "SIGNUP") "SIGNUP" else if (it == "RESET") "RESET" else "LOGIN"; message = ""; confirmPasswordInput = ""; signupOtpCode = ""; signupOtpSent = false },
                     onSubmit = {
                         scope.launch {
                             busy = true; message = ""
@@ -762,15 +786,22 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                                     return@launch
                                 }
                                 if (authMode == "SIGNUP") {
+                                    if (!signupOtpSent) throw IOException("Pehle SEND OTP dabao aur Gmail verify karo.")
+                                    if (!Regex("^\\d{6}$").matches(signupOtpCode)) throw IOException("6-digit OTP enter karo.")
                                     val cleanUsername = usernameInput.trim()
-                                    if (!Regex("^[A-Za-z0-9_]{3,20}$").matches(cleanUsername)) {
-                                        throw IOException("Username 3-20 characters ka ho; sirf letters, numbers aur underscore (_) use karo.")
-                                    }
+                                    if (!Regex("^[A-Za-z0-9_]{3,20}$").matches(cleanUsername)) throw IOException("Username 3-20 characters ka ho; sirf letters, numbers aur underscore (_) use karo.")
                                     passwordValidationError(passwordInput)?.let { throw IOException(it) }
                                     if (passwordInput != confirmPasswordInput) throw IOException("Passwords match nahi karte.")
                                 }
-                                val result = if (authMode == "LOGIN") Backend.signIn(emailInput.trim(), passwordInput)
-                                             else Backend.signUp(emailInput.trim(), passwordInput, usernameInput.trim())
+                                val result = if (authMode == "LOGIN") {
+                                    Backend.signIn(emailInput.trim(), passwordInput)
+                                } else {
+                                    val verified = Backend.verifySignupOtp(emailInput.trim().lowercase(), signupOtpCode)
+                                    val verifiedAccess = verified.optString("access_token")
+                                    if (verifiedAccess.isBlank()) throw IOException("OTP verify nahi hua. OTP dobara check karo.")
+                                    Backend.updatePassword(verifiedAccess, passwordInput)
+                                    verified
+                                }
                                 val access = result.optString("access_token")
                                 val user = result.optJSONObject("user")
                                 if (access.isBlank() || user == null) {
@@ -1077,8 +1108,8 @@ private fun NativeSplashScreen() {
 }
 
 @Composable
-private fun AuthScreen(mode: String, email: String, username: String, password: String, confirmPassword: String, message: String, busy: Boolean,
-                       onEmail: (String) -> Unit, onUsername: (String) -> Unit, onPassword: (String) -> Unit, onConfirmPassword: (String) -> Unit, onMode: (String) -> Unit, onSubmit: () -> Unit) {
+private fun AuthScreen(mode: String, email: String, username: String, password: String, confirmPassword: String, otpCode: String, otpSent: Boolean, message: String, busy: Boolean,
+                       onEmail: (String) -> Unit, onUsername: (String) -> Unit, onPassword: (String) -> Unit, onConfirmPassword: (String) -> Unit, onOtpCode: (String) -> Unit, onSendOtp: () -> Unit, onMode: (String) -> Unit, onSubmit: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -1146,6 +1177,13 @@ private fun AuthScreen(mode: String, email: String, username: String, password: 
                 if (mode == "SIGNUP") {
                     Spacer(Modifier.height(10.dp))
                     OutlinedTextField(username, onUsername, Modifier.fillMaxWidth(), label = { Text("Username") }, singleLine = true)
+                    Button(onClick = onSendOtp, enabled = !busy && email.isNotBlank() && username.isNotBlank(), modifier = Modifier.fillMaxWidth().padding(top = 10.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
+                        Text(if (busy) "SENDING OTP…" else "SEND OTP", fontWeight = FontWeight.Black)
+                    }
+                    if (otpSent) {
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedTextField(otpCode, onOtpCode, Modifier.fillMaxWidth(), label = { Text("Enter 6-digit OTP") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    }
                 }
                 Spacer(Modifier.height(10.dp))
                 if (mode != "RESET") OutlinedTextField(password, onPassword, Modifier.fillMaxWidth(), label = { Text(if (mode == "UPDATE_PASSWORD") "New password" else "Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
