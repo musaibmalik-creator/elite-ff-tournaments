@@ -312,6 +312,14 @@ private object Backend {
         request("/rest/v1/rpc/$name", token, "POST", args)
     }
 
+    suspend fun notifyAdminRequest(token: String, type: String, requestId: String): String =
+        requestAsync(
+            "/functions/v1/send-notification",
+            token,
+            "POST",
+            JSONObject().put("type", type).put("request_id", requestId)
+        )
+
     suspend fun saveProfile(token: String, userId: String, name: String, uid: String) = withContext(Dispatchers.IO) {
         val body = JSONObject().put("ff_name", name).put("ff_uid", uid)
         request("/rest/v1/profiles?id=eq.$userId", token, "PATCH", body, "return=minimal")
@@ -2060,7 +2068,14 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                 Text("PAYMENT COMPLETED?", color = Color(0xFF58D68D), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
                                 Text("UPI payment ke baad UTR enter karo.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                                 Text("Wallet credit ₹${"%.2f".format(numeric)}  ·  Total paid ₹${"%.2f".format(total)}", color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
-                                OutlinedTextField(utr, { utr = it }, Modifier.fillMaxWidth().padding(top = 10.dp), label = { Text("UTR") }, singleLine = true)
+                                Text(
+                                    "UTR is compulsory for faster deposit verification. Without your UTR, we may not be able to match your payment, and your deposit may not be credited.",
+                                    color = Color(0xFFFFD76A),
+                                    fontSize = 11.sp,
+                                    lineHeight = 16.sp,
+                                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
+                                )
+                                OutlinedTextField(utr, { utr = it }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text("UTR") }, singleLine = true)
                                 OutlinedButton(onClick = { screenshotPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(if (proofUri == null) "ADD PAYMENT SCREENSHOT (OPTIONAL)" else "SCREENSHOT SELECTED", color = Gold) }
                                 Button(onClick = {
                                     scope.launch {
@@ -2084,6 +2099,11 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                                     Backend.uploadObject("deposit-proofs", path, bytes, mime, token)
                                                     Backend.rpc("update_pending_deposit_proof", token, JSONObject().put("p_deposit_id", depositId).put("p_payment_proof_path", path))
                                                 } catch (proofError: Exception) { note = "Deposit request submitted; screenshot upload failed: ${proofError.message}" }
+                                            }
+                                            try {
+                                                Backend.notifyAdminRequest(token, "deposit_request", depositId)
+                                            } catch (notificationError: Exception) {
+                                                android.util.Log.w("AdminRequestNotification", "Deposit alert could not be sent", notificationError)
                                             }
                                             if (note.startsWith("Submitting")) note = "Deposit request submitted. Admin UTR verification ke baad wallet credit hoga."
                                             utr = ""; amount = ""; proofUri = null; depositStep = 1
@@ -2136,6 +2156,18 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                         val result = JSONObject(Backend.rpc("create_withdrawal_request", token, JSONObject().put("p_amount", numeric).put("p_upi_id", upi.trim())))
                                         note = "Withdrawal request submitted. Amount wallet se reserve hua. Payout: ₹${result.optString("payout_amount", "—")}."
                                         amount = ""; upi = ""
+                                        try {
+                                            val requestRows = Backend.loadRows(
+                                                "/rest/v1/withdrawals?select=id&user_id=eq.$userId&status=eq.pending&order=created_at.desc&limit=1",
+                                                token
+                                            )
+                                            if (requestRows.length() > 0) {
+                                                val withdrawalId = requestRows.getJSONObject(0).optString("id")
+                                                if (withdrawalId.isNotBlank()) Backend.notifyAdminRequest(token, "withdrawal_request", withdrawalId)
+                                            }
+                                        } catch (notificationError: Exception) {
+                                            android.util.Log.w("AdminRequestNotification", "Withdrawal alert could not be sent", notificationError)
+                                        }
                                         onRefresh()
                                         loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
                                         reloadLedger()
