@@ -1,6 +1,9 @@
 -- Admin payment request notification support.
 -- Applied to project yenhkcditizmcekjeswy.
 alter table public.user_notifications
+  add column if not exists request_id uuid;
+
+alter table public.user_notifications
   drop constraint if exists user_notifications_notification_type_check;
 
 alter table public.user_notifications
@@ -72,9 +75,9 @@ begin
     end if;
 
     insert into public.user_notifications (
-      user_id, title, body, notification_type, tournament_id
+      user_id, title, body, notification_type, tournament_id, request_id
     )
-    select p.id, v_admin_title, v_admin_body, v_admin_type, null
+    select p.id, v_admin_title, v_admin_body, v_admin_type, null, NEW.id
     from public.profiles p
     where p.role = 'admin';
   end if;
