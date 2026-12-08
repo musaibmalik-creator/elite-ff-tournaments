@@ -1433,6 +1433,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
     var playerCounts by remember { mutableStateOf(mapOf<String, Int>()) }
     var releasedRooms by remember { mutableStateOf(mapOf<String, JSONObject>()) }
     val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
     fun capacity(mode: String): Int = when (mode.lowercase()) {
         "cs_2v2", "br_duo" -> 2
         "cs_4v4", "br_squad" -> 4
