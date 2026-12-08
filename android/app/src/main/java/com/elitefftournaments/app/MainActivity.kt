@@ -1519,18 +1519,22 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                     results = (0 until resultRows.length()).map { resultRows.getJSONObject(it) }
                 } catch (_: Exception) { results = emptyList() }
             }
-            // RLS is the security boundary: players can read this row only after release.
-            // Fetch the row without a client-side release filter, then verify its timestamp.
-            if (registered && roomPaymentVerified) {
+            // The database RLS policy is the security boundary: only this joined
+            // player's own completed entry payment can unlock the released room row.
+            // Do not let a second client-side ledger check block a row RLS has allowed.
+            if (registered) {
                 try {
                     val roomRows = Backend.loadRows(
-                        "/rest/v1/tournament_room_details?select=room_id,room_password,room_released_at&tournament_id=eq." + id + "&limit=1",
+                        "/rest/v1/tournament_room_details?select=room_id,room_password,custom_id,custom_password,room_released_at&tournament_id=eq." + id + "&limit=1",
                         token
                     )
                     if (roomRows.length() > 0) {
                         val candidate = roomRows.getJSONObject(0)
                         val releasedAt = candidate.optString("room_released_at")
-                        if (releasedAt.isNotBlank() && releasedAt != "null") room = candidate
+                        if (releasedAt.isNotBlank() && releasedAt != "null") {
+                            room = candidate
+                            roomPaymentVerified = true
+                        }
                     }
                 } catch (e: Exception) {
                     room = null
@@ -1753,17 +1757,19 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                             ) {
                                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                     Text("🎮 TOURNAMENT ROOM DETAILS", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Black)
-                                    if (!roomPaymentVerified) {
-                                        Text("Your entry payment is being verified. Room details will appear here after verification.", color = Muted, fontSize = 11.sp, lineHeight = 17.sp)
-                                    } else if (roomLoadError.isNotBlank()) {
+                                    if (roomLoadError.isNotBlank()) {
                                         Text("Room details could not load: $roomLoadError", color = Color(0xFFFF7777), fontSize = 10.sp, lineHeight = 16.sp)
                                         TextButton(onClick = { scope.launch { loadDetails(selected, preserveSelection = true) } }) { Text("REFRESH ROOM DETAILS", color = Gold) }
+                                    } else if (room == null && !roomPaymentVerified) {
+                                        Text("Your entry payment is being verified. Room details will appear here after verification.", color = Muted, fontSize = 11.sp, lineHeight = 17.sp)
                                     } else if (room == null) {
                                         Text("Admin room ID aur password submit/release karega to yahin show honge.", color = Muted, fontSize = 11.sp, lineHeight = 17.sp)
                                         TextButton(onClick = { scope.launch { loadDetails(selected, preserveSelection = true) } }) { Text("CHECK AGAIN", color = Gold) }
                                     } else {
-                                        val tournamentRoomId = room!!.optString("room_id").takeIf { it.isNotBlank() && it != "null" } ?: "Not provided"
-                                        val tournamentRoomPassword = room!!.optString("room_password").takeIf { it.isNotBlank() && it != "null" } ?: "Not provided"
+                                        val tournamentRoomId = room!!.optString("room_id").takeIf { it.isNotBlank() && it != "null" }
+                                            ?: room!!.optString("custom_id").takeIf { it.isNotBlank() && it != "null" } ?: "Not provided"
+                                        val tournamentRoomPassword = room!!.optString("room_password").takeIf { it.isNotBlank() && it != "null" }
+                                            ?: room!!.optString("custom_password").takeIf { it.isNotBlank() && it != "null" } ?: "Not provided"
                                         Text("TOURNAMENT ID", color = Muted, fontSize = 9.sp)
                                         Text(tournamentRoomId, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                                         Text("TOURNAMENT PASSWORD", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 4.dp))
