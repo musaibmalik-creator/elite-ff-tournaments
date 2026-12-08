@@ -1695,6 +1695,7 @@ async function verifySignupOtpAndCreateAccount(){
     const verifiedUser=updated.user||data.user;
     if(!(await checkPlayerAccess(verifiedUser))){await supabaseClient.auth.signOut();return;}
     currentUser=verifiedUser;
+    startEliteRealtimeSync();
     startElitePresenceTracking(true);
     document.getElementById("signupSection").style.display="none";
     document.getElementById("appSection").classList.remove("hidden");
