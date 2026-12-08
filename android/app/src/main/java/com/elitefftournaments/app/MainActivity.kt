@@ -2358,8 +2358,7 @@ private suspend fun loadWalletHistory(token: String, userId: String, updateDepos
 private data class MyTournamentItem(
     val player: JSONObject,
     val tournament: JSONObject,
-    val room: JSONObject?,
-    val roomPaymentVerified: Boolean
+    val room: JSONObject?
 )
 
 @Composable
@@ -2389,37 +2388,27 @@ private fun androidx.compose.foundation.layout.ColumnScope.MyTournamentsScreen(t
                 )
                 if (t.length() == 0) continue
                 val tournament = t.getJSONObject(0)
-                var paymentVerified = false
                 var releasedRoom: JSONObject? = null
                 val playerStatus = player.optString("status").lowercase()
                 if (playerStatus !in listOf("cancelled", "rejected", "removed", "deleted")) {
+                    // Room-table RLS itself verifies the signed-in player's completed entry payment
+                    // and release state. Avoid a duplicate client-side payment lookup that can hide
+                    // valid room details when client filters differ from the database policy.
                     try {
-                        val paymentRows = Backend.loadRows(
-                            "/rest/v1/wallet_transactions?select=id&user_id=eq.$userId&type=eq.tournament_entry&status=eq.completed&reference_id=eq.${player.optString("id")}&limit=1",
+                        val roomRows = Backend.loadRows(
+                            "/rest/v1/tournament_room_details?select=room_id,room_password,room_released_at&tournament_id=eq.$tid&limit=1",
                             token
                         )
-                        paymentVerified = paymentRows.length() > 0
-                    } catch (_: Exception) {
-                        paymentVerified = false
-                    }
-                    // The database RLS policy exposes room credentials only after admin release.
-                    if (paymentVerified) {
-                        try {
-                            val roomRows = Backend.loadRows(
-                                "/rest/v1/tournament_room_details?select=room_id,room_password,room_released_at&tournament_id=eq.$tid&limit=1",
-                                token
-                            )
-                            if (roomRows.length() > 0) {
-                                val candidate = roomRows.getJSONObject(0)
-                                val releasedAt = candidate.optString("room_released_at")
-                                if (releasedAt.isNotBlank() && releasedAt != "null") releasedRoom = candidate
-                            }
-                        } catch (_: Exception) {
-                            releasedRoom = null
+                        if (roomRows.length() > 0) {
+                            val candidate = roomRows.getJSONObject(0)
+                            val releasedAt = candidate.optString("room_released_at")
+                            if (releasedAt.isNotBlank() && releasedAt != "null") releasedRoom = candidate
                         }
+                    } catch (_: Exception) {
+                        releasedRoom = null
                     }
                 }
-                result.add(MyTournamentItem(player, tournament, releasedRoom, paymentVerified))
+                result.add(MyTournamentItem(player, tournament, releasedRoom))
             }
             rows = result
         } catch (e: Exception) {
@@ -2462,10 +2451,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.MyTournamentsScreen(t
                         Text("Entry ₹${item.tournament.optString("entry_fee", "0")}  ·  Prize ₹${item.tournament.optString("prize_pool", "0")}", color = Muted, fontSize = 11.sp)
                         Divider(color = Color(0xFF292929))
                         Text("🎮 ROOM DETAILS", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Black)
-                        if (!item.roomPaymentVerified) {
-                            Text("Room credentials are available only after your own entry-fee payment is verified.", color = Muted, fontSize = 10.sp)
-                        } else if (item.room == null) {
-                            Text("Admin ne abhi room ID aur password release nahi kiya. Release hote hi yahan automatically show ho jayega.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+                        if (item.room == null) {
+                            Text("Room ID aur password admin ke release karte hi yahan show honge. Sirf eligible paid players ko details dikhengi.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
                         } else {
                             val roomId = item.room.optString("room_id").takeIf { it.isNotBlank() && it != "null" } ?: "Not provided"
                             val roomPassword = item.room.optString("room_password").takeIf { it.isNotBlank() && it != "null" } ?: "Not provided"
