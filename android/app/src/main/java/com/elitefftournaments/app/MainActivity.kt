@@ -671,7 +671,19 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
     }
 
     LaunchedEffect(token, userId) {
-        if (!token.isNullOrBlank() && userId.isNotBlank()) loadAppData(token!!, userId)
+        val activeToken = token
+        val activeUserId = userId
+        if (!activeToken.isNullOrBlank() && activeUserId.isNotBlank()) {
+            loadAppData(activeToken, activeUserId)
+            // Native app auto-sync: refresh wallet, tournament list and home stats
+            // while signed in, without restarting the app or interrupting navigation.
+            while (true) {
+                delay(10_000L)
+                if (token == activeToken && userId == activeUserId) {
+                    loadAppData(activeToken, activeUserId)
+                } else break
+            }
+        }
     }
 
     LaunchedEffect(token, userId, notificationResumeTick) {
@@ -1591,7 +1603,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
     // and room credentials update without the player closing the dashboard.
     LaunchedEffect(selectedMatch?.optString("id").orEmpty()) {
         while (selectedMatch != null) {
-            delay(30_000L)
+            delay(10_000L)
             val match = selectedMatch ?: break
             loadDetails(match, preserveSelection = true)
         }
@@ -1991,8 +2003,11 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
         } catch (_: Exception) { ledger = emptyList() }
     }
     LaunchedEffect(token, userId) {
-        loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
-        reloadLedger()
+        while (true) {
+            loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+            reloadLedger()
+            delay(10_000L)
+        }
     }
 
     val numeric = amount.toDoubleOrNull() ?: 0.0
