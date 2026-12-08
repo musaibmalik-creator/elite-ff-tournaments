@@ -232,15 +232,17 @@ Deno.serve(async (req) => {
 
     // Save request alerts in each admin's in-panel notification history too.
     // The player request types are allowed by the user_notifications check constraint.
-    const rows = recipients.map((user_id) => ({
-      user_id, title, body,
-      notification_type: isAdminRequest
-        ? type
-        : (type === "room_released" ? "room_released" : "general"),
-      tournament_id: tournamentId,
-    }));
-    const { error: insertError } = await adminClient.from("user_notifications").insert(rows);
-    if (insertError) throw new Error("Notification history save failed: " + insertError.message);
+    // Deposit/withdrawal history rows are created by the database trigger.
+    // Do not insert a second copy here; this function only delivers the admin phone push.
+    if (!isAdminRequest) {
+      const rows = recipients.map((user_id) => ({
+        user_id, title, body,
+        notification_type: type === "room_released" ? "room_released" : "general",
+        tournament_id: tournamentId,
+      }));
+      const { error: insertError } = await adminClient.from("user_notifications").insert(rows);
+      if (insertError) throw new Error("Notification history save failed: " + insertError.message);
+    }
 
     const { data: subscriptions, error: subError } = await adminClient
       .from("push_subscriptions").select("id,user_id,fcm_token").in("user_id", recipients);
