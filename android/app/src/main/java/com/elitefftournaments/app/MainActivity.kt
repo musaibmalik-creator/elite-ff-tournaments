@@ -733,9 +733,10 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
             } else if (authMode == "UPDATE_PASSWORD" && !token.isNullOrBlank()) {
                 AuthScreen(
                     mode = authMode, email = email, username = usernameInput, password = passwordInput, confirmPassword = confirmPasswordInput,
+                    otpCode = signupOtpCode, otpSent = false,
                     message = message, busy = busy,
-                    onEmail = { }, onUsername = { }, onPassword = { passwordInput = it }, onConfirmPassword = { confirmPasswordInput = it },
-                    onMode = { },
+                    onEmail = { }, onUsername = { }, onPassword = { passwordInput = it }, onConfirmPassword = { confirmPasswordInput = it }, onOtpCode = { },
+                    onSendOtp = { }, onMode = { },
                     onSubmit = {
                         scope.launch {
                             busy = true; message = ""
