@@ -100,13 +100,17 @@ Deno.serve(async (req) => {
       const table = type === "deposit_request" ? "deposits" : "withdrawals";
       const { data: request, error: requestError } = await adminClient
         .from(table).select("id,user_id,amount,status").eq("id", requestId).maybeSingle();
-      if (requestError || !request || request.user_id !== userData.user.id || request.status !== "pending") {
-        throw new Error("Pending request not found for this account");
+      if (requestError || !request || (!isAdmin && request.user_id !== userData.user.id) || request.status !== "pending") {
+        throw new Error("Pending request not found or admin access required");
       }
-      const { data: admins, error: adminsError } = await adminClient
-        .from("profiles").select("id").eq("role", "admin");
-      if (adminsError) throw new Error("Unable to find admin accounts");
-      recipients = [...new Set((admins || []).map((a: any) => a.id).filter(Boolean))];
+      if (isAdmin) {
+        recipients = [userData.user.id];
+      } else {
+        const { data: admins, error: adminsError } = await adminClient
+          .from("profiles").select("id").eq("role", "admin");
+        if (adminsError) throw new Error("Unable to find admin accounts");
+        recipients = [...new Set((admins || []).map((a: any) => a.id).filter(Boolean))];
+      }
       title = type === "deposit_request" ? "💰 New Deposit Request" : "💸 New Withdrawal Request";
       body = "A player submitted a " + (type === "deposit_request" ? "deposit" : "withdrawal") +
         " request of ₹" + Number(request.amount || 0).toFixed(2) + ". Open Elite FF Admin to review.";
