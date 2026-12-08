@@ -801,10 +801,10 @@ body{min-height:100vh;min-height:100dvh;}
   <div id="depositStepAmount">
     <div class="infoBox">
       <div style="font-weight:800">Add Money to Wallet</div>
-      <div style="color:#aaa;font-size:13px;margin-top:5px">Minimum deposit ₹10 · Maximum deposit ₹5,000 · No deposit fee</div>
+      <div style="color:#aaa;font-size:13px;margin-top:5px">Minimum deposit ₹10 · No deposit fee</div>
       <div id="depositFeePreview" style="color:#ffc107;margin-top:10px">You receive the full deposited amount in your wallet after approval.</div>
     </div>
-    <input id="depositAmount" class="input" type="number" min="10" max="5000" step="0.01" placeholder="Enter Amount (₹10 - ₹5,000)">
+    <input id="depositAmount" class="input" type="number" min="10" step="0.01" placeholder="Enter Amount (Minimum ₹10)">
     <button id="continueDepositButton" class="btn btnGold" onclick="continueDepositToPayment()">CONTINUE TO PAYMENT</button>
     <div id="depositAmountMessage" class="message"></div>
   </div>
@@ -846,12 +846,6 @@ body{min-height:100vh;min-height:100dvh;}
 <div class="infoBox">
 <div style="color:#aaa;font-size:13px">Minimum Withdrawal</div>
 <div style="font-size:22px;font-weight:900;color:#ffc107">₹50</div>
-</div>
-
-<div class="infoBox" style="border-color:#8a6a00">
-  <div style="color:#aaa;font-size:12px;font-weight:800">DAILY WITHDRAWAL LIMIT</div>
-  <div id="dailyWithdrawalLimitCount" style="font-size:22px;font-weight:900;color:#ffc107;margin-top:5px">Checking...</div>
-  <div id="dailyWithdrawalLimitHint" style="color:#aaa;font-size:12px;margin-top:5px">Maximum 3 withdrawal requests per day. Limit resets at 12:00 AM IST.</div>
 </div>
 
 <div id="withdrawFormPanel">
@@ -1473,7 +1467,6 @@ return;
 
 target.classList.add("active");
 target.style.display="block";
-if(sectionId==="withdrawSection") void refreshDailyWithdrawalLimit();
 
 // Remember the exact player-app section so backgrounding or a page restore
 // never sends the player back to Home unexpectedly.
@@ -3072,10 +3065,6 @@ function continueDepositToPayment(){
     setMessage("depositMessage","Minimum deposit ₹10 hai.");
     return;
   }
-  if(amount>5000){
-    setMessage("depositMessage","Maximum deposit ₹5,000 hai.");
-    return;
-  }
   pendingDepositAmount=Math.round((amount+Number.EPSILON)*100)/100;
   document.getElementById("depositUTR").value="";
   document.getElementById("depositStepAmount").style.display="none";
@@ -3095,10 +3084,6 @@ async function submitDeposit(){
 
   if(!Number.isFinite(amount)||amount<10){
     setMessage("depositMessage","Deposit amount dobara enter karo.");
-    return;
-  }
-  if(amount>5000){
-    setMessage("depositMessage","Maximum deposit ₹5,000 hai.");
     return;
   }
   if(!utr){
@@ -3188,39 +3173,6 @@ window.uploadWithdrawalBankStatement=async function(withdrawalId){
 
 /* WITHDRAW */
 
-async function refreshDailyWithdrawalLimit(){
-  const countEl=document.getElementById("dailyWithdrawalLimitCount");
-  const hintEl=document.getElementById("dailyWithdrawalLimitHint");
-  const button=document.getElementById("withdrawButton");
-  if(!currentUser){
-    if(countEl)countEl.textContent="Login required";
-    if(button)button.disabled=true;
-    return;
-  }
-  try{
-    const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
-    const part=name=>parts.find(item=>item.type===name)?.value||"";
-    const dayStart=new Date(part("year")+"-"+part("month")+"-"+part("day")+"T00:00:00+05:30").toISOString();
-    const {count,error}=await supabaseClient.from("withdrawals")
-      .select("id",{count:"exact",head:true})
-      .eq("user_id",currentUser.id)
-      .gte("created_at",dayStart);
-    if(error)throw error;
-    const used=Number(count||0);
-    const remaining=Math.max(0,3-used);
-    if(countEl)countEl.textContent=remaining+"/3 withdrawals remaining today";
-    if(hintEl)hintEl.textContent=remaining===0
-      ?"Daily limit reached. You can withdraw again after 12:00 AM IST."
-      :"Maximum 3 withdrawal requests per day. Limit resets at 12:00 AM IST.";
-    if(button)button.disabled=remaining===0;
-  }catch(error){
-    console.warn("Daily withdrawal limit refresh failed:",error);
-    if(countEl)countEl.textContent="Unable to check limit";
-    if(hintEl)hintEl.textContent="Please refresh this section. The server will still enforce the daily limit.";
-    if(button)button.disabled=false;
-  }
-}
-
 async function submitWithdraw(){
 
   if(!currentUser){
@@ -3259,7 +3211,6 @@ async function submitWithdraw(){
 
   if(error){
     setMessage("withdrawMessage","Withdrawal failed: " + error.message);
-    await refreshDailyWithdrawalLimit();
     return;
   }
 
@@ -3277,7 +3228,6 @@ async function submitWithdraw(){
   }
 
   setMessage("withdrawMessage","✅ Withdrawal request submit ho gayi. Amount wallet se reserve ho gaya hai.");
-  await refreshDailyWithdrawalLimit();
   await loadWallet();
   await loadUserNotifications(false);
       }
@@ -3308,11 +3258,7 @@ function updateDepositFeePreview(){
     preview.textContent="Enter at least ₹10.";
     return;
   }
-  if(amount>5000){
-    preview.textContent="Maximum deposit is ₹5,000.";
-    return;
-  }
-  preview.textContent=
+    preview.textContent=
     "No deposit fee · Pay: ₹"+amount.toFixed(2)+
     " · Wallet credit after approval: ₹"+amount.toFixed(2);
 }
