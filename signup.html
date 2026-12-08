@@ -1,157 +1,135 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Create Account - Elite FF Tournaments</title>
-  <style>
-    *{box-sizing:border-box;margin:0;padding:0}
-    body{font-family:Arial,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 0%,rgba(255,193,7,.14),transparent 42%),linear-gradient(180deg,#111 0%,#070707 100%);color:#fff;padding:20px}
-    .card{width:100%;max-width:420px;background:linear-gradient(145deg,#171717,#0d0d0d);padding:28px;border:1px solid rgba(255,193,7,.3);border-radius:22px;box-shadow:0 18px 48px rgba(0,0,0,.48),0 0 28px rgba(255,193,7,.07)}
-    h1{text-align:center;margin-bottom:8px;color:#ffc107;letter-spacing:.4px}
-    .subtitle{text-align:center;color:#aaa;margin-bottom:25px}
-    label{display:block;margin-bottom:7px;font-size:14px;color:#ddd}
-    input{width:100%;padding:13px;margin-bottom:17px;border:1px solid #393939;border-radius:11px;background:#151515;color:white;outline:none;font-size:15px}
-    input:focus{border-color:#ffc107;box-shadow:0 0 0 3px rgba(255,193,7,.1)}
-    button{width:100%;padding:14px;border:0;border-radius:11px;background:linear-gradient(135deg,#ffda55,#ffc107 55%,#e5a900);color:#111;font-size:16px;font-weight:bold;cursor:pointer}
-    button:disabled{opacity:.6;cursor:not-allowed}
-    .message{margin-top:15px;text-align:center;font-size:14px;line-height:1.5;color:#ffc107;overflow-wrap:anywhere}
-    .back{display:block;text-align:center;margin-top:20px;color:#ffc107;text-decoration:none;font-size:14px}
-    .hidden{display:none}
-    .hint{font-size:12px;color:#aaa;margin-top:-10px;margin-bottom:16px;line-height:1.4}
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080808">
+<title>Verify Email - ESPORTX</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 0%,rgba(255,193,7,.14),transparent 42%),linear-gradient(180deg,#111 0%,#070707 100%);color:#fff;padding:20px}
+.card{width:100%;max-width:420px;background:linear-gradient(145deg,#171717,#0d0d0d);padding:28px;border:1px solid rgba(255,193,7,.3);border-radius:22px;box-shadow:0 18px 48px rgba(0,0,0,.48),0 0 28px rgba(255,193,7,.07)}
+h1{text-align:center;margin-bottom:8px;color:#ffc107;letter-spacing:.4px}
+.subtitle{text-align:center;color:#aaa;margin-bottom:25px}
+label{display:block;margin-bottom:7px;font-size:14px;color:#ddd}
+input{width:100%;padding:13px;margin-bottom:14px;border:1px solid #393939;border-radius:11px;background:#151515;color:white;outline:none;font-size:15px}
+input:focus{border-color:#ffc107;box-shadow:0 0 0 3px rgba(255,193,7,.1)}
+button{width:100%;padding:14px;margin-top:8px;border:0;border-radius:11px;background:linear-gradient(135deg,#ffda55,#ffc107 55%,#e5a900);color:#111;font-size:15px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.6;cursor:not-allowed}
+.secondary{background:#242424;color:#fff;border:1px solid #444}
+.message{margin-top:15px;text-align:center;font-size:14px;line-height:1.5;color:#ffc107;overflow-wrap:anywhere;min-height:20px}
+.back{display:block;text-align:center;margin-top:20px;color:#ffc107;text-decoration:none;font-size:14px}
+#otpStep{display:none}
+.hint{font-size:12px;color:#aaa;margin:0 0 14px;line-height:1.5}
+</style>
 </head>
 <body>
-  <div class="card">
-    <h1>Create Account</h1>
-    <p class="subtitle">Join Elite FF Tournaments</p>
-
-    <form id="signupForm">
-      <label for="email">Email</label>
-      <input type="email" id="email" placeholder="Enter your email" autocomplete="email" required>
-
-      <label for="password">Password</label>
-      <input type="password" id="password" placeholder="Create a strong password (10+ characters)" minlength="10" autocomplete="new-password" required>
-
-      <label for="confirmPassword">Confirm Password</label>
-      <input type="password" id="confirmPassword" placeholder="Confirm your password" minlength="10" autocomplete="new-password" required>
-
-      <button type="submit" id="signupBtn">Create Account</button>
-    </form>
-
-    <div id="message" class="message" role="status" aria-live="polite"></div>
-    <a href="user.html" class="back">← Back to Login</a>
-  </div>
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script>
-    const SUPABASE_URL = "https://yenhkcditizmcekjeswy.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_W5nO87IBUz1ic5Z0G1ZVPw_3KY8U1qD";
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-    function getPasswordValidationError(password) {
-      if (password.length < 10) return "Password must be at least 10 characters.";
-      if (password.length > 72) return "Password cannot be longer than 72 characters.";
-      if (!/[a-z]/.test(password)) return "Password must include a lowercase letter.";
-      if (!/[A-Z]/.test(password)) return "Password must include an uppercase letter.";
-      if (!/[0-9]/.test(password)) return "Password must include a number.";
-      if (!/[^A-Za-z0-9]/.test(password)) return "Password must include a special symbol.";
-      const common = ["Password123!","Admin123!","Welcome123!","Qwerty123!","123456789A!","Iloveyou123!"];
-      if (common.includes(password)) return "Choose a less common password.";
-      if (/(.)\1{4,}/.test(password)) return "Avoid repeating the same character many times.";
-      return "";
-    }
-
-    const signupForm = document.getElementById("signupForm");
-    const signupBtn = document.getElementById("signupBtn");
-    const message = document.getElementById("message");
-    // Referral attribution is captured at signup and stored server-side.
-    const referralCandidate = new URLSearchParams(window.location.search).get("ref") || "";
-    const referralId = /^[0-9a-f-]{36}$/i.test(referralCandidate) ? referralCandidate : "";
-
-    signupForm.addEventListener("submit", async function(e) {
-      e.preventDefault();
-      message.textContent = "";
-
-      const email = document.getElementById("email").value.trim();
-      const password = document.getElementById("password").value;
-      const confirmPassword = document.getElementById("confirmPassword").value;
-
-      if (password !== confirmPassword) {
-        message.textContent = "Passwords do not match.";
-        return;
-      }
-      const passwordError = getPasswordValidationError(password);
-      if (passwordError) {
-        message.textContent = passwordError;
-        return;
-      }
-
-      signupBtn.disabled = true;
-      signupBtn.textContent = "Creating Account...";
-      try {
-        const { data, error } = await supabaseClient.auth.signUp({
-          email,
-          password,
-          options: {
-            data: referralId ? { referral_id: referralId } : {}
-          }
-        });
-        if (error) throw error;
-        if (!data.user) throw new Error("Account create nahi ho saka. Please try again.");
-        if (!data.session) {
-          message.textContent = "Account created. Please check your email to confirm your account, then log in.";
-          signupBtn.disabled = false;
-          signupBtn.textContent = "Create Account";
-          return;
-        }
-
-        message.textContent = "Account created successfully! Redirecting to login...";
-        setTimeout(() => {
-          window.location.href = "user.html";
-        }, 1200);
-      } catch (error) {
-        message.textContent = "Error: " + error.message;
-        signupBtn.disabled = false;
-        signupBtn.textContent = "Create Account";
-      }
-    });
-  </script>
+<div class="card">
+<h1>CREATE ACCOUNT</h1>
+<p class="subtitle">ESPORTX • Verify your Gmail first</p>
+<div id="detailsStep">
+<label for="username">Username</label>
+<input type="text" id="username" placeholder="Choose username" autocomplete="username" maxlength="30">
+<label for="email">Gmail Address</label>
+<input type="email" id="email" placeholder="Enter your @gmail.com address" autocomplete="email">
+<button type="button" id="sendOtpBtn">SEND OTP</button>
+</div>
+<div id="otpStep">
+<label for="otp">6-digit Email OTP</label>
+<input type="text" id="otp" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter OTP" maxlength="6">
+<label for="password">Create Password</label>
+<input type="password" id="password" placeholder="Create strong password" autocomplete="new-password" maxlength="72">
+<p class="hint">10–72 characters; include uppercase, lowercase, number and special symbol.</p>
+<label for="confirmPassword">Confirm Password</label>
+<input type="password" id="confirmPassword" placeholder="Confirm password" autocomplete="new-password" maxlength="72">
+<button type="button" id="verifyBtn">VERIFY OTP & CREATE ACCOUNT</button>
+<button type="button" class="secondary" id="resendBtn">RESEND OTP</button>
+</div>
+<div id="message" class="message" role="status" aria-live="polite"></div>
+<a href="user.html" class="back">← Back to Login</a>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-/* Elite FF automatic PWA updates: check on every app open and activate new versions. */
-if ("serviceWorker" in navigator) {
-  try { sessionStorage.removeItem("eliteSwReloading"); } catch (e) {}
-  const hadServiceWorkerController = Boolean(navigator.serviceWorker.controller);
-  window.addEventListener("load", async () => {
-    try {
-      const registration = await navigator.serviceWorker.register("/firebase-messaging-sw.js", { scope: "/" });
-      await registration.update();
-
-      const activateUpdate = () => {
-        if (registration.waiting) registration.waiting.postMessage({ type: "SKIP_WAITING" });
-      };
-      activateUpdate();
-
-      registration.addEventListener("updatefound", () => {
-        const installing = registration.installing;
-        if (!installing) return;
-        installing.addEventListener("statechange", () => {
-          if (installing.state === "installed" && navigator.serviceWorker.controller) activateUpdate();
-        });
-      });
-
-      navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (!hadServiceWorkerController) return;
-        let alreadyReloading = false;
-        try { alreadyReloading = sessionStorage.getItem("eliteSwReloading") === "1"; } catch (e) {}
-        if (alreadyReloading) return;
-        try { sessionStorage.setItem("eliteSwReloading", "1"); } catch (e) {}
-        window.location.reload();
-      });
-    } catch (error) {
-      console.warn("Elite FF automatic update check failed:", error);
-    }
-  });
+const SUPABASE_URL="https://yenhkcditizmcekjeswy.supabase.co";
+const SUPABASE_KEY="sb_publishable_W5nO87IBUz1ic5Z0G1ZVPw_3KY8U1qD";
+const supabaseClient=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+const message=$("message");
+let pendingEmail="",pendingUsername="";
+const referralCandidate=new URLSearchParams(location.search).get("ref")||"";
+const referralId=/^[0-9a-f-]{36}$/i.test(referralCandidate)?referralCandidate:"";
+function showMessage(text){message.textContent=text;}
+function validGmail(email){return /^[a-zA-Z0-9.!#$%&'*+\/?^_`{|}~-]+@gmail\.com$/i.test(email);}
+function passwordError(p){
+ if(p.length<10)return "Password must be at least 10 characters.";
+ if(p.length>72)return "Password cannot be longer than 72 characters.";
+ if(!/[a-z]/.test(p))return "Add a lowercase letter.";
+ if(!/[A-Z]/.test(p))return "Add an uppercase letter.";
+ if(!/[0-9]/.test(p))return "Add a number.";
+ if(!/[^A-Za-z0-9]/.test(p))return "Add a special symbol.";
+ if(["Password123!","Admin123!","Welcome123!","Qwerty123!","123456789A!","Iloveyou123!"].includes(p))return "Choose a less common password.";
+ if(/(.)\1{4,}/.test(p))return "Avoid repeating the same character many times.";
+ return "";
+}
+async function sendOtp(){
+ const username=$("username").value.trim(),email=$("email").value.trim().toLowerCase();
+ if(username.length<3){showMessage("Username must be at least 3 characters.");return;}
+ if(!validGmail(email)){showMessage("Enter a valid @gmail.com address.");return;}
+ const btn=$("sendOtpBtn");btn.disabled=true;btn.textContent="SENDING OTP...";
+ try{
+  const {error}=await supabaseClient.auth.signInWithOtp({email,options:{shouldCreateUser:true,data:{username,full_name:username,...(referralId?{referral_id:referralId}:{})}}});
+  if(error)throw error;
+  pendingEmail=email;pendingUsername=username;
+  $("detailsStep").style.display="none";$("otpStep").style.display="block";
+  showMessage("6-digit OTP sent. Check your Gmail Inbox and Spam folder.");
+ }catch(e){showMessage(e.message||"OTP could not be sent. Please try again.");}
+ finally{btn.disabled=false;btn.textContent="SEND OTP";}
+}
+async function resendOtp(){
+ if(!pendingEmail)return;
+ const btn=$("resendBtn");btn.disabled=true;btn.textContent="SENDING...";
+ try{
+  const {error}=await supabaseClient.auth.signInWithOtp({email:pendingEmail,options:{shouldCreateUser:true,data:{username:pendingUsername,full_name:pendingUsername,...(referralId?{referral_id:referralId}:{})}}});
+  if(error)throw error;
+  showMessage("A new OTP has been sent. Check Inbox/Spam.");
+ }catch(e){showMessage(e.message||"OTP resend failed.");}
+ finally{btn.disabled=false;btn.textContent="RESEND OTP";}
+}
+async function verifyOtp(){
+ const token=$("otp").value.trim(),password=$("password").value,confirm=$("confirmPassword").value;
+ if(!/^\d{6}$/.test(token)){showMessage("Enter the valid 6-digit OTP.");return;}
+ const err=passwordError(password);if(err){showMessage(err);return;}
+ if(password!==confirm){showMessage("Passwords do not match.");return;}
+ const btn=$("verifyBtn");btn.disabled=true;btn.textContent="VERIFYING...";
+ try{
+  const {data,error}=await supabaseClient.auth.verifyOtp({email:pendingEmail,token,type:"email"});
+  if(error)throw error;
+  if(!data.session||!data.user)throw new Error("OTP verification failed. Please try again.");
+  const {error:updateError}=await supabaseClient.auth.updateUser({password,data:{username:pendingUsername,full_name:pendingUsername,...(referralId?{referral_id:referralId}:{})}});
+  if(updateError)throw updateError;
+  showMessage("Email verified and account created successfully. Opening app...");
+  setTimeout(()=>location.href="user.html",900);
+ }catch(e){showMessage(e.message||"Verification failed. Check OTP and try again.");}
+ finally{btn.disabled=false;btn.textContent="VERIFY OTP & CREATE ACCOUNT";}
+}
+$("sendOtpBtn").addEventListener("click",sendOtp);
+$("resendBtn").addEventListener("click",resendOtp);
+$("verifyBtn").addEventListener("click",verifyOtp);
+</script>
+<script>
+if("serviceWorker" in navigator){
+ try{sessionStorage.removeItem("eliteSwReloading");}catch(e){}
+ const hadController=Boolean(navigator.serviceWorker.controller);
+ window.addEventListener("load",async()=>{
+  try{
+   const reg=await navigator.serviceWorker.register("/firebase-messaging-sw.js",{scope:"/"});
+   await reg.update();
+   const activate=()=>{if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});};
+   activate();
+   reg.addEventListener("updatefound",()=>{const installing=reg.installing;if(!installing)return;installing.addEventListener("statechange",()=>{if(installing.state==="installed"&&navigator.serviceWorker.controller)activate();});});
+   navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!hadController)return;let done=false;try{done=sessionStorage.getItem("eliteSwReloading")==="1";}catch(e){}if(done)return;try{sessionStorage.setItem("eliteSwReloading","1");}catch(e){}location.reload();});
+  }catch(e){console.warn("PWA update check failed",e);}
+ });
 }
 </script>
 </body>
