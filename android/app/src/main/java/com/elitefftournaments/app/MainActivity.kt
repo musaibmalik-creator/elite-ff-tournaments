@@ -1431,6 +1431,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
     var detailMessage by remember { mutableStateOf("") }
     var statusFilter by remember { mutableStateOf("UPCOMING") }
     var playerCounts by remember { mutableStateOf(mapOf<String, Int>()) }
+    var releasedRooms by remember { mutableStateOf(mapOf<String, JSONObject>()) }
     val scope = rememberCoroutineScope()
     fun capacity(mode: String): Int = when (mode.lowercase()) {
         "cs_2v2", "br_duo" -> 2
@@ -1552,6 +1553,42 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                 loadDetails(target)
                 onTournamentOpened()
             }
+        }
+    }
+
+    // Load released room credentials for tournament cards. Database RLS is the
+    // security boundary and returns rows only to eligible, individually paid players.
+    LaunchedEffect(matches, userId, token) {
+        suspend fun refreshReleasedRooms() {
+            try {
+                val ids = matches.map { it.optString("id") }.filter { it.isNotBlank() }
+                if (ids.isEmpty()) {
+                    releasedRooms = emptyMap()
+                    return
+                }
+                val filter = ids.joinToString(",")
+                val rows = Backend.loadRows(
+                    "/rest/v1/tournament_room_details?select=tournament_id,room_id,room_password,room_released_at&tournament_id=in.($filter)",
+                    token
+                )
+                val found = mutableMapOf<String, JSONObject>()
+                for (i in 0 until rows.length()) {
+                    val row = rows.getJSONObject(i)
+                    val releasedAt = row.optString("room_released_at")
+                    val tournamentId = row.optString("tournament_id")
+                    if (tournamentId.isNotBlank() && releasedAt.isNotBlank() && releasedAt != "null") {
+                        found[tournamentId] = row
+                    }
+                }
+                releasedRooms = found
+            } catch (_: Exception) {
+                // Preserve the last successfully loaded room details during transient errors.
+            }
+        }
+        refreshReleasedRooms()
+        while (true) {
+            delay(15_000L)
+            refreshReleasedRooms()
         }
     }
 
@@ -1682,6 +1719,44 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                             Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Text(match.optString("status", "open").uppercase(), color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
                                 Text("$cardSlotsLeft / $cardTotalSlots SLOTS LEFT", color = if (cardSlotsLeft > 0) Color(0xFF55D68B) else Color(0xFFFF7777), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            }
+                            // Room credentials appear directly below UPCOMING/ONGOING status
+                            // on the same tournament card, never in Profile > My Tournaments.
+                            val cardRoom = releasedRooms[match.optString("id")]
+                            if (cardRoom != null) {
+                                Column(
+                                    Modifier.fillMaxWidth().padding(top = 10.dp)
+                                        .background(Color(0xFF211900), RoundedCornerShape(10.dp))
+                                        .border(1.dp, Color(0xFF5A4510), RoundedCornerShape(10.dp))
+                                        .padding(11.dp),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Text("🎮 ROOM DETAILS", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                    val cardRoomId = cardRoom.optString("room_id").takeIf { it.isNotBlank() && it != "null" } ?: "Not provided"
+                                    val cardRoomPassword = cardRoom.optString("room_password").takeIf { it.isNotBlank() && it != "null" } ?: "Not provided"
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text("ROOM ID", color = Muted, fontSize = 8.sp)
+                                            Text(cardRoomId, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                        TextButton(onClick = {
+                                            (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                                                .setPrimaryClip(android.content.ClipData.newPlainText("ESPORTIX Room ID", cardRoomId))
+                                            android.widget.Toast.makeText(context, "Room ID copied", android.widget.Toast.LENGTH_SHORT).show()
+                                        }) { Text("COPY", color = Gold, fontSize = 9.sp) }
+                                    }
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text("ROOM PASSWORD", color = Muted, fontSize = 8.sp)
+                                            Text(cardRoomPassword, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                        TextButton(onClick = {
+                                            (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                                                .setPrimaryClip(android.content.ClipData.newPlainText("ESPORTIX Room Password", cardRoomPassword))
+                                            android.widget.Toast.makeText(context, "Room password copied", android.widget.Toast.LENGTH_SHORT).show()
+                                        }) { Text("COPY", color = Gold, fontSize = 9.sp) }
+                                    }
+                                }
                             }
                             Button(onClick = { selectedMatch = match; scope.launch { loadDetails(match) } }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
                                 Text("VIEW TOURNAMENT", fontWeight = FontWeight.Black)
@@ -2357,8 +2432,7 @@ private suspend fun loadWalletHistory(token: String, userId: String, updateDepos
 
 private data class MyTournamentItem(
     val player: JSONObject,
-    val tournament: JSONObject,
-    val room: JSONObject?
+    val tournament: JSONObject
 )
 
 @Composable
@@ -2388,27 +2462,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MyTournamentsScreen(t
                 )
                 if (t.length() == 0) continue
                 val tournament = t.getJSONObject(0)
-                var releasedRoom: JSONObject? = null
-                val playerStatus = player.optString("status").lowercase()
-                if (playerStatus !in listOf("cancelled", "rejected", "removed", "deleted")) {
-                    // Room-table RLS itself verifies the signed-in player's completed entry payment
-                    // and release state. Avoid a duplicate client-side payment lookup that can hide
-                    // valid room details when client filters differ from the database policy.
-                    try {
-                        val roomRows = Backend.loadRows(
-                            "/rest/v1/tournament_room_details?select=room_id,room_password,room_released_at&tournament_id=eq.$tid&limit=1",
-                            token
-                        )
-                        if (roomRows.length() > 0) {
-                            val candidate = roomRows.getJSONObject(0)
-                            val releasedAt = candidate.optString("room_released_at")
-                            if (releasedAt.isNotBlank() && releasedAt != "null") releasedRoom = candidate
-                        }
-                    } catch (_: Exception) {
-                        releasedRoom = null
-                    }
-                }
-                result.add(MyTournamentItem(player, tournament, releasedRoom))
+                result.add(MyTournamentItem(player, tournament))
             }
             rows = result
         } catch (e: Exception) {
@@ -2450,32 +2504,6 @@ private fun androidx.compose.foundation.layout.ColumnScope.MyTournamentsScreen(t
                         Text("Slot: ${item.player.optInt("slot_number", 0)}  ·  Status: ${item.player.optString("status", "pending").uppercase()}", color = Muted, fontSize = 11.sp)
                         Text("Entry ₹${item.tournament.optString("entry_fee", "0")}  ·  Prize ₹${item.tournament.optString("prize_pool", "0")}", color = Muted, fontSize = 11.sp)
                         Divider(color = Color(0xFF292929))
-                        Text("🎮 ROOM DETAILS", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Black)
-                        if (item.room == null) {
-                            Text("Room ID aur password admin ke release karte hi yahan show honge. Sirf eligible paid players ko details dikhengi.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
-                        } else {
-                            val roomId = item.room.optString("room_id").takeIf { it.isNotBlank() && it != "null" } ?: "Not provided"
-                            val roomPassword = item.room.optString("room_password").takeIf { it.isNotBlank() && it != "null" } ?: "Not provided"
-                            Text("ROOM ID", color = Muted, fontSize = 9.sp)
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text(roomId, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                TextButton(onClick = {
-                                    (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
-                                        .setPrimaryClip(android.content.ClipData.newPlainText("ESPORTIX Room ID", roomId))
-                                    android.widget.Toast.makeText(context, "Room ID copied", android.widget.Toast.LENGTH_SHORT).show()
-                                }) { Text("COPY", color = Gold, fontSize = 10.sp) }
-                            }
-                            Text("ROOM PASSWORD", color = Muted, fontSize = 9.sp)
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text(roomPassword, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                                TextButton(onClick = {
-                                    (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
-                                        .setPrimaryClip(android.content.ClipData.newPlainText("ESPORTIX Room Password", roomPassword))
-                                    android.widget.Toast.makeText(context, "Room password copied", android.widget.Toast.LENGTH_SHORT).show()
-                                }) { Text("COPY", color = Gold, fontSize = 10.sp) }
-                            }
-                            Text("RELEASED: " + item.room.optString("room_released_at"), color = Muted, fontSize = 9.sp)
-                        }
                     }
                 }
             }
