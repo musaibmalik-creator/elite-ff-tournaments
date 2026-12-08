@@ -2267,17 +2267,20 @@ function startAdminDepositRealtime(){
       const section=$("depositsSection");
       if(section && !section.classList.contains("hidden")) loadDeposits();
     })
-    .on("postgres_changes",{event:"INSERT",schema:"public",table:"withdrawals"},payload=>{
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"withdrawals"},()=>{
       const section=$("withdrawalsSection");
       if(section && !section.classList.contains("hidden")) loadWithdrawals();
-      const amount=Number(payload.new?.amount||0).toFixed(2);
-      showAdminInAppAlert("💸 New Withdrawal Request","A player requested a withdrawal of ₹"+amount+". Open Withdrawal History to review.");
     })
-    .on("postgres_changes",{event:"INSERT",schema:"public",table:"deposits"},payload=>{
-      const amount=Number(payload.new?.amount||0).toFixed(2);
-      showAdminInAppAlert("💰 New Deposit Request","A player submitted a deposit of ₹"+amount+". Open Deposit Requests to review.");
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"deposits"},()=>{
+      const section=$("depositsSection");
+      if(section && !section.classList.contains("hidden")) loadDeposits();
+      updatePendingDepositBadge();
     })
-    .on("postgres_changes",{event:"INSERT",schema:"public",table:"user_notifications",filter:"user_id=eq."+activeAdminUserId},()=>{
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"user_notifications",filter:"user_id=eq."+activeAdminUserId},payload=>{
+      const notification=payload.new||{};
+      if(notification.notification_type==="deposit_request" || notification.notification_type==="withdrawal_request"){
+        showAdminInAppAlert(notification.title||"New Payment Request",notification.body||"Open payment history to review the request.");
+      }
       loadAdminRequestNotifications();
     }).subscribe();
   updatePendingDepositBadge();
