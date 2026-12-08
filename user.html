@@ -1626,7 +1626,7 @@ function backToLoginFromSignup(){
 }
 
 function validSignupGmail(email){
-  return /^[a-zA-Z0-9.!#$%&'*+\\/=?^`{|}~_-]+@gmail\\.com$/i.test(email);
+  return /^[a-zA-Z0-9.!#$%&'*+\/?^_`{|}~-]+@gmail\.com$/i.test(email);
 }
 
 async function sendSignupOtp(){
@@ -1669,7 +1669,7 @@ async function verifySignupOtpAndCreateAccount(){
   const password=document.getElementById("signupPassword").value;
   const confirmPassword=document.getElementById("signupConfirmPassword").value;
   if(!signupOtpSent||!pendingSignupEmail){setMessage("signupMessage","Pehle Gmail par OTP send karo.");return;}
-  if(!/^\\d{6}$/.test(token)){setMessage("signupMessage","6-digit valid OTP enter karo.");return;}
+  if(!/^\d{6}$/.test(token)){setMessage("signupMessage","6-digit valid OTP enter karo.");return;}
   if(!password||!confirmPassword){setMessage("signupMessage","Dono password fields fill karo.");return;}
   const passwordError=getPasswordValidationError(password);
   if(passwordError){setMessage("signupMessage",passwordError);return;}
