@@ -2011,6 +2011,14 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     }
 
     val numeric = amount.toDoubleOrNull() ?: 0.0
+    val todayIst = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))
+    val withdrawalsUsedToday = withdrawals.count { row ->
+        runCatching {
+            java.time.Instant.parse(row.optString("created_at"))
+                .atZone(java.time.ZoneId.of("Asia/Kolkata")).toLocalDate() == todayIst
+        }.getOrDefault(false)
+    }
+    val withdrawalsRemainingToday = (3 - withdrawalsUsedToday).coerceAtLeast(0)
     // Deposits have no platform fee. Withdrawal fee is handled separately.
     val fee = 0.0
     val total = numeric
@@ -2036,12 +2044,13 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                     Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().border(1.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF00F5FF), Color(0xFF8B35FF), Color(0xFFFF2B9D), Color(0xFFFFB52E), Color(0xFF00FF9D), Color(0xFF00F5FF))), RoundedCornerShape(16.dp))) {
                         Column(Modifier.padding(16.dp)) {
                             Text("ADD MONEY TO WALLET", color = Gold, fontWeight = FontWeight.Black, fontSize = 16.sp)
-                            Text("No deposit fee · Minimum deposit ₹10", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                            Text("No deposit fee · Minimum ₹10 · Maximum ₹5,000", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
                             if (depositStep == 1) {
-                                OutlinedTextField(amount, { amount = it.filter { ch -> ch.isDigit() || ch == '.' } }, Modifier.fillMaxWidth().padding(top = 12.dp), label = { Text("Enter amount (minimum ₹10)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+                                OutlinedTextField(amount, { amount = it.filter { ch -> ch.isDigit() || ch == '.' } }, Modifier.fillMaxWidth().padding(top = 12.dp), label = { Text("Enter amount (₹10 - ₹5,000)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
                                 Text("Wallet credit ₹${"%.2f".format(numeric)}  ·  Total to pay ₹${"%.2f".format(total)}", color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
                                 Button(onClick = {
                                     if (numeric < 10) note = "Minimum deposit ₹10 hai."
+                                    else if (numeric > 5000) note = "Maximum deposit ₹5,000 hai."
                                     else { note = ""; depositStep = 2 }
                                 }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("CONTINUE TO PAYMENT", fontWeight = FontWeight.Black) }
                             } else if (depositStep == 2) {
@@ -2072,6 +2081,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                 Button(onClick = {
                                     scope.launch {
                                         if (numeric < 10) { note = "Minimum deposit ₹10 hai."; return@launch }
+                                        if (numeric > 5000) { note = "Maximum deposit ₹5,000 hai."; return@launch }
                                         busy = true; note = "Submitting deposit request..."
                                         try {
                                             val body = JSONObject().put("user_id", userId).put("amount", numeric)
@@ -2132,11 +2142,14 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                     Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().border(1.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF00F5FF), Color(0xFF8B35FF), Color(0xFFFF2B9D), Color(0xFFFFB52E), Color(0xFF00FF9D), Color(0xFF00F5FF))), RoundedCornerShape(16.dp))) {
                         Column(Modifier.padding(16.dp)) {
                             Text("WITHDRAW MONEY", color = Gold, fontWeight = FontWeight.Black)
+                            Text("$withdrawalsRemainingToday/3 withdrawals remaining today", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 7.dp))
+                            Text(if (withdrawalsRemainingToday == 0) "Daily limit reached. Try again after 12:00 AM IST." else "Maximum 3 withdrawals per day · Resets at 12:00 AM IST", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp))
                             OutlinedTextField(amount, { amount = it.filter { ch -> ch.isDigit() || ch == '.' } }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text("Amount (minimum ₹50)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
                             Text("4% fee: ₹${"%.2f".format(numeric*0.04)} · You receive: ₹${"%.2f".format(numeric-numeric*0.04)}", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
                             OutlinedTextField(upi, { upi = it }, Modifier.fillMaxWidth().padding(top = 10.dp), label = { Text("Your UPI ID") }, singleLine = true)
                             Button(onClick = {
                                 scope.launch {
+                                    if (withdrawalsRemainingToday <= 0) { note = "Aaj ki 3/3 withdrawal limit complete ho gayi. 12:00 AM IST ke baad try karein."; return@launch }
                                     if (numeric < 50 || upi.trim().isBlank()) { note = "Minimum withdrawal ₹50 aur UPI ID required hai."; return@launch }
                                     busy = true
                                     try {
@@ -2149,7 +2162,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                     } catch (e: Exception) { note = e.message ?: "Withdrawal request failed." }
                                     finally { busy = false }
                                 }
-                            }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text(if (busy) "PROCESSING..." else "REQUEST WITHDRAWAL") }
+                            }, enabled = !busy && withdrawalsRemainingToday > 0, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text(if (busy) "PROCESSING..." else if (withdrawalsRemainingToday == 0) "DAILY LIMIT REACHED" else "REQUEST WITHDRAWAL") }
                         }
                     }
                 }
