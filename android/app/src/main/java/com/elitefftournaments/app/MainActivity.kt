@@ -328,6 +328,11 @@ private object Backend {
         )
     }
 
+    suspend fun sendAdminWalletRequestNotification(token: String, type: String, requestId: String) = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("type", type).put("request_id", requestId)
+        request("/functions/v1/send-notification", token, "POST", body)
+    }
+
     suspend fun deletePushToken(token: String, fcmToken: String) = withContext(Dispatchers.IO) {
         val encoded = java.net.URLEncoder.encode(fcmToken, "UTF-8")
         request("/rest/v1/push_subscriptions?fcm_token=eq.$encoded", token, "DELETE")
@@ -2081,6 +2086,11 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                             val rows = JSONArray(response)
                                             if (rows.length() == 0) throw IOException("Deposit request was not created.")
                                             val depositId = rows.getJSONObject(0).optString("id")
+                                            try {
+                                                Backend.sendAdminWalletRequestNotification(token, "deposit_request", depositId)
+                                            } catch (pushError: Exception) {
+                                                android.util.Log.w("EliteFFAdminPush", "Deposit admin push could not be sent", pushError)
+                                            }
                                             if (proofUri != null) {
                                                 try {
                                                     val bytes = context.contentResolver.openInputStream(proofUri!!)?.use { it.readBytes() } ?: throw IOException("Screenshot could not be read.")
@@ -2141,6 +2151,14 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                     busy = true
                                     try {
                                         val result = JSONObject(Backend.rpc("create_withdrawal_request", token, JSONObject().put("p_amount", numeric).put("p_upi_id", upi.trim())))
+                                        val withdrawalId = result.optString("withdrawal_id")
+                                        if (withdrawalId.isNotBlank()) {
+                                            try {
+                                                Backend.sendAdminWalletRequestNotification(token, "withdrawal_request", withdrawalId)
+                                            } catch (pushError: Exception) {
+                                                android.util.Log.w("EliteFFAdminPush", "Withdrawal admin push could not be sent", pushError)
+                                            }
+                                        }
                                         note = "Withdrawal request submitted. Amount wallet se reserve hua. Payout: ₹${result.optString("payout_amount", "—")}."
                                         amount = ""; upi = ""
                                         onRefresh()
