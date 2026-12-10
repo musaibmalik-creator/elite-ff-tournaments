@@ -565,61 +565,72 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
     }
 
     if (showCommunityDialog && userId.isNotBlank() && !showNativeSplash) {
-        AlertDialog(
+        Dialog(
             onDismissRequest = { showCommunityDialog = false },
-            containerColor = Panel,
-            title = {
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                colors = CardDefaults.cardColors(containerColor = Panel),
+                shape = RoundedCornerShape(22.dp)
+            ) {
                 Column(
-                    Modifier.fillMaxWidth(),
+                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 22.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Image(
                         painterResource(com.elitefftournaments.app.R.drawable.ic_whatsapp_community),
                         contentDescription = "WhatsApp logo",
                         modifier = Modifier.size(64.dp)
                     )
-                    Text("Join the Community", color = Color.White, fontWeight = FontWeight.Black)
+                    Text("Join the Community", color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
                     Text("Skills", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                }
-            },
-            text = {
-                Text(
-                    "Never miss the latest tournaments, rewards & updates",
-                    color = Muted,
-                    fontSize = 14.sp
-                )
-            },
-            confirmButton = {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextButton(onClick = { showCommunityDialog = false }) {
-                        Text("SKIP ALL", color = Muted, fontWeight = FontWeight.Bold)
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Button(
-                        onClick = { showCommunityDialog = false },
-                        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)
+                    Text(
+                        "Never miss the latest tournaments, rewards & updates",
+                        color = Muted,
+                        fontSize = 14.sp
+                    )
+                    Card(
+                        modifier = Modifier.fillMaxWidth().padding(top = 5.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF10251A)),
+                        shape = RoundedCornerShape(16.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF20C866))
                     ) {
-                        Text("NEXT  →", fontWeight = FontWeight.Black)
+                        Button(
+                            onClick = {
+                                try {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://whatsapp.com/channel/0029Vb9OwDe9mrGeEXQBOl0X")))
+                                } catch (_: Exception) {
+                                    android.widget.Toast.makeText(context, "WhatsApp channel open nahi ho saka.", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().padding(7.dp).height(54.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF20C866), contentColor = Color.White),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("JOIN NOW  →", fontWeight = FontWeight.Black, fontSize = 16.sp)
+                        }
                     }
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    try {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://whatsapp.com/channel/0029Vb9OwDe9mrGeEXQBOl0X")))
-                    } catch (_: Exception) {
-                        android.widget.Toast.makeText(context, "WhatsApp channel open nahi ho saka.", android.widget.Toast.LENGTH_SHORT).show()
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 5.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(onClick = { showCommunityDialog = false }) {
+                            Text("SKIP ALL", color = Muted, fontWeight = FontWeight.Bold)
+                        }
+                        Button(
+                            onClick = { showCommunityDialog = false },
+                            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text("NEXT  →", fontWeight = FontWeight.Black)
+                        }
                     }
-                }) {
-                    Text("JOIN NOW", color = Color(0xFF20C866), fontWeight = FontWeight.Black)
                 }
             }
-        )
+        }
     }
 
     if (showNotificationsDisabledDialog) {
