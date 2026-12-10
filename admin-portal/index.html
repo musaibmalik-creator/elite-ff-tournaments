@@ -1506,6 +1506,9 @@ button:focus-visible{
     <button id="openTeamsButton" class="admin-action" type="button">
       <span class="action-icon">🛡️</span><span class="action-copy"><strong>Match Slots</strong><small>View automatic match slots</small></span><span class="action-arrow">›</span>
     </button>
+    <button id="openPaymentSettingsButton" class="admin-action action-gold" type="button">
+      <span class="action-icon">📲</span><span class="action-copy"><strong>Payment Settings</strong><small>Change Android app deposit QR code and UPI ID</small></span><span class="action-arrow">›</span>
+    </button>
     <button id="openPaymentsButton" class="admin-action" type="button">
       <span class="action-icon">💳</span><span class="action-copy"><strong>Tournament Payments</strong><small>Individual player slot payments from wallet</small></span><span class="action-arrow">›</span>
     </button>
@@ -2012,6 +2015,31 @@ button:focus-visible{
   </div>
 </div>
 
+
+<!-- PAYMENT SETTINGS: Android native app only -->
+<div id="paymentSettingsSection" class="hidden">
+  <div class="card">
+    <div class="top">
+      <h1>📲 Android App Payment Settings</h1>
+      <button id="backPaymentSettingsButton" class="secondary" type="button">← Back</button>
+    </div>
+    <p class="payment-history-intro">Yahan se sirf ESPORTX Android APK ke Deposit screen ka QR code aur UPI ID update hoga. Website user app change nahi hoga. Save karne ke baad app next sync mein new details le lega.</p>
+    <label for="paymentSettingsUpi" style="display:block;margin-top:14px;color:#e5c66c;font-weight:800">UPI ID</label>
+    <input id="paymentSettingsUpi" type="text" maxlength="120" placeholder="example@upi" autocomplete="off">
+    <label for="paymentSettingsQrFile" style="display:block;margin-top:14px;color:#e5c66c;font-weight:800">Upload New QR Code</label>
+    <input id="paymentSettingsQrFile" type="file" accept="image/png,image/jpeg,image/webp">
+    <div id="paymentSettingsQrPreviewWrap" style="margin:14px auto;padding:12px;width:max-content;max-width:100%;background:#fff;border-radius:14px;text-align:center">
+      <img id="paymentSettingsQrPreview" alt="Current payment QR code" style="display:block;width:210px;height:210px;max-width:100%;object-fit:contain">
+      <small style="display:block;color:#333;margin-top:7px">Current Android app QR</small>
+    </div>
+    <label style="display:flex;align-items:center;gap:9px;color:#fca5a5;font-size:13px;margin:12px 0">
+      <input id="paymentSettingsClearQr" type="checkbox" style="width:auto;margin:0"> Remove uploaded QR and use auto-generated UPI QR
+    </label>
+    <small style="display:block;color:#9ca3af;line-height:1.5">PNG, JPG ya WEBP · Maximum 500 KB. QR upload nahi karoge to app UPI ID se amount-wise QR generate karega.</small>
+    <div id="paymentSettingsMessage" class="message" aria-live="polite"></div>
+    <button id="savePaymentSettingsButton" class="successButton" type="button">SAVE PAYMENT SETTINGS</button>
+  </div>
+</div>
 
 <!-- =====================================================
      PAYMENTS
@@ -3332,6 +3360,8 @@ function hideSections(){
 
   $("depositsSection")
     .classList.add("hidden");
+
+  if($("paymentSettingsSection")) $("paymentSettingsSection").classList.add("hidden");
 
   if($("playerBanSection")) $("playerBanSection").classList.add("hidden");
 
@@ -5696,6 +5726,99 @@ async function generateCSTeams(){
 
 $("teamTournament").addEventListener("change",loadTeams);
 $("generateTeamsButton").addEventListener("click",loadTeams);
+
+/* =====================================================
+   ANDROID APP PAYMENT SETTINGS
+===================================================== */
+
+let currentPaymentQrData = null;
+let selectedPaymentQrData = null;
+
+async function loadPaymentSettings(){
+  const message=$("paymentSettingsMessage");
+  if(message) { message.textContent="Loading saved payment settings..."; message.className="message"; }
+  const {data,error}=await supabase.from("payment_settings")
+    .select("upi_id,qr_image_data,updated_at").eq("id",true).maybeSingle();
+  if(error){
+    if(message) { message.textContent="Settings load failed: "+error.message; message.className="message error"; }
+    return;
+  }
+  $("paymentSettingsUpi").value=data?.upi_id||"elightffarena@ptaxis";
+  currentPaymentQrData=data?.qr_image_data||null;
+  selectedPaymentQrData=null;
+  $("paymentSettingsQrFile").value="";
+  $("paymentSettingsClearQr").checked=false;
+  const preview=$("paymentSettingsQrPreview");
+  const wrap=$("paymentSettingsQrPreviewWrap");
+  if(currentPaymentQrData){preview.src=currentPaymentQrData;wrap.style.display="block";}
+  else {preview.removeAttribute("src");wrap.style.display="none";}
+  if(message){message.textContent="Saved settings loaded.";message.className="message";}
+}
+
+$("paymentSettingsQrFile").addEventListener("change",()=>{
+  const file=$("paymentSettingsQrFile").files?.[0];
+  selectedPaymentQrData=null;
+  if(!file) return;
+  if(!["image/png","image/jpeg","image/webp"].includes(file.type) || file.size>500*1024){
+    alert("PNG, JPG ya WEBP image select karein. Maximum size 500 KB hai.");
+    $("paymentSettingsQrFile").value="";
+    return;
+  }
+  const reader=new FileReader();
+  reader.onload=()=>{
+    selectedPaymentQrData=String(reader.result||"");
+    $("paymentSettingsQrPreview").src=selectedPaymentQrData;
+    $("paymentSettingsQrPreviewWrap").style.display="block";
+    $("paymentSettingsClearQr").checked=false;
+  };
+  reader.onerror=()=>alert("QR image read nahi ho saki.");
+  reader.readAsDataURL(file);
+});
+
+$("paymentSettingsClearQr").addEventListener("change",()=>{
+  if($("paymentSettingsClearQr").checked){
+    selectedPaymentQrData=null;
+    $("paymentSettingsQrFile").value="";
+    $("paymentSettingsQrPreview").removeAttribute("src");
+    $("paymentSettingsQrPreviewWrap").style.display="none";
+  }else if(currentPaymentQrData){
+    $("paymentSettingsQrPreview").src=currentPaymentQrData;
+    $("paymentSettingsQrPreviewWrap").style.display="block";
+  }
+});
+
+$("savePaymentSettingsButton").addEventListener("click",async()=>{
+  const button=$("savePaymentSettingsButton");
+  const message=$("paymentSettingsMessage");
+  const upiId=$("paymentSettingsUpi").value.trim();
+  if(!/^[A-Za-z0-9._-]{2,100}@[A-Za-z0-9.-]{2,30}$/.test(upiId)){
+    message.textContent="Valid UPI ID enter karein.";message.className="message error";return;
+  }
+  const qrData=$("paymentSettingsClearQr").checked?null:(selectedPaymentQrData||currentPaymentQrData);
+  if(qrData && qrData.length>700000){message.textContent="QR image bohat badi hai. 500 KB se chhoti image upload karein.";message.className="message error";return;}
+  button.disabled=true;button.textContent="SAVING...";
+  message.textContent="Saving payment settings...";message.className="message";
+  try{
+    const {error}=await supabase.from("payment_settings").upsert({
+      id:true,upi_id:upiId,qr_image_data:qrData,
+      updated_at:new Date().toISOString(),updated_by:activeAdminUserId
+    },{onConflict:"id"});
+    if(error) throw error;
+    currentPaymentQrData=qrData;selectedPaymentQrData=null;
+    $("paymentSettingsQrFile").value="";$("paymentSettingsClearQr").checked=false;
+    message.textContent="Payment settings saved. Android app next sync mein updated QR aur UPI ID show karega.";
+    message.className="message success";
+  }catch(error){
+    message.textContent="Save failed: "+(error.message||"Please try again.");message.className="message error";
+  }finally{button.disabled=false;button.textContent="SAVE PAYMENT SETTINGS";}
+});
+
+$("openPaymentSettingsButton").addEventListener("click",async()=>{
+  hideSections();$("paymentSettingsSection").classList.remove("hidden");await loadPaymentSettings();
+});
+$("backPaymentSettingsButton").addEventListener("click",()=>{
+  hideSections();$("dashboard").classList.remove("hidden");
+});
 
 /* =====================================================
    PAYMENTS
