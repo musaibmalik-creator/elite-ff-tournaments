@@ -430,6 +430,7 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
     var updateMessage by remember { mutableStateOf("") }
     var showNotificationsDisabledDialog by remember { mutableStateOf(false) }
     var notificationPromptDismissedThisRun by remember { mutableStateOf(false) }
+    var showCommunityDialog by remember { mutableStateOf(false) }
     val notificationResumeTick = MainActivity.notificationResumeTick.intValue
     var emailInput by remember { mutableStateOf("") }
     var usernameInput by remember { mutableStateOf("") }
@@ -551,6 +552,75 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                 prefs.edit().putBoolean("permission_prompt_shown", true).apply()
             }
         }
+    }
+
+    // Community invite appears whenever the signed-in app returns to the foreground.
+    LaunchedEffect(userId, notificationResumeTick, showNativeSplash) {
+        if (userId.isNotBlank() && !showNativeSplash) {
+            delay(900)
+            showCommunityDialog = true
+        } else {
+            showCommunityDialog = false
+        }
+    }
+
+    if (showCommunityDialog && userId.isNotBlank() && !showNativeSplash) {
+        AlertDialog(
+            onDismissRequest = { showCommunityDialog = false },
+            containerColor = Panel,
+            title = {
+                Column(
+                    Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    Box(
+                        Modifier.size(64.dp).background(Color(0xFF20C866), RoundedCornerShape(50)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("☎", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Black)
+                    }
+                    Text("Join the Community", color = Color.White, fontWeight = FontWeight.Black)
+                    Text("Skills", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+            },
+            text = {
+                Text(
+                    "Never miss the latest tournaments, rewards & updates",
+                    color = Muted,
+                    fontSize = 14.sp
+                )
+            },
+            confirmButton = {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = { showCommunityDialog = false }) {
+                        Text("SKIP ALL", color = Muted, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Button(
+                        onClick = { showCommunityDialog = false },
+                        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)
+                    ) {
+                        Text("NEXT  →", fontWeight = FontWeight.Black)
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    try {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://whatsapp.com/channel/0029Vb9OwDe9mrGeEXQBOl0X")))
+                    } catch (_: Exception) {
+                        android.widget.Toast.makeText(context, "WhatsApp channel open nahi ho saka.", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }) {
+                    Text("JOIN NOW", color = Color(0xFF20C866), fontWeight = FontWeight.Black)
+                }
+            }
+        )
     }
 
     if (showNotificationsDisabledDialog) {
