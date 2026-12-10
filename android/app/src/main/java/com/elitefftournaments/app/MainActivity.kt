@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
@@ -1939,6 +1940,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     val scope = rememberCoroutineScope()
     var amount by remember { mutableStateOf("") }
     var utr by remember { mutableStateOf("") }
+    var paymentUpiId by remember { mutableStateOf("elightffarena@ptaxis") }
+    var paymentQrImageData by remember { mutableStateOf<String?>(null) }
     var upi by remember { mutableStateOf("") }
     var tab by remember(initialTab) { mutableStateOf(initialTab) }
     var depositStep by remember { mutableIntStateOf(1) }
@@ -2011,6 +2014,22 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     }
 
     val numeric = amount.toDoubleOrNull() ?: 0.0
+    // Pull admin-managed deposit QR and UPI ID while the wallet screen is open.
+    LaunchedEffect(token, userId) {
+        while (true) {
+            try {
+                val settings = Backend.loadRows("/rest/v1/payment_settings?select=upi_id,qr_image_data&id=eq.true&limit=1", token)
+                if (settings.length() > 0) {
+                    val row = settings.getJSONObject(0)
+                    paymentUpiId = row.optString("upi_id").trim().ifBlank { "elightffarena@ptaxis" }
+                    paymentQrImageData = row.optString("qr_image_data").takeIf { it.isNotBlank() && it != "null" }
+                }
+            } catch (_: Exception) { }
+            delay(10_000L)
+        }
+    }
+
+
     val todayIst = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))
     val withdrawalsUsedToday = withdrawals.count { row ->
         runCatching {
@@ -2058,10 +2077,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                 Text("Wallet credit: ₹${"%.2f".format(numeric)}", color = Color.White, modifier = Modifier.padding(top = 8.dp))
                                 Text("Total to pay: ₹${"%.2f".format(total)}", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
                                 Text("SCAN & PAY WITH ANY UPI APP", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
-                                UpiQrCode(total)
+                                UpiQrCode(total, paymentUpiId, paymentQrImageData)
                                 Text("UPI ID", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
-                                Text("elightffarena@ptaxis", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                                OutlinedButton(onClick = { val clip = android.content.ClipData.newPlainText("ESPORTIX UPI", "elightffarena@ptaxis"); (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(clip); note = "UPI ID copied." }, modifier = Modifier.fillMaxWidth()) { Text("COPY UPI ID") }
+                                Text(paymentUpiId, color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                OutlinedButton(onClick = { val clip = android.content.ClipData.newPlainText("ESPORTIX UPI", paymentUpiId); (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(clip); note = "UPI ID copied." }, modifier = Modifier.fillMaxWidth()) { Text("COPY UPI ID") }
                                 Text("QR scan karo ya UPI ID manually enter karo. Exact total amount pay karo. ESPORTIX automatically UPI app open nahi karega.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
                                 Button(onClick = { depositStep = 3; note = "" }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("I HAVE COMPLETED PAYMENT", fontWeight = FontWeight.Black) }
                                 OutlinedButton(onClick = { depositStep = 1 }, modifier = Modifier.fillMaxWidth()) { Text("CHANGE AMOUNT", color = Gold) }
@@ -2309,11 +2328,11 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                 shape = RoundedCornerShape(16.dp),
                                 colors = CardDefaults.cardColors(containerColor = Color.White)
                             ) {
-                                Box(Modifier.padding(8.dp)) { UpiQrCode(total) }
+                                Box(Modifier.padding(8.dp)) { UpiQrCode(total, paymentUpiId, paymentQrImageData) }
                             }
                             Text("SCAN & PAY WITH ANY UPI APP", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 15.dp))
                             Text("UPI ID", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 12.dp))
-                            Text("elightffarena@ptaxis", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 3.dp))
+                            Text(paymentUpiId, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 3.dp))
                         }
                     }
 
@@ -2616,15 +2635,24 @@ private fun androidx.compose.foundation.layout.ColumnScope.NotificationsScreen(t
 
 
 @Composable
-private fun UpiQrCode(totalAmount: Double) {
-    val bitmap = remember(totalAmount) {
-        val payload = "upi://pay?pa=elightffarena@ptaxis&pn=ESPORTIX&am=${"%.2f".format(java.util.Locale.US, totalAmount)}&cu=INR&tn=ESPORTIX%20Wallet%20Deposit"
-        val matrix = QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, 360, 360)
-        val pixels = IntArray(360 * 360)
-        for (y in 0 until 360) for (x in 0 until 360) {
-            pixels[y * 360 + x] = if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+private fun UpiQrCode(totalAmount: Double, upiId: String, qrImageData: String?) {
+    val bitmap = remember(totalAmount, upiId, qrImageData) {
+        val uploaded = try {
+            val encoded = qrImageData?.substringAfter("base64,", qrImageData)?.takeIf { it.isNotBlank() }
+            if (encoded == null) null else {
+                val bytes = android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            }
+        } catch (_: Exception) { null }
+        uploaded ?: run {
+            val payload = "upi://pay?pa=$upiId&pn=ESPORTIX&am=${"%.2f".format(java.util.Locale.US, totalAmount)}&cu=INR&tn=ESPORTIX%20Wallet%20Deposit"
+            val matrix = QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, 360, 360)
+            val pixels = IntArray(360 * 360)
+            for (y in 0 until 360) for (x in 0 until 360) {
+                pixels[y * 360 + x] = if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+            }
+            Bitmap.createBitmap(360, 360, Bitmap.Config.ARGB_8888).also { it.setPixels(pixels, 0, 360, 0, 0, 360, 360) }
         }
-        Bitmap.createBitmap(360, 360, Bitmap.Config.ARGB_8888).also { it.setPixels(pixels, 0, 360, 0, 0, 360, 360) }
     }
     Image(bitmap.asImageBitmap(), contentDescription = "ESPORTIX UPI payment QR", modifier = Modifier.size(220.dp).padding(8.dp))
 }
