@@ -2216,6 +2216,212 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     }
 
 
+
+    // Premium edge-to-edge deposit payment screen.
+    if (tab == "DEPOSIT" && depositStep == 2) {
+        Dialog(
+            onDismissRequest = { if (!busy) { depositStep = 1; note = "" } },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        androidx.compose.ui.graphics.Brush.radialGradient(
+                            colors = listOf(Color(0xFF20233B), Color(0xFF11131D), Black),
+                            radius = 1250f
+                        )
+                    )
+                    .border(
+                        2.dp,
+                        androidx.compose.ui.graphics.Brush.sweepGradient(
+                            listOf(
+                                Color(0xFF00E5FF), Color(0xFF7C4DFF), Color(0xFFFF2D95),
+                                Color(0xFFFFC107), Color(0xFF00E5FF)
+                            )
+                        ),
+                        RoundedCornerShape(0.dp)
+                    )
+            ) {
+                // Subtle RGB light rails along both screen edges.
+                Box(
+                    Modifier
+                        .align(Alignment.CenterStart)
+                        .fillMaxHeight()
+                        .width(3.dp)
+                        .background(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                listOf(Color(0xFF00E5FF), Color(0xFF9C55FF), Color(0xFFFF3D9A), Gold)
+                            )
+                        )
+                )
+                Box(
+                    Modifier
+                        .align(Alignment.CenterEnd)
+                        .fillMaxHeight()
+                        .width(3.dp)
+                        .background(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                listOf(Gold, Color(0xFFFF3D9A), Color(0xFF9C55FF), Color(0xFF00E5FF))
+                            )
+                        )
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp, vertical = 18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedButton(
+                            onClick = { if (!busy) { depositStep = 1; note = "" } },
+                            enabled = !busy,
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Gold),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = 0.65f))
+                        ) { Text("← BACK", fontWeight = FontWeight.Bold) }
+                        Spacer(Modifier.weight(1f))
+                        Text("ESPORTIX", color = Gold, fontWeight = FontWeight.Black, fontSize = 17.sp)
+                    }
+
+                    Text(
+                        "SECURE DEPOSIT",
+                        color = Color.White,
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.Black,
+                        modifier = Modifier.padding(top = 22.dp)
+                    )
+                    Text(
+                        "Scan the QR code and complete your UPI payment",
+                        color = Muted,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(top = 5.dp)
+                    )
+
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 22.dp)
+                             .border(
+                                1.5.dp,
+                                androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                    listOf(Color(0xFF00D9FF), Color(0xFF9C55FF), Color(0xFFFF3D9A), Gold)
+                                ),
+                                RoundedCornerShape(22.dp)
+                            ),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF191919))
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp, horizontal = 14.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text("PAY EXACTLY", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                "₹${"%.2f".format(total)}",
+                                color = Gold,
+                                fontSize = 28.sp,
+                                fontWeight = FontWeight.Black,
+                                modifier = Modifier.padding(bottom = 14.dp)
+                            )
+                            Card(
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color.White)
+                            ) {
+                                Box(Modifier.padding(8.dp)) { UpiQrCode(total, paymentUpiId, paymentQrImageData) }
+                            }
+                            Text("SCAN & PAY WITH ANY UPI APP", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 15.dp))
+                            Text("UPI ID", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 12.dp))
+                            Text(paymentUpiId, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 3.dp))
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = utr,
+                        onValueChange = { utr = it },
+                        modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
+                        placeholder = { Text("Enter UTR") },
+                        label = { Text("UTR") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp)
+                    )
+
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                if (numeric < 10 || numeric > 5000) {
+                                    note = "Deposit amount ₹10 se ₹5,000 ke beech hona chahiye."
+                                    return@launch
+                                }
+                                if (utr.trim().isBlank()) {
+                                    note = "UTR compulsory hai. Payment ka UTR enter karein."
+                                    return@launch
+                                }
+                                busy = true
+                                note = ""
+                                try {
+                                    val body = JSONObject().put("user_id", userId).put("amount", numeric)
+                                        .put("fee_amount", 0).put("paid_amount", numeric)
+                                        .put("transaction_id", utr.trim()).put("utr", utr.trim()).put("status", "pending")
+                                    val response = Backend.requestAsync("/rest/v1/deposits?select=id", token, "POST", body, "return=representation")
+                                    val rows = JSONArray(response)
+                                    if (rows.length() == 0) throw IOException("Deposit request was not created.")
+                                    note = "Deposit request submitted. Admin UTR verification ke baad wallet credit hoga."
+                                    utr = ""
+                                    amount = ""
+                                    proofUri = null
+                                    depositStep = 1
+                                    loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+                                    reloadLedger()
+                                } catch (e: Exception) {
+                                    note = e.message ?: "Deposit request failed."
+                                } finally {
+                                    busy = false
+                                    onRefresh()
+                                }
+                            }
+                        },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(52.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF171B2A), contentColor = Color.White),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.5.dp,
+                            androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                listOf(Color(0xFF00E5FF), Color(0xFF9C55FF), Color(0xFFFF3D9A), Gold)
+                            )
+                        )
+                    ) {
+                        Text(if (busy) "PLEASE WAIT..." else "CONFIRM DEPOSIT", color = Gold, fontWeight = FontWeight.Black)
+                    }
+
+                    OutlinedButton(
+                        onClick = { if (!busy) { depositStep = 1; note = "" } },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(50.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Gold),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.5.dp,
+                            androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                listOf(Color(0xFF00E5FF), Color(0xFF9C55FF), Color(0xFFFF3D9A))
+                            )
+                        )
+                    ) {
+                        Text("EDIT AMOUNT", fontWeight = FontWeight.Bold)
+                    }
+
+                    if (note.isNotBlank() && depositStep == 2) {
+                        Text(note, color = Color(0xFFFF7777), fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+                    }
+                    Text("Enter your UTR after completing the payment. UTR is compulsory for deposit verification.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 14.dp, bottom = 12.dp))
+                }
+            }
+        }
+    }
 }
 
 private suspend fun loadWalletHistory(token: String, userId: String, updateDeposits: (List<JSONObject>) -> Unit, updateWithdrawals: (List<JSONObject>) -> Unit) {
