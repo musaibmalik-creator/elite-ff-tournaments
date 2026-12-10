@@ -1950,7 +1950,6 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     var deposits by remember { mutableStateOf(listOf<JSONObject>()) }
     var withdrawals by remember { mutableStateOf(listOf<JSONObject>()) }
     var proofUri by remember { mutableStateOf<Uri?>(null) }
-    var pendingOrderId by remember { mutableStateOf("") }
     var proofFor by remember { mutableStateOf("") }
     var ledger by remember { mutableStateOf(listOf<JSONObject>()) }
     var statementFor by remember { mutableStateOf("") }
@@ -2009,42 +2008,6 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     LaunchedEffect(token, userId) {
         while (true) {
             loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
-            try {
-                val pendingOrders = Backend.loadRows(
-                    "/rest/v1/deposits?select=id,payment_id&user_id=eq.$userId&status=eq.pending&payment_id=not.is.null&order=created_at.desc&limit=10",
-                    token
-                )
-                for (i in 0 until pendingOrders.length()) {
-                    val orderId = pendingOrders.getJSONObject(i).optString("payment_id")
-                    if (!orderId.startsWith("ESX")) continue
-                    try {
-                        val checked = JSONObject(
-                            Backend.requestAsync(
-                                "/functions/v1/tranzupi-payments",
-                                token,
-                                "POST",
-                                JSONObject().put("action", "check_status").put("order_id", orderId)
-                            )
-                        )
-                        val state = checked.optString("state")
-                        if (state == "SUCCESS") {
-                            pendingOrderId = ""
-                            amount = ""
-                            depositStep = 1
-                            note = "Payment successful! Wallet automatically credited."
-                            loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
-                            reloadLedger()
-                            onRefresh()
-                        } else if (state == "FAILURE") {
-                            pendingOrderId = ""
-                            note = "TranzUPI payment failed or expired. No wallet amount was added."
-                            loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
-                        } else if (pendingOrderId.isBlank()) {
-                            pendingOrderId = orderId
-                        }
-                    } catch (_: Exception) { }
-                }
-            } catch (_: Exception) { }
             reloadLedger()
             delay(10_000L)
         }
@@ -2138,6 +2101,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                     scope.launch {
                                         if (numeric < 10) { note = "Minimum deposit ₹10 hai."; return@launch }
                                         if (numeric > 5000) { note = "Maximum deposit ₹5,000 hai."; return@launch }
+                                        if (utr.trim().isBlank()) { note = "UTR compulsory hai. Payment ka UTR enter karein."; return@launch }
                                         busy = true; note = "Submitting deposit request..."
                                         try {
                                             val body = JSONObject().put("user_id", userId).put("amount", numeric)
@@ -2251,210 +2215,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
         if (note.isNotBlank()) Text(note, color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
     }
 
-    // Premium edge-to-edge deposit payment screen.
-    if (tab == "DEPOSIT" && depositStep == 2) {
-        Dialog(
-            onDismissRequest = { if (!busy) { depositStep = 1; note = "" } },
-            properties = DialogProperties(usePlatformDefaultWidth = false)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        androidx.compose.ui.graphics.Brush.radialGradient(
-                            colors = listOf(Color(0xFF20233B), Color(0xFF11131D), Black),
-                            radius = 1250f
-                        )
-                    )
-                    .border(
-                        2.dp,
-                        androidx.compose.ui.graphics.Brush.sweepGradient(
-                            listOf(
-                                Color(0xFF00E5FF), Color(0xFF7C4DFF), Color(0xFFFF2D95),
-                                Color(0xFFFFC107), Color(0xFF00E5FF)
-                            )
-                        ),
-                        RoundedCornerShape(0.dp)
-                    )
-            ) {
-                // Subtle RGB light rails along both screen edges.
-                Box(
-                    Modifier
-                        .align(Alignment.CenterStart)
-                        .fillMaxHeight()
-                        .width(3.dp)
-                        .background(
-                            androidx.compose.ui.graphics.Brush.verticalGradient(
-                                listOf(Color(0xFF00E5FF), Color(0xFF9C55FF), Color(0xFFFF3D9A), Gold)
-                            )
-                        )
-                )
-                Box(
-                    Modifier
-                        .align(Alignment.CenterEnd)
-                        .fillMaxHeight()
-                        .width(3.dp)
-                        .background(
-                            androidx.compose.ui.graphics.Brush.verticalGradient(
-                                listOf(Gold, Color(0xFFFF3D9A), Color(0xFF9C55FF), Color(0xFF00E5FF))
-                            )
-                        )
-                )
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 20.dp, vertical = 18.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedButton(
-                            onClick = { if (!busy) { depositStep = 1; note = "" } },
-                            enabled = !busy,
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Gold),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = 0.65f))
-                        ) { Text("← BACK", fontWeight = FontWeight.Bold) }
-                        Spacer(Modifier.weight(1f))
-                        Text("ESPORTIX", color = Gold, fontWeight = FontWeight.Black, fontSize = 17.sp)
-                    }
 
-                    Text(
-                        "SECURE PAYMENT",
-                        color = Color.White,
-                        fontSize = 23.sp,
-                        fontWeight = FontWeight.Black,
-                        modifier = Modifier.padding(top = 22.dp)
-                    )
-                    Text(
-                        "Complete your deposit safely through TranzUPI. Wallet credit happens automatically after server verification.",
-                        color = Muted,
-                        fontSize = 12.sp,
-                        lineHeight = 18.sp,
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
-                    Card(
-                        modifier = Modifier.fillMaxWidth().padding(top = 22.dp),
-                        shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF191919))
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(20.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text("DEPOSIT AMOUNT", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            Text("₹${"%.2f".format(total)}", color = Gold, fontSize = 30.sp, fontWeight = FontWeight.Black)
-                            Text("No deposit fee · Min ₹10 · Max ₹5,000", color = Muted, fontSize = 11.sp)
-                        }
-                    }
-
-                    Button(
-                        onClick = {
-                            scope.launch {
-                                if (numeric < 10 || numeric > 5000) {
-                                    note = "Deposit amount ₹10 se ₹5,000 ke beech hona chahiye."
-                                    return@launch
-                                }
-                                busy = true
-                                note = "Creating secure payment..."
-                                try {
-                                    val response = Backend.requestAsync(
-                                        "/functions/v1/tranzupi-payments",
-                                        token,
-                                        "POST",
-                                        JSONObject().put("action", "create_order").put("amount", numeric)
-                                    )
-                                    val order = JSONObject(response)
-                                    val paymentUrl = order.optString("payment_url")
-                                    val orderId = order.optString("order_id")
-                                    if (paymentUrl.isBlank() || orderId.isBlank()) {
-                                        throw IOException("TranzUPI did not return a valid payment link.")
-                                    }
-                                    pendingOrderId = orderId
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(paymentUrl)))
-                                    note = "Payment page opened. Payment complete karke app mein wapas aao; wallet automatically update hoga."
-                                } catch (e: Exception) {
-                                    note = e.message ?: "Unable to start TranzUPI payment."
-                                } finally {
-                                    busy = false
-                                }
-                            }
-                        },
-                        enabled = !busy,
-                        modifier = Modifier.fillMaxWidth().padding(top = 20.dp).height(54.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)
-                    ) {
-                        Text(if (busy) "PLEASE WAIT..." else "PAY ₹${"%.2f".format(total)} WITH TRANZUPI", fontWeight = FontWeight.Black)
-                    }
-                    if (note.isNotBlank()) {
-                        Text(
-                            note,
-                            color = if (note.contains("expired", ignoreCase = true) || note.contains("renew", ignoreCase = true) || note.contains("could not be created", ignoreCase = true)) Color(0xFFFF7777) else Gold,
-                            fontSize = 12.sp,
-                            lineHeight = 17.sp,
-                            modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
-                        )
-                    }
-
-                    if (pendingOrderId.isNotBlank()) {
-                        OutlinedButton(
-                            onClick = {
-                                scope.launch {
-                                    busy = true
-                                    try {
-                                        val checked = JSONObject(
-                                            Backend.requestAsync(
-                                                "/functions/v1/tranzupi-payments",
-                                                token,
-                                                "POST",
-                                                JSONObject().put("action", "check_status").put("order_id", pendingOrderId)
-                                            )
-                                        )
-                                        when (checked.optString("state")) {
-                                            "SUCCESS" -> {
-                                                note = "Payment successful! Wallet automatically credited."
-                                                pendingOrderId = ""
-                                                amount = ""
-                                                depositStep = 1
-                                                loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
-                                                reloadLedger()
-                                                onRefresh()
-                                            }
-                                            "FAILURE" -> {
-                                                note = "Payment failed or expired. Wallet was not credited."
-                                                pendingOrderId = ""
-                                            }
-                                            else -> note = "Payment abhi pending hai. Thodi der baad check hoga."
-                                        }
-                                    } catch (e: Exception) {
-                                        note = e.message ?: "Payment status check failed."
-                                    } finally {
-                                        busy = false
-                                    }
-                                }
-                            },
-                            enabled = !busy,
-                            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Gold)
-                        ) {
-                            Text("CHECK PAYMENT STATUS")
-                        }
-                    }
-
-                    Text(
-                        "Payment status TranzUPI server se verify hota hai. Sirf verified SUCCESS par wallet credit hoga.",
-                        color = Muted,
-                        fontSize = 10.sp,
-                        lineHeight = 15.sp,
-                        modifier = Modifier.padding(top = 14.dp, bottom = 12.dp)
-                    )
-                }
-            }
-        }
-    }
 }
 
 private suspend fun loadWalletHistory(token: String, userId: String, updateDeposits: (List<JSONObject>) -> Unit, updateWithdrawals: (List<JSONObject>) -> Unit) {
