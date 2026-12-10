@@ -279,7 +279,7 @@ private object Backend {
         client.newCall(builder.build()).execute().use { response ->
             val text = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                val message = try { JSONObject(text).optString("message", text) } catch (_: Exception) { text }
+                val message = try { val errorJson = JSONObject(text); errorJson.optString("message").ifBlank { errorJson.optString("error").ifBlank { text } } } catch (_: Exception) { text }
                 throw IOException(message.ifBlank { "Server error ${response.code}" })
             }
             return text
@@ -2388,6 +2388,15 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)
                     ) {
                         Text(if (busy) "PLEASE WAIT..." else "PAY ₹${"%.2f".format(total)} WITH TRANZUPI", fontWeight = FontWeight.Black)
+                    }
+                    if (note.isNotBlank()) {
+                        Text(
+                            note,
+                            color = if (note.contains("expired", ignoreCase = true) || note.contains("renew", ignoreCase = true) || note.contains("could not be created", ignoreCase = true)) Color(0xFFFF7777) else Gold,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
+                            modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
+                        )
                     }
 
                     if (pendingOrderId.isNotBlank()) {
