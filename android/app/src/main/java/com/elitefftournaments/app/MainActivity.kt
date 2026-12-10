@@ -574,12 +574,11 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
-                    Box(
-                        Modifier.size(64.dp).background(Color(0xFF20C866), RoundedCornerShape(50)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("☎", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Black)
-                    }
+                    Image(
+                        painterResource(com.elitefftournaments.app.R.drawable.ic_whatsapp_community),
+                        contentDescription = "WhatsApp logo",
+                        modifier = Modifier.size(64.dp)
+                    )
                     Text("Join the Community", color = Color.White, fontWeight = FontWeight.Black)
                     Text("Skills", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
