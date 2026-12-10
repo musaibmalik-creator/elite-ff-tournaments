@@ -2185,6 +2185,30 @@ async function loadAdminRequestNotifications(){
  box.innerHTML=data.map(item=>{const fresh=!item.read_at;const fallback=item.notification_type==="deposit_request"?"New Deposit Request":item.notification_type==="withdrawal_request"?"New Withdrawal Request":"Admin Notification";return '<article class="admin-notification-item '+(fresh?'unread':'')+'"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><strong>'+escapeHtml(item.title||fallback)+'</strong><small>'+new Date(item.created_at).toLocaleString("en-IN")+'</small></div><p>'+escapeHtml(item.body||'Open the relevant admin section to review.')+'</p>'+(fresh?'<button type="button" data-admin-alert-read="'+escapeHtml(item.id)+'">Mark as read</button>':'<small style="display:block;margin-top:8px;color:#6ee7b7">✓ Read</small>')+'</article>';}).join("");
  box.querySelectorAll("[data-admin-alert-read]").forEach(btn=>btn.addEventListener("click",async()=>{btn.disabled=true;const {error:e}=await supabase.from("user_notifications").update({read_at:new Date().toISOString()}).eq("id",btn.dataset.adminAlertRead).eq("user_id",activeAdminUserId);if(e){btn.disabled=false;btn.textContent="Retry";return;}await loadAdminRequestNotifications();}));
 }
+async function removeLegacyAdminPhonePush(){
+  if(!("serviceWorker" in navigator))return;
+  try{
+    const registrations=await navigator.serviceWorker.getRegistrations();
+    const legacy=registrations.find(reg=>[reg.active,reg.waiting,reg.installing].some(worker=>worker?.scriptURL?.endsWith("/firebase-messaging-sw.js")));
+    if(!legacy)return;
+    try{
+      const [appModule,messagingModule]=await Promise.all([
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js")
+      ]);
+      const config={apiKey:"AIzaSyDH055Cqyc7dZtyxQ0DHRuXFlS-61FXjN4",authDomain:"elite-ff-tournaments01.firebaseapp.com",projectId:"elite-ff-tournaments01",storageBucket:"elite-ff-tournaments01.firebasestorage.app",messagingSenderId:"1024385083938",appId:"1:1024385083938:web:76cecdcd53fddc1689387b"};
+      const app=appModule.getApps().length?appModule.getApp():appModule.initializeApp(config);
+      const messaging=messagingModule.getMessaging(app);
+      const token=await messagingModule.getToken(messaging,{vapidKey:"BGA82j_Z3KaljfnWWBD9memXaibpS8ksF0JYnujXaR1E8y3TuptBionBWUf9frwn4mQaKRxsr287M_wg1zK1rL4",serviceWorkerRegistration:legacy});
+      if(token){
+        await messagingModule.deleteToken(messaging);
+        await supabase.from("push_subscriptions").delete().eq("user_id",activeAdminUserId).eq("fcm_token",token);
+      }
+    }catch(cleanupError){console.warn("Legacy admin phone push cleanup:",cleanupError);}
+    await legacy.unregister();
+  }catch(error){console.warn("Legacy admin service worker cleanup:",error);}
+}
+
 function bindAdminNotificationBell(){
  const bell=$("adminNotificationsBell"),panel=$("adminNotificationsDropdown");if(!bell||!panel||bell.dataset.bound)return;bell.dataset.bound="1";
  bell.addEventListener("click",async()=>{const opening=panel.classList.contains("hidden");panel.classList.toggle("hidden",!opening);bell.setAttribute("aria-expanded",String(opening));if(opening)await loadAdminRequestNotifications();});
@@ -3728,6 +3752,7 @@ async function showDashboard(user){
 
 
   activeAdminUserId=user.id;
+  removeLegacyAdminPhonePush();
 
   /* Show dashboard */
 
