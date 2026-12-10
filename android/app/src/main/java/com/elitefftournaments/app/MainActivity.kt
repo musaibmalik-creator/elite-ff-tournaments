@@ -2284,7 +2284,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                             border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = 0.65f))
                         ) { Text("← BACK", fontWeight = FontWeight.Bold) }
                         Spacer(Modifier.weight(1f))
-                        Text("ESPORTIX", color = Gold, fontWeight = FontWeight.Black, fontSize = 17.sp)
+                        Text("ESPORTX", color = Gold, fontWeight = FontWeight.Black, fontSize = 17.sp)
                     }
 
                     Text(
