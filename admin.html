@@ -598,6 +598,9 @@ button:disabled{
     rgba(0,0,0,.22);
 }
 
+.tournament-image-preview{margin:8px 0 14px;padding:10px;border:1px dashed rgba(214,169,46,.45);border-radius:14px;background:rgba(0,0,0,.18);color:var(--muted);font-size:12px;text-align:center;min-height:54px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.tournament-image-preview img{display:block;width:100%;max-height:210px;object-fit:cover;border-radius:10px}
+.tournament-card-image{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:12px;margin:12px 0}
 .tournament-card h3{
   margin:12px 0 8px;
 }
@@ -1526,6 +1529,11 @@ button:focus-visible{
       placeholder="Description"
     ></textarea>
 
+    <label for="tournamentImage" style="display:block;margin-top:14px;font-weight:700;color:#f4d477">🖼️ Tournament Poster / Image (Optional)</label>
+    <input id="tournamentImage" type="file" accept="image/jpeg,image/png,image/webp">
+    <div id="tournamentImagePreview" class="tournament-image-preview">No tournament image selected</div>
+    <small style="display:block;color:var(--muted);margin:-2px 0 12px">JPG, PNG or WEBP · Maximum 5 MB</small>
+
     <input
       id="entryFee"
       type="number"
@@ -1966,6 +1974,7 @@ document.getElementById(id);
 ===================================================== */
 
 let editingTournamentId = null;
+let currentTournamentImageUrl = "";
 let editingPlayerId = null;
 
 let adminDepositRealtimeChannel = null;
@@ -3602,6 +3611,56 @@ $("backButton")
    TOURNAMENT FORM
 ===================================================== */
 
+function renderTournamentImagePreview(url){
+  const preview = $("tournamentImagePreview");
+  if(!preview) return;
+  preview.replaceChildren();
+  if(!url){
+    preview.textContent = "No tournament image selected";
+    return;
+  }
+  const image = document.createElement("img");
+  image.src = url;
+  image.alt = "Tournament poster preview";
+  preview.appendChild(image);
+}
+
+async function uploadTournamentImage(){
+  const file = $("tournamentImage")?.files?.[0];
+  if(!file) return {url: currentTournamentImageUrl || null};
+  const allowedTypes = ["image/jpeg","image/png","image/webp"];
+  if(!allowedTypes.includes(file.type)) return {error:"Only JPG, PNG or WEBP images are allowed."};
+  if(file.size > 5 * 1024 * 1024) return {error:"Image size 5 MB se kam honi chahiye."};
+
+  const extension = file.type === "image/png" ? "png" : (file.type === "image/webp" ? "webp" : "jpg");
+  const filePath = "tournaments/" + Date.now() + "-" + crypto.randomUUID() + "." + extension;
+  const {error} = await supabase.storage.from("tournament-images").upload(filePath,file,{
+    cacheControl:"3600",
+    upsert:false,
+    contentType:file.type
+  });
+  if(error) return {error:"Image upload failed: " + error.message};
+
+  const {data} = supabase.storage.from("tournament-images").getPublicUrl(filePath);
+  currentTournamentImageUrl = data.publicUrl;
+  return {url:currentTournamentImageUrl};
+}
+
+$("tournamentImage").addEventListener("change",function(){
+  const file = this.files?.[0];
+  if(!file){
+    renderTournamentImagePreview(currentTournamentImageUrl);
+    return;
+  }
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 5*1024*1024){
+    renderTournamentImagePreview("");
+    showMessage($("tournamentMessage"),"JPG, PNG ya WEBP image select karein (maximum 5 MB).");
+    this.value = "";
+    return;
+  }
+  renderTournamentImagePreview(URL.createObjectURL(file));
+});
+
 function getTournamentForm(){
 
   const selectedMode =
@@ -3737,9 +3796,15 @@ async function createTournament(){
 
   showMessage(
     $("tournamentMessage"),
-    "Creating tournament..."
+    "Uploading image and creating tournament..."
   );
 
+  const imageUpload = await uploadTournamentImage();
+  if(imageUpload.error){
+    showMessage($("tournamentMessage"),imageUpload.error);
+    return;
+  }
+  if(imageUpload.url) value.image_url = imageUpload.url;
 
   const {data,error} = await supabase
     .from("tournaments")
@@ -3933,6 +3998,8 @@ function tournamentCard(t){
         )}
       </span>
 
+      ${t.image_url ? '<img class="tournament-card-image" src="' + escapeHtml(t.image_url) + '" alt="Tournament poster" loading="lazy">' : ""}
+
       <h3>
         🏆
         ${escapeHtml(
@@ -4071,6 +4138,8 @@ async function(id){
 
 
   editingTournamentId = id;
+  currentTournamentImageUrl = data.image_url || "";
+  renderTournamentImagePreview(currentTournamentImageUrl);
 
 
   $("formTitle").textContent =
@@ -4185,6 +4254,13 @@ async function updateTournament(){
     return;
 
   }
+
+  const imageUpload = await uploadTournamentImage();
+  if(imageUpload.error){
+    showMessage($("tournamentMessage"),imageUpload.error);
+    return;
+  }
+  value.image_url = imageUpload.url || currentTournamentImageUrl || null;
 
   const roomDetails = {
 
@@ -4327,6 +4403,9 @@ $("cancelEditButton")
 function resetTournamentForm(){
 
   editingTournamentId = null;
+  currentTournamentImageUrl = "";
+  if($("tournamentImage")) $("tournamentImage").value = "";
+  renderTournamentImagePreview("");
 
   $("formTitle")
     .textContent =
