@@ -6294,6 +6294,7 @@ let monitoringDepositCache=[];
 let monitoringWithdrawalCache=[];
 let monitoringTournamentCache=[];
 let monitoringNotificationCache=[];
+let monitoringDeliveryCache=[];
 
 function monitoringCsv(name, rows){
   if(!rows || !rows.length){alert("No records available to export.");return;}
@@ -6319,10 +6320,11 @@ async function loadMonitoringCenter(){
     supabase.from("tournament_entries").select("id,tournament_id,user_id,status,created_at").limit(3000),
     supabase.from("user_notifications").select("id,user_id,notification_type,created_at,read_at").gte("created_at",new Date(Date.now()-30*86400000).toISOString()).limit(5000),
     supabase.from("push_subscriptions").select("id,user_id,updated_at").limit(2000),
+    supabase.from("notification_delivery_log").select("id,user_id,notification_type,title,delivery_status,error_message,attempted_at").gte("attempted_at",new Date(Date.now()-30*86400000).toISOString()).order("attempted_at",{ascending:false}).limit(5000),
     supabase.from("admin_activity_log").select("id,table_name,record_id,operation,actor_id,actor_role,changed_fields,created_at").eq("actor_role","admin").order("created_at",{ascending:false}).limit(150)
   ]);
-  const [users,deposits,withdrawals,tournaments,entries,notifications,push,audit]=results;
-  const failed=[users,deposits,withdrawals,tournaments,entries,notifications,push,audit].filter(x=>x.error);
+  const [users,deposits,withdrawals,tournaments,entries,notifications,push,delivery,audit]=results;
+  const failed=[users,deposits,withdrawals,tournaments,entries,notifications,push,delivery,audit].filter(x=>x.error);
   if(users.error){if(status)status.textContent="User metrics error: "+users.error.message;return;}
   monitoringUsersCache=users.data||[];
   adminWalletProfiles=monitoringUsersCache;
@@ -6331,6 +6333,7 @@ async function loadMonitoringCenter(){
   monitoringWithdrawalCache=withdrawals.data||[];
   monitoringTournamentCache=tournaments.data||[];
   monitoringNotificationCache=notifications.data||[];
+  monitoringDeliveryCache=delivery.data||[];
   monitoringAuditCache=audit.data||[];
   const entriesRows=entries.data||[];
   const online=monitoringUsersCache.filter(adminUserOnline).length;
@@ -6379,7 +6382,9 @@ async function loadMonitoringCenter(){
   const unread=monitoringNotificationCache.length-read;
   const activePush=(push.data||[]).length;
   const uniquePush=new Set((push.data||[]).map(x=>x.user_id)).size;
-  $("monitoringNotificationReport").innerHTML='<div class="payment-history-stats"><div class="payment-history-stat"><small>In-app notifications · 30 days</small><strong>'+monitoringNotificationCache.length+'</strong></div><div class="payment-history-stat"><small>Read</small><strong>'+read+'</strong></div><div class="payment-history-stat"><small>Unread</small><strong>'+unread+'</strong></div><div class="payment-history-stat"><small>Registered push devices</small><strong>'+activePush+'</strong></div><div class="payment-history-stat"><small>Users with push token</small><strong>'+uniquePush+'</strong></div></div>';
+  const fcmAccepted=monitoringDeliveryCache.filter(x=>x.delivery_status==="accepted_by_fcm").length;
+  const fcmFailed=monitoringDeliveryCache.filter(x=>x.delivery_status==="failed").length;
+  $("monitoringNotificationReport").innerHTML='<div class="payment-history-stats"><div class="payment-history-stat"><small>In-app notifications · 30 days</small><strong>'+monitoringNotificationCache.length+'</strong></div><div class="payment-history-stat"><small>Read</small><strong>'+read+'</strong></div><div class="payment-history-stat"><small>Unread</small><strong>'+unread+'</strong></div><div class="payment-history-stat"><small>Registered push devices</small><strong>'+activePush+'</strong></div><div class="payment-history-stat"><small>Users with push token</small><strong>'+uniquePush+'</strong></div><div class="payment-history-stat"><small>FCM accepted · 30 days</small><strong>'+fcmAccepted+'</strong></div><div class="payment-history-stat"><small>FCM failed · 30 days</small><strong>'+fcmFailed+'</strong></div></div><h3>Recent push attempts</h3>'+(monitoringDeliveryCache.length?monitoringDeliveryCache.slice(0,30).map(x=>'<div class="payment-history-card" style="margin:6px 0"><strong>'+escapeHtml(x.delivery_status==="accepted_by_fcm"?"FCM ACCEPTED":"FAILED")+' · '+escapeHtml(x.notification_type)+'</strong><div>'+escapeHtml(x.title)+'</div><small>'+escapeHtml(adminDate(x.attempted_at))+' · User '+escapeHtml(x.user_id||"-")+'</small>'+(x.error_message?'<div style="color:#fca5a5;font-size:12px">'+escapeHtml(x.error_message)+'</div>':"")+'</div>').join(""):'<div class="message">No push attempts logged in the last 30 days.</div>');
 
   renderMonitoringUsers();
   renderMonitoringAudit();
