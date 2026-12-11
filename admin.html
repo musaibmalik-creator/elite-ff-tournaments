@@ -10,7 +10,7 @@
 >
 
 <meta name="theme-color" content="#08090d">
-<meta name="description" content="Elite FF Tournaments secure admin workspace.">
+<meta name="description" content="ESPORTX secure admin workspace.">
 <meta name="robots" content="noindex,nofollow">
 <meta name="application-name" content="Elite FF Admin">
 <link rel="manifest" href="/admin-manifest.webmanifest">
@@ -1147,7 +1147,7 @@ button:focus-visible{
 
 <div id="loginCard" class="card">
 
-  <h1>⚡ Elite FF Tournaments</h1>
+  <h1>⚡ ESPORTX</h1>
 
   <h2>Admin Login</h2>
 
@@ -1184,7 +1184,7 @@ button:focus-visible{
 
 
 <div id="adminResetRequestCard" class="card hidden">
-  <h1>⚡ Elite FF Tournaments</h1>
+  <h1>⚡ ESPORTX</h1>
   <h2>Reset Admin Password</h2>
   <p style="color:#aaa;margin:10px 0 18px;">Enter your registered Admin email. We will send a secure reset link.</p>
   <input id="adminResetEmail" type="email" placeholder="Admin Email">
@@ -1194,7 +1194,7 @@ button:focus-visible{
 </div>
 
 <div id="adminSetPasswordCard" class="card hidden">
-  <h1>⚡ Elite FF Tournaments</h1>
+  <h1>⚡ ESPORTX</h1>
   <h2>Set New Password</h2>
   <p style="color:#aaa;margin:10px 0 18px;">Create a new password for your Admin account.</p>
   <input id="adminNewPassword" type="password" placeholder="New Password" autocomplete="new-password">
@@ -1213,7 +1213,7 @@ button:focus-visible{
     <div class="admin-brand">
       <div class="admin-brand-mark">ELITE</div>
       <div>
-        <div class="admin-eyebrow">ELITE FF TOURNAMENTS</div>
+        <div class="admin-eyebrow">ESPORTX</div>
         <h1>Admin Control Center</h1>
         <p>Manage your tournaments, players and payments</p>
       </div>
@@ -1301,7 +1301,7 @@ button:focus-visible{
   </div>
 
   <div class="admin-footer-note">
-    <span>⚡</span> Elite FF Tournaments <span class="footer-separator">•</span> Admin Workspace
+    <span>⚡</span> ESPORTX <span class="footer-separator">•</span> Admin Workspace
   </div>
 
 </div>
@@ -2292,7 +2292,7 @@ function renderAdminAllUsers(){
       +'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">'
       +'<strong style="font-size:17px">'+escapeHtml(p.display_name||p.ff_name||"Player")+'</strong>'
       +'<span style="color:'+(isOnline?'#4ade80':'#f87171')+';font-size:12px;font-weight:800">'+(isOnline?'● ONLINE':'● OFFLINE')+'</span></div>'
-      +'<div style="color:#fbbf24;font-size:16px;font-weight:900;letter-spacing:1px;margin-top:8px">🆔 ESPORTIX UID: '+escapeHtml(p.public_uid||"Not assigned")+'</div>'
+      +'<div style="color:#fbbf24;font-size:16px;font-weight:900;letter-spacing:1px;margin-top:8px">🆔 ESPORTX UID: '+escapeHtml(p.public_uid||"Not assigned")+'</div>'
       +'<div style="color:#cbd5e1;font-size:13px;overflow-wrap:anywhere;margin-top:8px">✉ '+escapeHtml(p.email||"Email unavailable")+'</div>'
       +'<div style="color:#cbd5e1;font-size:13px;margin-top:5px">🎮 Game Name: '+escapeHtml(p.ff_name||"Not added")+'</div>'
       +'<div style="color:#cbd5e1;font-size:13px;margin-top:5px">🆔 FF UID: '+escapeHtml(p.ff_uid||"Not added")+'</div>'
@@ -3954,7 +3954,7 @@ async function createTournament(){
         type: "broadcast",
         category: "tournament",
         title: "🏆 New Tournament Available!",
-        body: (value.name || "A new tournament") + " is now open. Join from Elite FF Tournaments."
+        body: (value.name || "A new tournament") + " is now open. Join from ESPORTX."
       }
     });
     if(notificationError) {
@@ -5837,7 +5837,7 @@ function filterAdminDeposits(){
         <div class="payment-history-row"><span>Wallet credit</span><strong>₹${Number(deposit.amount||0).toFixed(2)}</strong></div>
         <div class="payment-history-row"><span>Total paid</span><span>₹${Number(deposit.paid_amount??deposit.amount??0).toFixed(2)}</span></div>
         <div class="payment-history-row"><span>Player</span><span>${escapeHtml(deposit.player_profile?.display_name||deposit.player_profile?.ff_name||"Player")}</span></div>
-        <div class="payment-history-row"><span>ESPORTIX UID</span><strong style="color:#fbbf24;font-size:18px;letter-spacing:1px">${escapeHtml(deposit.player_profile?.public_uid||"Not assigned")}</strong></div>
+        <div class="payment-history-row"><span>ESPORTX UID</span><strong style="color:#fbbf24;font-size:18px;letter-spacing:1px">${escapeHtml(deposit.player_profile?.public_uid||"Not assigned")}</strong></div>
         <div class="payment-history-row"><span>Gmail</span><span>${escapeHtml(deposit.player_profile?.email||"Email unavailable")}</span></div>
         ${deposit.player_profile?.ff_uid?'<div class="payment-history-row"><span>Free Fire UID</span><span>'+escapeHtml(deposit.player_profile.ff_uid)+'</span></div>':""}
         <div class="payment-history-row"><span>UTR / Transaction ID</span><span>${escapeHtml(deposit.utr||deposit.transaction_id||"-")}</span></div>
