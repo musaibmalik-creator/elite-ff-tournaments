@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -1501,6 +1502,30 @@ private fun TournamentPoster(mode: String) {
 }
 
 @Composable
+private fun TournamentUploadedImage(url: String, modifier: Modifier = Modifier) {
+    val bitmap by produceState<Bitmap?>(initialValue = null, key1 = url) {
+        value = if (url.isBlank()) null else withContext(Dispatchers.IO) {
+            try {
+                val request = Request.Builder().url(url).get().build()
+                OkHttpClient().newCall(request).execute().use { response ->
+                    if (response.isSuccessful) response.body?.byteStream()?.use { BitmapFactory.decodeStream(it) } else null
+                }
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap!!.asImageBitmap(),
+            contentDescription = "Tournament poster",
+            contentScale = ContentScale.Crop,
+            modifier = modifier
+        )
+    }
+}
+
+@Composable
 private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
     matches: List<JSONObject>, busy: Boolean, token: String, userId: String, playerName: String, playerUid: String, modeFilter: String,
     openTournamentId: String?, onTournamentOpened: () -> Unit,
@@ -1748,6 +1773,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                     Column {
                         Box(Modifier.fillMaxWidth().height(145.dp)) {
                             TournamentPoster(match.optString("sport"))
+                            TournamentUploadedImage(match.optString("image_url"), Modifier.fillMaxSize())
                             Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0xDD000000)))))
                             Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
                                 Text(presentation.banner, color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Black)
@@ -1811,6 +1837,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                             Column(Modifier.padding(14.dp)) {
                                 Box(Modifier.fillMaxWidth().height(132.dp).clip(RoundedCornerShape(11.dp))) {
                                     TournamentPoster(selected.optString("sport"))
+                                    TournamentUploadedImage(selected.optString("image_url"), Modifier.fillMaxSize())
                                     Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0xDD000000)))))
                                     Text(tournamentPresentation(selected.optString("sport")).banner, color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Black, modifier = Modifier.align(Alignment.BottomStart).padding(12.dp))
                                 }
