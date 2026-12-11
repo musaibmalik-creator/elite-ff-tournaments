@@ -139,7 +139,7 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, status });
     }
 
-    if (action !== "send" || isAdmin) return json({ error: "Invalid support action" }, 400);
+    if (action !== "send") return json({ error: "Invalid support action" }, 400);
     const message = String(body.message || "").trim();
     if (!message || message.length > 1000) return json({ error: "Message must be 1–1000 characters" }, 400);
 
