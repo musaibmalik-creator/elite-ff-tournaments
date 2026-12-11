@@ -1129,6 +1129,7 @@ button:focus-visible{
 .payment-proof-link{background:#1b4d3d;color:#a7f3d0}
 @media(max-width:480px){.payment-history-stats{grid-template-columns:1fr 1fr}.payment-history-tools{grid-template-columns:1fr}.payment-history-stat strong{font-size:16px}}
 
+.support-admin-layout{display:grid;grid-template-columns:minmax(230px, .8fr) minmax(0,1.4fr);gap:14px;margin-top:14px}.support-admin-messages{height:48vh;min-height:260px;max-height:560px;overflow:auto;padding:12px;margin:10px 0;border:1px solid #303741;border-radius:14px;background:#0c1017;display:flex;flex-direction:column;gap:9px}.support-inbox-item{padding:13px;border:1px solid #343943;border-radius:13px;background:#141820;text-align:left;cursor:pointer}.support-inbox-item.active{border-color:#d6a92e;background:#211b0d}.support-inbox-item strong{display:block;color:#f8fafc}.support-inbox-item small{display:block;color:#9ca3af;margin-top:5px;line-height:1.4}.support-chat-bubble{max-width:92%;padding:10px 12px;border-radius:12px;background:#202631;color:#f8fafc;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}.support-chat-bubble.user{align-self:flex-end;background:#3b2d06}.support-chat-bubble.admin{align-self:flex-end;background:#123c2b}.support-chat-bubble small{display:block;color:#d6b75c;font-size:9px;font-weight:800;margin-bottom:5px}@media(max-width:720px){.support-admin-layout{grid-template-columns:1fr}.support-admin-messages{height:42vh}}
 </style>
 
 </head>
@@ -1288,6 +1289,9 @@ button:focus-visible{
     <button id="openLeaderboardButton" class="admin-action" type="button">
       <span class="action-icon">🏅</span><span class="action-copy"><strong>Leaderboard</strong><small>View all-time player rankings and stats</small></span><span class="action-arrow">›</span>
     </button>
+    <button id="openSupportInboxButton" class="admin-action action-gold" type="button">
+      <span class="action-icon">🎧</span><span class="action-copy"><strong>Customer Support Inbox</strong><small>All user chats, payment complaints and admin replies</small></span><span class="action-arrow">›</span>
+    </button>
     <button id="openNotificationsButton" class="admin-action" type="button">
       <span class="action-icon">🔔</span><span class="action-copy"><strong>Notifications</strong><small>Send announcements to users</small></span><span class="action-arrow">›</span>
     </button>
@@ -1437,6 +1441,40 @@ button:focus-visible{
     <div id="leaderboardSummary" class="message">Loading leaderboard...</div>
     <div id="adminLeaderboardList"></div>
     <button id="refreshLeaderboardButton" class="secondary" type="button">↻ Refresh Leaderboard</button>
+  </div>
+</div>
+
+<!-- =====================================================
+     ESPORTX CUSTOMER SUPPORT INBOX
+===================================================== -->
+<div id="supportInboxSection" class="hidden">
+  <div class="card">
+    <div class="top">
+      <h1>🎧 Customer Support Inbox</h1>
+      <button id="backSupportInboxButton" class="secondary" type="button">← Back</button>
+    </div>
+    <p class="info">Yahan users aur ESPORTX Support ke darmiyan complete chat history dikhegi. Deposit/withdrawal complaints automatically admin review ke liye mark hoti hain.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+      <button id="refreshSupportInboxButton" class="secondary" type="button" style="width:auto">↻ Refresh</button>
+      <span id="supportInboxSummary" class="message" style="margin:0;flex:1">Loading conversations...</span>
+    </div>
+    <div class="support-admin-layout">
+      <div>
+        <h3>All Conversations</h3>
+        <div id="supportConversationList" style="display:grid;gap:9px">Loading...</div>
+      </div>
+      <div>
+        <div id="supportConversationHeader" class="message">Select a user conversation to view the complete chat.</div>
+        <div id="supportAdminMessages" class="support-admin-messages"></div>
+        <textarea id="supportAdminReply" maxlength="4000" rows="3" placeholder="Write a reply to this user..." style="width:100%;box-sizing:border-box"></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="sendSupportAdminReplyButton" type="button" style="flex:1">SEND ADMIN REPLY</button>
+          <button id="resolveSupportConversationButton" class="successButton" type="button" style="flex:1">✓ MARK RESOLVED</button>
+          <button id="reopenSupportConversationButton" class="secondary" type="button" style="flex:1">REOPEN</button>
+        </div>
+        <div id="supportAdminMessage" class="message"></div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -3025,6 +3063,7 @@ function hideSections(){
     .classList.add("hidden");
 
   if($("playerBanSection")) $("playerBanSection").classList.add("hidden");
+  if($("supportInboxSection")) $("supportInboxSection").classList.add("hidden");
 
 }
 
@@ -6074,6 +6113,113 @@ $("sendNotificationButton").addEventListener("click",async()=>{
   }
   showMessage($("notificationMessage"),resultText,(data?.pushFailed||0)===0);
 });
+
+/* =====================================================
+   ESPORTX CUSTOMER SUPPORT INBOX
+===================================================== */
+let activeSupportConversationId = null;
+let adminSupportRows = [];
+let adminSupportProfiles = new Map();
+
+function supportStatusLabel(status){
+  return status==="needs_admin"?"NEEDS ADMIN":status==="closed"?"RESOLVED":"OPEN";
+}
+async function loadSupportInbox(){
+  const list=$("supportConversationList");
+  if(!list)return;
+  list.textContent="Loading conversations...";
+  const {data,error}=await supabase.from("support_conversations")
+    .select("id,user_id,status,subject,created_at,last_message_at,escalated_at")
+    .order("last_message_at",{ascending:false}).limit(200);
+  if(error){list.textContent="Support inbox error: "+error.message;return;}
+  adminSupportRows=data||[];
+  const userIds=[...new Set(adminSupportRows.map(row=>row.user_id).filter(Boolean))];
+  adminSupportProfiles=new Map();
+  if(userIds.length){
+    const {data:profiles}=await supabase.from("profiles")
+      .select("id,display_name,ff_name,ff_uid,public_uid,email").in("id",userIds);
+    (profiles||[]).forEach(profile=>adminSupportProfiles.set(profile.id,profile));
+  }
+  const pending=adminSupportRows.filter(row=>row.status==="needs_admin").length;
+  $("supportInboxSummary").textContent=adminSupportRows.length+" total chats · "+pending+" need admin review";
+  if(!adminSupportRows.length){list.innerHTML='<div class="message">No support conversations yet.</div>';return;}
+  list.innerHTML=adminSupportRows.map(row=>{
+    const profile=adminSupportProfiles.get(row.user_id)||{};
+    const active=row.id===activeSupportConversationId;
+    return '<button type="button" class="support-inbox-item'+(active?' active':'')+'" data-support-id="'+escapeHtml(row.id)+'">'
+      +'<strong>'+escapeHtml(profile.display_name||profile.ff_name||profile.email||"Player")+'</strong>'
+      +'<small>'+escapeHtml(profile.email||row.user_id)+'<br>'+escapeHtml(supportStatusLabel(row.status))+' · '+(row.last_message_at?new Date(row.last_message_at).toLocaleString("en-IN"):"")+'</small></button>';
+  }).join("");
+  list.querySelectorAll("[data-support-id]").forEach(button=>button.addEventListener("click",()=>openSupportConversation(button.dataset.supportId)));
+  if(activeSupportConversationId) await openSupportConversation(activeSupportConversationId,false);
+}
+async function openSupportConversation(id,refreshList=true){
+  activeSupportConversationId=id;
+  const row=adminSupportRows.find(item=>item.id===id);
+  const profile=adminSupportProfiles.get(row?.user_id)||{};
+  $("supportConversationHeader").innerHTML='<strong>'+escapeHtml(profile.display_name||profile.ff_name||"Player")+'</strong><br>'
+    +escapeHtml(profile.email||row?.user_id||"")+' · ESPORTX UID: '+escapeHtml(profile.public_uid||"-")
+    +'<br><span class="badge">'+escapeHtml(supportStatusLabel(row?.status||"open"))+'</span>';
+  const box=$("supportAdminMessages");
+  box.textContent="Loading chat...";
+  const {data,error}=await supabase.from("support_messages")
+    .select("id,sender_role,content,created_at").eq("conversation_id",id)
+    .order("created_at",{ascending:true}).limit(500);
+  if(error){box.textContent="Message load error: "+error.message;return;}
+  box.innerHTML=(data||[]).map(message=>{
+    const role=message.sender_role;
+    const label=role==="user"?"PLAYER":role==="admin"?"ADMIN":"ESPORTX SUPPORT";
+    return '<div class="support-chat-bubble '+(role==="user"?"user":role==="admin"?"admin":"")+'"><small>'+label+' · '+(message.created_at?new Date(message.created_at).toLocaleString("en-IN"):"")+'</small>'+escapeHtml(message.content)+'</div>';
+  }).join("")||'<div class="message">No messages in this conversation.</div>';
+  box.scrollTop=box.scrollHeight;
+  $("supportAdminReply").disabled=false;
+  $("sendSupportAdminReplyButton").disabled=false;
+  $("resolveSupportConversationButton").disabled=row?.status==="closed";
+  $("reopenSupportConversationButton").disabled=row?.status!=="closed";
+  if(refreshList) await loadSupportInboxListOnly();
+}
+async function loadSupportInboxListOnly(){
+  const list=$("supportConversationList");
+  const selected=activeSupportConversationId;
+  list.querySelectorAll("[data-support-id]").forEach(button=>button.classList.toggle("active",button.dataset.supportId===selected));
+}
+async function sendSupportAdminReply(){
+  const text=$("supportAdminReply").value.trim();
+  if(!activeSupportConversationId){showMessage($("supportAdminMessage"),"Pehle user conversation select karein.");return;}
+  if(!text){showMessage($("supportAdminMessage"),"Reply likhein.");return;}
+  const button=$("sendSupportAdminReplyButton");button.disabled=true;button.textContent="SENDING...";
+  const {data,error}=await supabase.functions.invoke("esportx-support-chat",{
+    body:{action:"admin_reply",conversation_id:activeSupportConversationId,message:text}
+  });
+  button.disabled=false;button.textContent="SEND ADMIN REPLY";
+  if(error){showMessage($("supportAdminMessage"),"Reply failed: "+error.message);return;}
+  $("supportAdminReply").value="";
+  showMessage($("supportAdminMessage"),"Reply user ko send ho gaya.",true);
+  await openSupportConversation(activeSupportConversationId,false);
+  await loadSupportInbox();
+}
+async function setSupportConversationStatus(status){
+  if(!activeSupportConversationId){showMessage($("supportAdminMessage"),"Pehle conversation select karein.");return;}
+  const {error}=await supabase.functions.invoke("esportx-support-chat",{
+    body:{action:"set_status",conversation_id:activeSupportConversationId,status}
+  });
+  if(error){showMessage($("supportAdminMessage"),"Status update failed: "+error.message);return;}
+  showMessage($("supportAdminMessage"),status==="closed"?"Conversation resolved mark ho gayi.":"Conversation reopen ho gayi.",true);
+  await loadSupportInbox();
+}
+$("openSupportInboxButton")?.addEventListener("click",async()=>{
+  $("dashboard").classList.add("hidden");
+  $("supportInboxSection").classList.remove("hidden");
+  await loadSupportInbox();
+});
+$("backSupportInboxButton")?.addEventListener("click",()=>{
+  $("supportInboxSection").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+});
+$("refreshSupportInboxButton")?.addEventListener("click",loadSupportInbox);
+$("sendSupportAdminReplyButton")?.addEventListener("click",sendSupportAdminReply);
+$("resolveSupportConversationButton")?.addEventListener("click",()=>setSupportConversationStatus("closed"));
+$("reopenSupportConversationButton")?.addEventListener("click",()=>setSupportConversationStatus("open"));
 
 /* =====================================================
    SESSION CHECK
