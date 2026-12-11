@@ -6355,7 +6355,7 @@ async function loadMonitoringCenter(){
   const overdueWithdrawals=pendingWithdrawals.filter(x=>Date.now()-new Date(x.created_at).getTime()>24*3600000);
   const duplicateUtrMap=new Map();
   monitoringDepositCache.forEach(x=>{
-    const refs=[...new Set([x.utr,x.transaction_id].map(v=>String(v||"").trim().replace(/\\s+/g,"").toUpperCase()).filter(Boolean))];
+    const refs=[...new Set([x.utr,x.transaction_id].map(v=>String(v||"").trim().replace(/\s+/g,"").toUpperCase()).filter(Boolean))];
     refs.forEach(ref=>{if(!duplicateUtrMap.has(ref))duplicateUtrMap.set(ref,[]);duplicateUtrMap.get(ref).push(x);});
   });
   const duplicateUtrRows=[...duplicateUtrMap.entries()].filter(([,rows])=>rows.length>1);
