@@ -13,6 +13,18 @@ function base64url(input: Uint8Array | string) {
   return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 
+function getJwtAal(token: string): string | null {
+  const payload = token.split(".")[1];
+  if (!payload) return null;
+  const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
+  try {
+    const decoded = atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "="));
+    return JSON.parse(decoded)?.aal || null;
+  } catch {
+    return null;
+  }
+}
+
 function pemToArrayBuffer(pem: string) {
   const clean = pem.replace(/-----BEGIN PRIVATE KEY-----/g, "")
     .replace(/-----END PRIVATE KEY-----/g, "").replace(/\s/g, "");
@@ -88,6 +100,9 @@ Deno.serve(async (req) => {
     const payload = await req.json();
     const type = String(payload.type || "");
     const isAdmin = profile.role === "admin";
+    if (isAdmin && type !== "deposit_request" && type !== "withdrawal_request" && getJwtAal(jwt) !== "aal2") {
+      throw new Error("Admin MFA verification required");
+    }
     let title = "";
     let body = "";
     let tournamentId: string | null = null;
