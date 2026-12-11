@@ -6293,6 +6293,7 @@ let monitoringAuditCache=[];
 let monitoringDepositCache=[];
 let monitoringWithdrawalCache=[];
 let monitoringTournamentCache=[];
+let monitoringPlayerRows=[];
 let monitoringNotificationCache=[];
 let monitoringDeliveryCache=[];
 
@@ -6316,15 +6317,16 @@ async function loadMonitoringCenter(){
     supabase.rpc("admin_list_player_wallets"),
     supabase.from("deposits").select("id,user_id,amount,status,created_at,utr,transaction_id").order("created_at",{ascending:false}).limit(1000),
     supabase.from("withdrawals").select("id,user_id,amount,fee_amount,payout_amount,status,created_at,paid_at,payment_details").order("created_at",{ascending:false}).limit(1000),
-    supabase.from("tournaments").select("id,name,status,starts_at,max_teams,entry_fee,prize_pool").order("starts_at",{ascending:true}).limit(300),
+    supabase.from("tournaments").select("id,name,sport,status,starts_at,max_teams,entry_fee,prize_pool").order("starts_at",{ascending:true}).limit(300),
     supabase.from("tournament_entries").select("id,tournament_id,user_id,status,created_at").limit(3000),
+    supabase.from("players").select("id,tournament_id,user_id,name,uid,status,slot_number,created_at").limit(5000),
     supabase.from("user_notifications").select("id,user_id,notification_type,created_at,read_at").gte("created_at",new Date(Date.now()-30*86400000).toISOString()).limit(5000),
     supabase.from("push_subscriptions").select("id,user_id,updated_at").limit(2000),
     supabase.from("notification_delivery_log").select("id,user_id,notification_type,title,delivery_status,error_message,attempted_at").gte("attempted_at",new Date(Date.now()-30*86400000).toISOString()).order("attempted_at",{ascending:false}).limit(5000),
     supabase.from("admin_activity_log").select("id,table_name,record_id,operation,actor_id,actor_role,changed_fields,created_at").eq("actor_role","admin").order("created_at",{ascending:false}).limit(150)
   ]);
-  const [users,deposits,withdrawals,tournaments,entries,notifications,push,delivery,audit]=results;
-  const failed=[users,deposits,withdrawals,tournaments,entries,notifications,push,delivery,audit].filter(x=>x.error);
+  const [users,deposits,withdrawals,tournaments,entries,players,notifications,push,delivery,audit]=results;
+  const failed=[users,deposits,withdrawals,tournaments,entries,players,notifications,push,delivery,audit].filter(x=>x.error);
   if(users.error){if(status)status.textContent="User metrics error: "+users.error.message;return;}
   monitoringUsersCache=users.data||[];
   adminWalletProfiles=monitoringUsersCache;
@@ -6332,6 +6334,7 @@ async function loadMonitoringCenter(){
   monitoringDepositCache=deposits.data||[];
   monitoringWithdrawalCache=withdrawals.data||[];
   monitoringTournamentCache=tournaments.data||[];
+  monitoringPlayerRows=players.data||[];
   monitoringNotificationCache=notifications.data||[];
   monitoringDeliveryCache=delivery.data||[];
   monitoringAuditCache=audit.data||[];
@@ -6369,13 +6372,15 @@ async function loadMonitoringCenter(){
     return '<div class="payment-history-card" style="margin:8px 0"><strong style="color:#fbbf24">'+x.type+' · ₹'+Number(x.amount||0).toFixed(2)+'</strong><div>'+escapeHtml(p.display_name||p.ff_name||p.email||"Player")+' · UID '+escapeHtml(p.public_uid||"-")+'</div><small>'+escapeHtml(x.age)+' pending · '+escapeHtml(adminDate(x.created_at))+'</small><div style="font-size:11px;color:#94a3b8">Request: '+escapeHtml(x.id)+'</div></div>';
   }).join(""):'<div class="message">No overdue deposit or withdrawal requests. 👍</div>';
 
-  const tournamentEntries=entriesRows.reduce((map,x)=>{(map[x.tournament_id]??=[]).push(x);return map;},{});
+  const tournamentPlayers=monitoringPlayerRows.reduce((map,x)=>{(map[x.tournament_id]??=[]).push(x);return map;},{});
   $("monitoringTournamentList").innerHTML=monitoringTournamentCache.length?monitoringTournamentCache.map(t=>{
-    const list=tournamentEntries[t.id]||[];
-    const confirmed=list.filter(x=>["paid","confirmed","joined","approved","success"].includes(String(x.status||"").toLowerCase())).length;
+    const list=tournamentPlayers[t.id]||[];
+    const confirmed=list.filter(x=>String(x.status||"").toLowerCase()==="confirmed").length;
     const pending=list.filter(x=>String(x.status||"").toLowerCase()==="pending").length;
-    const cap=Number(t.max_teams||0);
-    return '<div class="payment-history-card" style="margin:8px 0"><strong>'+escapeHtml(t.name||"Tournament")+'</strong><div style="margin-top:5px">Status: '+escapeHtml(t.status||"-")+' · Starts: '+escapeHtml(adminDate(t.starts_at))+'</div><div>Confirmed entries: '+confirmed+(cap?' / '+cap:'')+' · Pending entries: '+pending+'</div><div>Entry ₹'+Number(t.entry_fee||0).toFixed(2)+' · Prize ₹'+Number(t.prize_pool||0).toFixed(2)+'</div></div>';
+    const mode=String(t.sport||"").toLowerCase();
+    const perTeam=mode==="br_squad"||mode==="cs_4v4"?4:mode==="br_duo"||mode==="cs_2v2"?2:1;
+    const capacity=mode.startsWith("cs_")||mode==="lone_wolf"?perTeam*2:Number(t.max_teams||0)*perTeam;
+    return '<div class="payment-history-card" style="margin:8px 0"><strong>'+escapeHtml(t.name||"Tournament")+'</strong><div style="margin-top:5px">Mode: '+escapeHtml(mode||"-")+' · Status: '+escapeHtml(t.status||"-")+'</div><div>Joined players: '+list.length+(capacity?' / '+capacity:'')+' · Confirmed: '+confirmed+' · Pending: '+pending+'</div><div>Starts: '+escapeHtml(adminDate(t.starts_at))+'</div><div>Entry ₹'+Number(t.entry_fee||0).toFixed(2)+' · Prize ₹'+Number(t.prize_pool||0).toFixed(2)+'</div></div>';
   }).join(""):'<div class="message">No tournaments found.</div>';
 
   const read=monitoringNotificationCache.filter(x=>x.read_at).length;
@@ -6403,15 +6408,16 @@ function renderMonitoringAudit(){
 async function loadMonitoringUserDetail(userId){
   const p=monitoringUsersCache.find(x=>x.id===userId);if(!p)return;
   const box=$("monitoringSelectedUser");box.innerHTML='<div class="message">Loading full user activity...</div>';
-  const [dep,wd,tx,entries,regs,chats]=await Promise.all([
+  const [dep,wd,tx,entries,regs,chats,joinedPlayers]=await Promise.all([
     supabase.from("deposits").select("id,amount,status,created_at,utr").eq("user_id",userId).order("created_at",{ascending:false}).limit(100),
     supabase.from("withdrawals").select("id,amount,status,created_at,paid_at,payout_amount,payment_details").eq("user_id",userId).order("created_at",{ascending:false}).limit(100),
     supabase.from("wallet_transactions").select("id,amount,type,status,description,created_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(150),
     supabase.from("tournament_entries").select("id,tournament_id,status,created_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(100),
     supabase.from("registrations").select("id,tournament_id,status,created_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(100),
-    supabase.from("support_conversations").select("id,status,subject,created_at,last_message_at").eq("user_id",userId).order("last_message_at",{ascending:false}).limit(100)
+    supabase.from("support_conversations").select("id,status,subject,created_at,last_message_at").eq("user_id",userId).order("last_message_at",{ascending:false}).limit(100),
+    supabase.from("players").select("id,tournament_id,name,uid,status,slot_number,created_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(100)
   ]);
-  const allErrors=[dep,wd,tx,entries,regs,chats].filter(x=>x.error);
+  const allErrors=[dep,wd,tx,entries,regs,chats,joinedPlayers].filter(x=>x.error);
   const section=(title,rows,format)=>'<h3>'+title+' ('+rows.length+')</h3>'+(rows.length?rows.map(format).join(""):'<div class="message">No records.</div>');
   const line=(label,amount,status,date,extra)=>'<div class="payment-history-card" style="margin:6px 0;padding:10px"><strong>'+escapeHtml(label)+'</strong> · ₹'+Number(amount||0).toFixed(2)+' · '+escapeHtml(status||"")+'<div>'+escapeHtml(extra||"")+'</div><small>'+escapeHtml(adminDate(date))+'</small></div>';
   const entryLine=x=>'<div class="payment-history-card" style="margin:6px 0;padding:10px">Tournament '+escapeHtml(x.tournament_id)+' · '+escapeHtml(x.status||"")+'<small style="display:block">'+escapeHtml(adminDate(x.created_at))+'</small></div>';
@@ -6420,6 +6426,7 @@ async function loadMonitoringUserDetail(userId){
     +section("Deposits",dep.data||[],x=>line("Deposit",x.amount,x.status,x.created_at,"UTR: "+(x.utr||"-")+" · Ref: "+x.id))
     +section("Withdrawals",wd.data||[],x=>line("Withdrawal",x.payout_amount??x.amount,x.status,x.created_at,"Request: "+x.id+" · Paid: "+adminDate(x.paid_at)))
     +section("Wallet transactions",tx.data||[],x=>line(x.type,x.amount,x.status,x.created_at,x.description||x.id))
+    +section("Joined tournament players",joinedPlayers.data||[],x=>'<div class="payment-history-card" style="margin:6px 0;padding:10px">Tournament '+escapeHtml(x.tournament_id)+' · Slot '+escapeHtml(x.slot_number)+' · '+escapeHtml(x.status||"")+'<small style="display:block">'+escapeHtml(adminDate(x.created_at))+'</small></div>')
     +section("Tournament entries",entries.data||[],entryLine)
     +section("Registrations",regs.data||[],entryLine)
     +section("Support conversations",chats.data||[],chatLine)
