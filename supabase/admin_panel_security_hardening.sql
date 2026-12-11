@@ -126,3 +126,33 @@ begin
   execute format('create policy %I on %I.%I as %s for %s to %s%s%s',r.policyname,r.schemaname,r.tablename,r.permissive,r.cmd,array_to_string(r.roles,', '),v_using,v_check);
  end loop;
 end $$;
+
+-- Remove duplicate own-row SELECT policies now covered by admin_select_mfa_or_own.
+drop policy if exists "Players read own deposit history" on public.deposits;
+drop policy if exists "Players read own withdrawal history" on public.withdrawals;
+
+-- Keep push-subscription writes restricted to each user's own devices.
+drop policy if exists "Admins read push subscriptions with MFA" on public.push_subscriptions;
+drop policy if exists "Users manage own push subscriptions" on public.push_subscriptions;
+create policy "Users and MFA admins read push subscriptions"
+on public.push_subscriptions for select to authenticated
+using(user_id=(select auth.uid()) or (select public.admin_mfa_aal2_gate()));
+create policy "Users insert own push subscriptions"
+on public.push_subscriptions for insert to authenticated
+with check(user_id=(select auth.uid()));
+create policy "Users update own push subscriptions"
+on public.push_subscriptions for update to authenticated
+using(user_id=(select auth.uid())) with check(user_id=(select auth.uid()));
+create policy "Users delete own push subscriptions"
+on public.push_subscriptions for delete to authenticated
+using(user_id=(select auth.uid()));
+
+drop policy if exists "Admins read notifications with MFA" on public.user_notifications;
+drop policy if exists "Users read own notifications" on public.user_notifications;
+create policy "Users and MFA admins read notifications"
+on public.user_notifications for select to authenticated
+using(user_id=(select auth.uid()) or (select public.admin_mfa_aal2_gate()));
+
+-- Room detail RPC is for signed-in paid players, never anonymous callers.
+revoke execute on function public.get_my_tournament_room_details(uuid) from public,anon;
+grant execute on function public.get_my_tournament_room_details(uuid) to authenticated;
