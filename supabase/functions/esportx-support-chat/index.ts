@@ -18,13 +18,16 @@ function isPaymentIssue(text: string) {
 
 function fallbackReply(message: string) {
   const text = message.toLowerCase();
+  if (/(withdraw|withdrawal|payout)/i.test(text) && /(status|check|track|where|pending|kab|kahan|dekh|pata)/i.test(text)) {
+    return "Haan, main aapki withdrawal status check karne mein help kar sakta hoon. Apni withdrawal request ID ya request ki date aur amount bhej dein. Main details admin team ko verify karne ke liye forward karunga; exact status verification ke baad hi confirm hoga. Password, OTP ya bank PIN share na karein.";
+  }
   if (/(withdraw|withdrawal|payout)/i.test(text)) {
-    return "Aapka withdrawal normally 24 hours ke andar receive ho jata hai. Agar 24 hours complete ho gaye hain aur payment nahi mili, toh withdrawal request ID ya date share karein. Aapki complaint admin review ke liye forward kar di gayi hai. OTP ya password kabhi share na karein.";
+    return "Bilkul, withdrawal ke baare mein help karta hoon. Aap bataiye: request pending hai, reject hui hai, ya payment bank mein receive nahi hui? Withdrawal normally 24 hours ke andar receive hota hai. Agar 24 hours guzar gaye hain toh request ID ya date aur amount bhej dein, main admin verification ke liye forward karunga. Password/OTP share na karein.";
   }
   if (/(deposit|utr|upi|payment|paisa|wallet.*(add|credit)|receive.*(deposit|payment))/i.test(text)) {
-    return "Deposit normally 10–15 minutes mein wallet mein update ho jata hai. Agar 15 minutes ke baad bhi update nahi hua, toh UTR number aur deposit amount share karein. Aapki complaint admin review ke liye forward kar di gayi hai. OTP ya password share na karein.";
+    return "Deposit ke issue mein help karta hoon. Aapka deposit normally 10–15 minutes mein wallet mein update hota hai. Agar update nahi hua toh UTR/reference number aur amount share karein; admin team verify karegi. Password, OTP ya bank PIN share na karein.";
   }
-  return "ESPORTX Support se contact karne ka shukriya. Apni problem thori detail mein batayein. Main aapki chat save kar raha hoon; zaroorat par admin team isay review kar sakti hai. Apna password, OTP ya full payment credentials share na karein.";
+  return "Ji, batayein aapko kis cheez mein help chahiye? Main app, account, tournament, wallet, deposit aur withdrawal se related sawalon mein help kar sakta hoon. Agar kisi cheez ki admin verification zaroori hui toh aapki chat admin team ko dikh jayegi. Password, OTP ya bank PIN kabhi share na karein.";
 }
 
 async function generateReply(message: string, history: Array<{ sender_role: string; content: string }>) {
@@ -39,7 +42,7 @@ async function generateReply(message: string, history: Array<{ sender_role: stri
         "You are ESPORTX Support, a helpful in-app customer support assistant. Speak in the user's language; if they use Roman Urdu, reply in Roman Urdu.",
         "Never claim to be a human employee. Do not mention internal provider names.",
         "ESPORTX support guidance: deposits normally update in 10–15 minutes; withdrawals normally arrive within 24 hours.",
-        "For deposit/withdrawal/payment complaints, explain the relevant timeframe, ask only for safe references such as UTR or withdrawal request date/ID, and say the conversation is visible to the admin team for review.",
+        "Handle the user's actual question and the full conversation context; do not repeat the same canned timeframe for every message. If asked whether you can check withdrawal status, say yes, you can help check it, then ask for withdrawal request ID (or request date and amount) and route it for admin verification. Do not claim you have checked or know the live status until trusted status data is actually provided. For deposit/withdrawal/payment complaints, explain the relevant timeframe only when useful, ask only for safe references such as UTR or withdrawal request date/ID, and say the conversation is visible to the admin team for review. Answer normal app, account, tournament and wallet questions too; do not restrict the chat to payment issues.",
         "Never ask for passwords, OTPs, card PINs, full bank credentials, or remote access. Never claim money was received, approved, sent, or credited unless verified by a trusted transaction status supplied in the conversation (none is supplied here).",
         "Do not promise a resolution time or make wallet changes. Admin approval is required for any manual action. Keep replies concise and practical.",
       ].join(" "),
