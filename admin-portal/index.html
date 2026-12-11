@@ -1536,6 +1536,9 @@ button:focus-visible{
     <button id="openLeaderboardButton" class="admin-action" type="button">
       <span class="action-icon">🏅</span><span class="action-copy"><strong>Leaderboard</strong><small>View all-time player rankings and stats</small></span><span class="action-arrow">›</span>
     </button>
+    <button id="openMonitoringCenterButton" class="admin-action action-gold" type="button">
+      <span class="action-icon">📊</span><span class="action-copy"><strong>Live Monitoring & Reports</strong><small>User activity, alerts, audit log and exports</small></span><span class="action-arrow">›</span>
+    </button>
     <button id="openSupportInboxButton" class="admin-action action-gold" type="button">
       <span class="action-icon">🎧</span><span class="action-copy"><strong>Customer Support Inbox</strong><small>All user chats, payment complaints and admin replies</small></span><span class="action-arrow">›</span>
     </button>
@@ -1722,6 +1725,54 @@ button:focus-visible{
         <div id="supportAdminMessage" class="message"></div>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- =====================================================
+     ESPORTX LIVE MONITORING & REPORTS
+===================================================== -->
+<div id="monitoringCenterSection" class="hidden">
+  <div class="card">
+    <div class="top"><h1>📊 Live Monitoring & Reports</h1><button id="backMonitoringCenterButton" class="secondary" type="button">← Back</button></div>
+    <p class="info">Platform overview, pending-payment alerts, tournament occupancy, user activity and admin audit records.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">
+      <button id="refreshMonitoringCenterButton" class="secondary" type="button" style="width:auto">↻ Refresh</button>
+      <button id="exportMonitoringUsersButton" class="secondary" type="button" style="width:auto">Export Users CSV</button>
+      <button id="exportMonitoringTransactionsButton" class="secondary" type="button" style="width:auto">Export Payments CSV</button>
+      <button id="exportMonitoringAuditButton" class="secondary" type="button" style="width:auto">Export Audit CSV</button>
+    </div>
+    <div id="monitoringStatus" class="message">Loading live platform metrics...</div>
+    <div id="monitoringMetricGrid" class="stats" style="margin:12px 0"></div>
+  </div>
+
+  <div class="card">
+    <h2>🚨 Action Required</h2>
+    <p class="info">Deposits pending for over 15 minutes and withdrawals pending for over 24 hours are highlighted. Time thresholds are alerts, not automatic approvals/rejections.</p>
+    <div id="monitoringOverdueAlerts">Loading overdue payment alerts...</div>
+  </div>
+
+  <div class="card">
+    <h2>🏆 Tournament Live Monitor</h2>
+    <div id="monitoringTournamentList">Loading tournament status...</div>
+  </div>
+
+  <div class="card">
+    <h2>🔔 Notification Report</h2>
+    <div id="monitoringNotificationReport">Loading notification report...</div>
+    <p class="info">This report shows in-app notification records, read/unread status and registered push devices. Actual device delivery receipts are not stored by the current notification pipeline, so a registered token does not prove delivery.</p>
+  </div>
+
+  <div class="card">
+    <h2>👤 User Activity Monitor</h2>
+    <input id="monitoringUserSearch" type="search" placeholder="Search by player name, email, ESPORTX UID or Free Fire UID">
+    <div id="monitoringUserResults" style="display:grid;gap:9px;margin-top:12px">Loading user directory...</div>
+    <div id="monitoringSelectedUser" style="margin-top:14px"></div>
+  </div>
+
+  <div class="card">
+    <h2>🧾 Admin Activity / Audit Log</h2>
+    <p class="info">Database changes are recorded with actor, action and changed field names. Sensitive field values are deliberately not copied into this log.</p>
+    <div id="monitoringAuditList">Loading audit history...</div>
   </div>
 </div>
 
@@ -3307,6 +3358,7 @@ function hideSections(){
 
   if($("playerBanSection")) $("playerBanSection").classList.add("hidden");
   if($("supportInboxSection")) $("supportInboxSection").classList.add("hidden");
+  if($("monitoringCenterSection")) $("monitoringCenterSection").classList.add("hidden");
 
 }
 
@@ -6531,6 +6583,155 @@ $("refreshSupportInboxButton")?.addEventListener("click",loadSupportInbox);
 $("sendSupportAdminReplyButton")?.addEventListener("click",sendSupportAdminReply);
 $("resolveSupportConversationButton")?.addEventListener("click",()=>setSupportConversationStatus("closed"));
 $("reopenSupportConversationButton")?.addEventListener("click",()=>setSupportConversationStatus("open"));
+
+
+/* =====================================================
+   ESPORTX LIVE MONITORING, USER TIMELINE & REPORTS
+===================================================== */
+let monitoringUsersCache=[];
+let monitoringAuditCache=[];
+let monitoringDepositCache=[];
+let monitoringWithdrawalCache=[];
+let monitoringTournamentCache=[];
+let monitoringNotificationCache=[];
+
+function monitoringCsv(name, rows){
+  if(!rows || !rows.length){alert("No records available to export.");return;}
+  const headers=[...new Set(rows.flatMap(row=>Object.keys(row)))];
+  const quote=value=>'"'+String(value??"").replace(/"/g,'""')+'"';
+  const csv=[headers.map(quote).join(","),...rows.map(row=>headers.map(key=>quote(Array.isArray(row[key])?row[key].join("|"):row[key])).join(","))].join("\r\n");
+  const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");link.href=url;link.download=name;document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+}
+function monitoringMetric(label,value,detail){
+  return '<div class="stat"><div class="stat-number">'+escapeHtml(String(value))+'</div><div class="stat-label">'+escapeHtml(label)+'</div><small style="color:#94a3b8">'+escapeHtml(detail||"")+'</small></div>';
+}
+async function loadMonitoringCenter(){
+  const status=$("monitoringStatus");
+  if(status)status.textContent="Refreshing monitoring data...";
+  const since=new Date();since.setHours(0,0,0,0);
+  const results=await Promise.all([
+    supabase.rpc("admin_list_player_wallets"),
+    supabase.from("deposits").select("id,user_id,amount,status,created_at,utr,transaction_id").order("created_at",{ascending:false}).limit(1000),
+    supabase.from("withdrawals").select("id,user_id,amount,fee_amount,payout_amount,status,created_at,paid_at,payment_details").order("created_at",{ascending:false}).limit(1000),
+    supabase.from("tournaments").select("id,name,status,starts_at,max_teams,entry_fee,prize_pool").order("starts_at",{ascending:true}).limit(300),
+    supabase.from("tournament_entries").select("id,tournament_id,user_id,status,created_at").limit(3000),
+    supabase.from("user_notifications").select("id,user_id,notification_type,created_at,read_at").gte("created_at",new Date(Date.now()-30*86400000).toISOString()).limit(5000),
+    supabase.from("push_subscriptions").select("id,user_id,updated_at").limit(2000),
+    supabase.from("admin_activity_log").select("id,table_name,record_id,operation,actor_id,actor_role,changed_fields,created_at").order("created_at",{ascending:false}).limit(150)
+  ]);
+  const [users,deposits,withdrawals,tournaments,entries,notifications,push,audit]=results;
+  const failed=[users,deposits,withdrawals,tournaments,entries,notifications,push,audit].filter(x=>x.error);
+  if(users.error){if(status)status.textContent="User metrics error: "+users.error.message;return;}
+  monitoringUsersCache=users.data||[];
+  adminWalletProfiles=monitoringUsersCache;
+  adminWalletBalances=new Map(monitoringUsersCache.map(p=>[p.id,Number(p.balance||0)]));
+  monitoringDepositCache=deposits.data||[];
+  monitoringWithdrawalCache=withdrawals.data||[];
+  monitoringTournamentCache=tournaments.data||[];
+  monitoringNotificationCache=notifications.data||[];
+  monitoringAuditCache=audit.data||[];
+  const entriesRows=entries.data||[];
+  const online=monitoringUsersCache.filter(adminUserOnline).length;
+  const todayUsers=monitoringUsersCache.filter(p=>p.created_at&&new Date(p.created_at)>=since).length;
+  const walletTotal=monitoringUsersCache.reduce((n,p)=>n+Number(p.balance||0),0);
+  const pendingDeposits=monitoringDepositCache.filter(x=>String(x.status).toLowerCase()==="pending");
+  const pendingWithdrawals=monitoringWithdrawalCache.filter(x=>String(x.status).toLowerCase()==="pending");
+  const paidWithdrawals=monitoringWithdrawalCache.filter(x=>String(x.status).toLowerCase()==="approved");
+  const todayDeposits=monitoringDepositCache.filter(x=>x.created_at&&new Date(x.created_at)>=since&&String(x.status).toLowerCase()==="approved").reduce((n,x)=>n+Number(x.amount||0),0);
+  const todayPayouts=paidWithdrawals.filter(x=>x.paid_at&&new Date(x.paid_at)>=since).reduce((n,x)=>n+Number(x.payout_amount??x.amount??0),0);
+  const overdueDeposits=pendingDeposits.filter(x=>Date.now()-new Date(x.created_at).getTime()>15*60000);
+  const overdueWithdrawals=pendingWithdrawals.filter(x=>Date.now()-new Date(x.created_at).getTime()>24*3600000);
+  const metric=$("monitoringMetricGrid");
+  if(metric)metric.innerHTML=[
+    monitoringMetric("Registered users",monitoringUsersCache.length,"All player accounts"),
+    monitoringMetric("Online now",online,"Last seen within 2 minutes"),
+    monitoringMetric("New users today",todayUsers,"Registration date"),
+    monitoringMetric("Wallet balance total","₹"+walletTotal.toFixed(2),"Combined player balances"),
+    monitoringMetric("Pending deposits",pendingDeposits.length,"Awaiting admin review"),
+    monitoringMetric("Pending withdrawals",pendingWithdrawals.length,"Awaiting payout"),
+    monitoringMetric("Deposits approved today","₹"+todayDeposits.toFixed(2),"Approved deposit amount"),
+    monitoringMetric("Payouts today","₹"+todayPayouts.toFixed(2),"Based on paid_at")
+  ].join("");
+  if(status)status.textContent="Updated "+new Date().toLocaleString("en-IN")+(failed.length?" · Some sections could not load; check individual panels.":" · All monitoring queries loaded.");
+
+  const alertRows=[];
+  overdueDeposits.forEach(x=>alertRows.push({type:"Deposit",id:x.id,user_id:x.user_id,amount:x.amount,created_at:x.created_at,age:Math.floor((Date.now()-new Date(x.created_at).getTime())/60000)+" min"}));
+  overdueWithdrawals.forEach(x=>alertRows.push({type:"Withdrawal",id:x.id,user_id:x.user_id,amount:x.amount,created_at:x.created_at,age:Math.floor((Date.now()-new Date(x.created_at).getTime())/3600000)+" hours"}));
+  const alertIds=[...new Set(alertRows.map(x=>x.user_id).filter(Boolean))];
+  let alertProfiles={};
+  if(alertIds.length){const pr=await supabase.from("profiles").select("id,display_name,ff_name,email,public_uid").in("id",alertIds);(pr.data||[]).forEach(p=>alertProfiles[p.id]=p);}
+  $("monitoringOverdueAlerts").innerHTML=alertRows.length?alertRows.map(x=>{
+    const p=alertProfiles[x.user_id]||{};
+    return '<div class="payment-history-card" style="margin:8px 0"><strong style="color:#fbbf24">'+x.type+' · ₹'+Number(x.amount||0).toFixed(2)+'</strong><div>'+escapeHtml(p.display_name||p.ff_name||p.email||"Player")+' · UID '+escapeHtml(p.public_uid||"-")+'</div><small>'+escapeHtml(x.age)+' pending · '+escapeHtml(adminDate(x.created_at))+'</small><div style="font-size:11px;color:#94a3b8">Request: '+escapeHtml(x.id)+'</div></div>';
+  }).join(""):'<div class="message">No overdue deposit or withdrawal requests. 👍</div>';
+
+  const tournamentEntries=entriesRows.reduce((map,x)=>{(map[x.tournament_id]??=[]).push(x);return map;},{});
+  $("monitoringTournamentList").innerHTML=monitoringTournamentCache.length?monitoringTournamentCache.map(t=>{
+    const list=tournamentEntries[t.id]||[];
+    const confirmed=list.filter(x=>["paid","confirmed","joined","approved","success"].includes(String(x.status||"").toLowerCase())).length;
+    const pending=list.filter(x=>String(x.status||"").toLowerCase()==="pending").length;
+    const cap=Number(t.max_teams||0);
+    return '<div class="payment-history-card" style="margin:8px 0"><strong>'+escapeHtml(t.name||"Tournament")+'</strong><div style="margin-top:5px">Status: '+escapeHtml(t.status||"-")+' · Starts: '+escapeHtml(adminDate(t.starts_at))+'</div><div>Confirmed entries: '+confirmed+(cap?' / '+cap:'')+' · Pending entries: '+pending+'</div><div>Entry ₹'+Number(t.entry_fee||0).toFixed(2)+' · Prize ₹'+Number(t.prize_pool||0).toFixed(2)+'</div></div>';
+  }).join(""):'<div class="message">No tournaments found.</div>';
+
+  const read=monitoringNotificationCache.filter(x=>x.read_at).length;
+  const unread=monitoringNotificationCache.length-read;
+  const activePush=(push.data||[]).length;
+  const uniquePush=new Set((push.data||[]).map(x=>x.user_id)).size;
+  $("monitoringNotificationReport").innerHTML='<div class="payment-history-stats"><div class="payment-history-stat"><small>In-app notifications · 30 days</small><strong>'+monitoringNotificationCache.length+'</strong></div><div class="payment-history-stat"><small>Read</small><strong>'+read+'</strong></div><div class="payment-history-stat"><small>Unread</small><strong>'+unread+'</strong></div><div class="payment-history-stat"><small>Registered push devices</small><strong>'+activePush+'</strong></div><div class="payment-history-stat"><small>Users with push token</small><strong>'+uniquePush+'</strong></div></div>';
+
+  renderMonitoringUsers();
+  renderMonitoringAudit();
+}
+function renderMonitoringUsers(){
+  const box=$("monitoringUserResults");if(!box)return;
+  const query=($("monitoringUserSearch")?.value||"").trim().toLowerCase();
+  const rows=monitoringUsersCache.filter(p=>[p.display_name,p.ff_name,p.email,p.public_uid,p.ff_uid].some(v=>String(v||"").toLowerCase().includes(query))).slice(0,100);
+  box.innerHTML=rows.length?rows.map(p=>'<button type="button" class="admin-action" data-monitor-user="'+escapeHtml(p.id)+'" style="text-align:left"><span class="action-copy"><strong>'+escapeHtml(p.display_name||p.ff_name||"Player")+'</strong><small>'+escapeHtml(p.email||"No email")+' · UID '+escapeHtml(p.public_uid||"-")+' · Wallet ₹'+Number(p.balance||0).toFixed(2)+'</small></span><span class="action-arrow">VIEW ›</span></button>').join(""):'<div class="message">No matching user found.</div>';
+  box.querySelectorAll("[data-monitor-user]").forEach(btn=>btn.addEventListener("click",()=>loadMonitoringUserDetail(btn.dataset.monitorUser)));
+}
+function renderMonitoringAudit(){
+  const box=$("monitoringAuditList");if(!box)return;
+  box.innerHTML=monitoringAuditCache.length?monitoringAuditCache.map(x=>'<div class="payment-history-card" style="margin:7px 0"><strong>'+escapeHtml(x.actor_role||"system").toUpperCase()+' · '+escapeHtml(x.operation)+' · '+escapeHtml(x.table_name)+'</strong><div>Record: '+escapeHtml(x.record_id||"-")+'</div><div>Changed fields: '+escapeHtml((x.changed_fields||[]).join(", ")||"—")+'</div><small>'+escapeHtml(adminDate(x.created_at))+' · Actor '+escapeHtml(x.actor_id||"system")+'</small></div>').join(""):'<div class="message">No activity has been recorded yet. New database changes will appear here.</div>';
+}
+async function loadMonitoringUserDetail(userId){
+  const p=monitoringUsersCache.find(x=>x.id===userId);if(!p)return;
+  const box=$("monitoringSelectedUser");box.innerHTML='<div class="message">Loading full user activity...</div>';
+  const [dep,wd,tx,entries,regs,chats]=await Promise.all([
+    supabase.from("deposits").select("id,amount,status,created_at,utr").eq("user_id",userId).order("created_at",{ascending:false}).limit(100),
+    supabase.from("withdrawals").select("id,amount,status,created_at,paid_at,payout_amount,payment_details").eq("user_id",userId).order("created_at",{ascending:false}).limit(100),
+    supabase.from("wallet_transactions").select("id,amount,type,status,description,created_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(150),
+    supabase.from("tournament_entries").select("id,tournament_id,status,created_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(100),
+    supabase.from("registrations").select("id,tournament_id,status,created_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(100),
+    supabase.from("support_conversations").select("id,status,subject,created_at,last_message_at").eq("user_id",userId).order("last_message_at",{ascending:false}).limit(100)
+  ]);
+  const allErrors=[dep,wd,tx,entries,regs,chats].filter(x=>x.error);
+  const section=(title,rows,format)=>'<h3>'+title+' ('+rows.length+')</h3>'+(rows.length?rows.map(format).join(""):'<div class="message">No records.</div>');
+  const line=(label,amount,status,date,extra)=>'<div class="payment-history-card" style="margin:6px 0;padding:10px"><strong>'+escapeHtml(label)+'</strong> · ₹'+Number(amount||0).toFixed(2)+' · '+escapeHtml(status||"")+'<div>'+escapeHtml(extra||"")+'</div><small>'+escapeHtml(adminDate(date))+'</small></div>';
+  const entryLine=x=>'<div class="payment-history-card" style="margin:6px 0;padding:10px">Tournament '+escapeHtml(x.tournament_id)+' · '+escapeHtml(x.status||"")+'<small style="display:block">'+escapeHtml(adminDate(x.created_at))+'</small></div>';
+  const chatLine=x=>'<div class="payment-history-card" style="margin:6px 0;padding:10px">Support chat · '+escapeHtml(x.status)+' · '+escapeHtml(x.subject||"")+'<small style="display:block">'+escapeHtml(adminDate(x.last_message_at||x.created_at))+'</small></div>';
+  box.innerHTML='<div class="card" style="border:1px solid #d6a92e"><h2>'+escapeHtml(p.display_name||p.ff_name||"Player")+'</h2><div>Email: '+escapeHtml(p.email||"-")+'</div><div>ESPORTX UID: '+escapeHtml(p.public_uid||"-")+' · FF UID: '+escapeHtml(p.ff_uid||"-")+'</div><div>Registered: '+escapeHtml(adminDate(p.created_at))+'</div><div>Last login: '+escapeHtml(adminDate(p.last_login_at))+' · Last seen: '+escapeHtml(adminDate(p.last_seen_at))+'</div><div>Wallet: ₹'+Number(p.balance||0).toFixed(2)+' · Account: '+(p.is_banned?"BANNED":"ACTIVE")+'</div></div>'
+    +section("Deposits",dep.data||[],x=>line("Deposit",x.amount,x.status,x.created_at,"UTR: "+(x.utr||"-")+" · Ref: "+x.id))
+    +section("Withdrawals",wd.data||[],x=>line("Withdrawal",x.payout_amount??x.amount,x.status,x.created_at,"Request: "+x.id+" · Paid: "+adminDate(x.paid_at)))
+    +section("Wallet transactions",tx.data||[],x=>line(x.type,x.amount,x.status,x.created_at,x.description||x.id))
+    +section("Tournament entries",entries.data||[],entryLine)
+    +section("Registrations",regs.data||[],entryLine)
+    +section("Support conversations",chats.data||[],chatLine)
+    +(allErrors.length?'<div class="message">Some activity sections could not load. Check admin permissions and try refresh.</div>':"");
+}
+$("openMonitoringCenterButton")?.addEventListener("click",async()=>{
+  hideSections();$("monitoringCenterSection").classList.remove("hidden");
+  if(!monitoringUsersCache.length)await loadAdminWalletPlayers();
+  await loadMonitoringCenter();
+});
+$("backMonitoringCenterButton")?.addEventListener("click",()=>{hideSections();$("dashboard").classList.remove("hidden");});
+$("refreshMonitoringCenterButton")?.addEventListener("click",loadMonitoringCenter);
+$("monitoringUserSearch")?.addEventListener("input",renderMonitoringUsers);
+$("exportMonitoringUsersButton")?.addEventListener("click",()=>monitoringCsv("esportx-users.csv",monitoringUsersCache.map(p=>({name:p.display_name||p.ff_name,email:p.email,public_uid:p.public_uid,ff_uid:p.ff_uid,balance:p.balance,is_online:adminUserOnline(p),is_banned:p.is_banned,created_at:p.created_at,last_login_at:p.last_login_at,last_seen_at:p.last_seen_at}))));
+$("exportMonitoringTransactionsButton")?.addEventListener("click",()=>monitoringCsv("esportx-payment-report.csv",[...monitoringDepositCache.map(x=>({kind:"deposit",...x})),...monitoringWithdrawalCache.map(x=>({kind:"withdrawal",...x}))]));
+$("exportMonitoringAuditButton")?.addEventListener("click",()=>monitoringCsv("esportx-admin-audit.csv",monitoringAuditCache));
 
 /* =====================================================
    SESSION CHECK
