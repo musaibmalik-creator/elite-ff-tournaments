@@ -6634,7 +6634,8 @@ async function loadMonitoringCenter(){
   ]);
   const [users,deposits,withdrawals,tournaments,entries,players,notifications,push,delivery,audit]=results;
   const failed=[users,deposits,withdrawals,tournaments,entries,players,notifications,push,delivery,audit].filter(x=>x.error);
-  const failedNames=["users","deposits","withdrawals","tournaments","entries","players","notifications","push devices","FCM delivery log","audit log"].filter((name,i)=>results[i].error).map((name)=>name+": "+results[["users","deposits","withdrawals","tournaments","entries","players","notifications","push devices","FCM delivery log","audit log"].indexOf(name)]?.error?.message);
+  const queryNames=["users","deposits","withdrawals","tournaments","entries","players","notifications","push devices","FCM delivery log","audit log"];
+  const failedNames=results.flatMap((result,i)=>result.error?[queryNames[i]+": "+result.error.message]:[]);
   if(users.error){if(status)status.textContent="User metrics error: "+users.error.message;return;}
   monitoringUsersCache=users.data||[];
   adminWalletProfiles=monitoringUsersCache;
