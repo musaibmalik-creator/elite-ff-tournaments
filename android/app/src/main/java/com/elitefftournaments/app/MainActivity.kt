@@ -379,6 +379,25 @@ private object Backend {
         if (body.length() == 0) throw IOException("Koi change enter karo.")
         request("/auth/v1/user", token, "PUT", body)
     }
+
+    suspend fun sendSupportMessage(token: String, message: String, conversationId: String?): JSONObject = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("action", "send").put("message", message)
+        if (!conversationId.isNullOrBlank()) body.put("conversation_id", conversationId)
+        val request = Request.Builder()
+            .url("$BASE/functions/v1/esportx-support-chat")
+            .header("apikey", KEY)
+            .header("Authorization", "Bearer $token")
+            .post(body.toString().toRequestBody(jsonType))
+            .build()
+        client.newCall(request).execute().use { response ->
+            val text = response.body?.string().orEmpty()
+            if (!response.isSuccessful) {
+                val detail = try { JSONObject(text).optString("error", text) } catch (_: Exception) { text }
+                throw IOException(detail.ifBlank { "Support message send nahi hua." })
+            }
+            JSONObject(text)
+        }
+    }
 }
 
 @Composable
@@ -965,7 +984,7 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                         "EARN" -> EarnScreen(userId, onInvite = { page = "INVITE_FRIENDS" }, onWatchEarn = { page = "WATCH_EARN" })
                         "INVITE_FRIENDS" -> InviteFriendsScreen(token!!, userId, onBack = { page = "EARN" })
                         "WATCH_EARN" -> WatchEarnScreen(onBack = { page = "EARN" })
-                        "SUPPORT" -> SupportScreen()
+                        "SUPPORT" -> SupportScreen(token!!, userId)
                         "TERMS" -> TermsScreen()
                         "PROFILE" -> PlayerProfileScreen(
                             email = email, username = usernameInput, canSetUsername = canSetLegacyUsername,
@@ -2953,25 +2972,147 @@ private fun androidx.compose.foundation.layout.ColumnScope.WatchEarnScreen(onBac
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.SupportScreen() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(18.dp)) {
-                Text("ESPORTIX PLAYER CARE", color = Muted, fontSize = 9.sp, letterSpacing = 1.4.sp)
-                Text("CUSTOMER SUPPORT", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
-                Text("Get help with tournaments, wallet deposits, withdrawals and your account.", color = Color.White, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+private fun androidx.compose.foundation.layout.ColumnScope.SupportScreen(token: String, userId: String) {
+    var conversationId by remember { mutableStateOf<String?>(null) }
+    var messages by remember { mutableStateOf(listOf<JSONObject>()) }
+    var draft by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(true) }
+    var sending by remember { mutableStateOf(false) }
+    var supportError by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    suspend fun refreshChat() {
+        try {
+            if (conversationId.isNullOrBlank()) {
+                val rows = Backend.loadRows(
+                    "/rest/v1/support_conversations?select=id,status&user_id=eq.$userId&status=neq.closed&order=last_message_at.desc&limit=1",
+                    token
+                )
+                conversationId = if (rows.length() > 0) rows.getJSONObject(0).optString("id").takeIf { it.isNotBlank() } else null
+            }
+            val id = conversationId
+            messages = if (id.isNullOrBlank()) emptyList() else {
+                val rows = Backend.loadRows(
+                    "/rest/v1/support_messages?select=id,sender_role,content,created_at&conversation_id=eq.$id&order=created_at.asc&limit=150",
+                    token
+                )
+                (0 until rows.length()).map { rows.getJSONObject(it) }
+            }
+            supportError = ""
+        } catch (e: Exception) {
+            supportError = e.message ?: "Chat load nahi ho saki."
+        } finally {
+            loading = false
+        }
+    }
+
+    LaunchedEffect(token, userId) {
+        refreshChat()
+        while (true) {
+            delay(6000)
+            refreshChat()
+        }
+    }
+
+    Column(
+        Modifier.fillMaxWidth().weight(1f).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)),
+            shape = RoundedCornerShape(17.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("ESPORTX PLAYER CARE", color = Muted, fontSize = 9.sp, letterSpacing = 1.4.sp)
+                Text("CUSTOMER SUPPORT", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                Text("Tournament, deposit, withdrawal aur account help ke liye yahan message karein.", color = Color.White, fontSize = 11.sp)
+                Text("Deposit: normally 10–15 minutes · Withdrawal: normally within 24 hours", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
         }
-        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp)) {
-                Text("BEFORE YOU MESSAGE US", color = Gold, fontWeight = FontWeight.Bold)
-                Text("Keep your registered email and transaction reference ready. Never share your password, OTP, or full payment credentials with anyone.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
+        Text("Support chat · Aapki conversation admin team ko bhi visible hai.", color = Muted, fontSize = 10.sp)
+        if (loading && messages.isEmpty()) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = Gold)
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(vertical = 5.dp)
+            ) {
+                items(messages) { item ->
+                    val role = item.optString("sender_role")
+                    val mine = role == "user"
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
+                        Card(
+                            modifier = Modifier.widthIn(max = 310.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (mine) Color(0xFF3B2D06) else Panel
+                            ),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
+                                Text(
+                                    when (role) { "user" -> "YOU"; "admin" -> "ESPORTX TEAM"; else -> "ESPORTX SUPPORT" },
+                                    color = Gold, fontSize = 8.sp, fontWeight = FontWeight.Black
+                                )
+                                Text(item.optString("content"), color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                            }
+                        }
+                    }
+                }
+                if (messages.isEmpty()) {
+                    item {
+                        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+                            Text("Assalamualaikum! ESPORTX Support mein welcome. Apni problem yahan likhein.", color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(14.dp))
+                        }
+                    }
+                }
             }
         }
-        Button(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/NocTyx001"))) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
-            Text("OPEN TELEGRAM SUPPORT  ·  @NocTyx001", fontWeight = FontWeight.Black, fontSize = 11.sp)
+        if (supportError.isNotBlank()) Text(supportError, color = Color(0xFFFF7777), fontSize = 10.sp)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it.take(1000) },
+                modifier = Modifier.weight(1f),
+                placeholder = { Text("Apna message likhein…", color = Muted) },
+                maxLines = 4,
+                enabled = !sending,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Gold,
+                    unfocusedBorderColor = Color(0xFF444444),
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White
+                )
+            )
+            Button(
+                enabled = draft.isNotBlank() && !sending,
+                onClick = {
+                    val text = draft.trim()
+                    if (text.isNotEmpty()) scope.launch {
+                        sending = true
+                        supportError = ""
+                        try {
+                            val result = Backend.sendSupportMessage(token, text, conversationId)
+                            conversationId = result.optString("conversation_id").takeIf { it.isNotBlank() }
+                            draft = ""
+                            refreshChat()
+                        } catch (e: Exception) {
+                            supportError = e.message ?: "Message send nahi hua."
+                        } finally { sending = false }
+                    }
+                },
+                modifier = Modifier.height(54.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp)
+            ) {
+                Text(if (sending) "…" else "SEND", fontWeight = FontWeight.Black, fontSize = 11.sp)
+            }
         }
+        Text("Password, OTP ya bank PIN kabhi share na karein.", color = Muted, fontSize = 9.sp)
     }
 }
 
