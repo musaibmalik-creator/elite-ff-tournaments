@@ -1747,8 +1747,10 @@ button:focus-visible{
 
   <div class="card">
     <h2>🚨 Action Required</h2>
-    <p class="info">Deposits pending for over 15 minutes and withdrawals pending for over 24 hours are highlighted. Time thresholds are alerts, not automatic approvals/rejections.</p>
+    <p class="info">Deposits pending for over 15 minutes, withdrawals pending for over 24 hours and repeated UTR/transaction references are highlighted. These are review alerts only; nothing is auto-approved or rejected.</p>
     <div id="monitoringOverdueAlerts">Loading overdue payment alerts...</div>
+    <h3 style="margin-top:18px">⚠️ Duplicate UTR / Transaction References</h3>
+    <div id="monitoringDuplicateUtrAlerts">Checking duplicate references...</div>
   </div>
 
   <div class="card">
@@ -1759,7 +1761,7 @@ button:focus-visible{
   <div class="card">
     <h2>🔔 Notification Report</h2>
     <div id="monitoringNotificationReport">Loading notification report...</div>
-    <p class="info">This report shows in-app notification records, read/unread status and registered push devices. Actual device delivery receipts are not stored by the current notification pipeline, so a registered token does not prove delivery.</p>
+    <p class="info">FCM accepted means Google accepted the send request; it does not confirm that the notification appeared on the phone. Failed attempts and provider errors are shown below. Registered devices alone are not proof of delivery.</p>
   </div>
 
   <div class="card">
@@ -6592,6 +6594,7 @@ $("reopenSupportConversationButton")?.addEventListener("click",()=>setSupportCon
 /* =====================================================
    ESPORTX LIVE MONITORING, USER TIMELINE & REPORTS
 ===================================================== */
+let monitoringCenterTimer=null;
 let monitoringUsersCache=[];
 let monitoringAuditCache=[];
 let monitoringDepositCache=[];
@@ -6631,6 +6634,7 @@ async function loadMonitoringCenter(){
   ]);
   const [users,deposits,withdrawals,tournaments,entries,players,notifications,push,delivery,audit]=results;
   const failed=[users,deposits,withdrawals,tournaments,entries,players,notifications,push,delivery,audit].filter(x=>x.error);
+  const failedNames=["users","deposits","withdrawals","tournaments","entries","players","notifications","push devices","FCM delivery log","audit log"].filter((name,i)=>results[i].error).map((name)=>name+": "+results[["users","deposits","withdrawals","tournaments","entries","players","notifications","push devices","FCM delivery log","audit log"].indexOf(name)]?.error?.message);
   if(users.error){if(status)status.textContent="User metrics error: "+users.error.message;return;}
   monitoringUsersCache=users.data||[];
   adminWalletProfiles=monitoringUsersCache;
@@ -6653,6 +6657,12 @@ async function loadMonitoringCenter(){
   const todayPayouts=paidWithdrawals.filter(x=>x.paid_at&&new Date(x.paid_at)>=since).reduce((n,x)=>n+Number(x.payout_amount??x.amount??0),0);
   const overdueDeposits=pendingDeposits.filter(x=>Date.now()-new Date(x.created_at).getTime()>15*60000);
   const overdueWithdrawals=pendingWithdrawals.filter(x=>Date.now()-new Date(x.created_at).getTime()>24*3600000);
+  const duplicateUtrMap=new Map();
+  monitoringDepositCache.forEach(x=>{
+    const refs=[...new Set([x.utr,x.transaction_id].map(v=>String(v||"").trim().replace(/\\s+/g,"").toUpperCase()).filter(Boolean))];
+    refs.forEach(ref=>{if(!duplicateUtrMap.has(ref))duplicateUtrMap.set(ref,[]);duplicateUtrMap.get(ref).push(x);});
+  });
+  const duplicateUtrRows=[...duplicateUtrMap.entries()].filter(([,rows])=>rows.length>1);
   const metric=$("monitoringMetricGrid");
   if(metric)metric.innerHTML=[
     monitoringMetric("Registered users",monitoringUsersCache.length,"All player accounts"),
@@ -6661,10 +6671,11 @@ async function loadMonitoringCenter(){
     monitoringMetric("Wallet balance total","₹"+walletTotal.toFixed(2),"Combined player balances"),
     monitoringMetric("Pending deposits",pendingDeposits.length,"Awaiting admin review"),
     monitoringMetric("Pending withdrawals",pendingWithdrawals.length,"Awaiting payout"),
+    monitoringMetric("Duplicate UTR groups",duplicateUtrRows.length,"Needs manual payment review"),
     monitoringMetric("Deposits approved today","₹"+todayDeposits.toFixed(2),"Approved deposit amount"),
     monitoringMetric("Payouts today","₹"+todayPayouts.toFixed(2),"Based on paid_at")
   ].join("");
-  if(status)status.textContent="Updated "+new Date().toLocaleString("en-IN")+(failed.length?" · Some sections could not load; check individual panels.":" · All monitoring queries loaded.");
+  if(status)status.textContent="Updated "+new Date().toLocaleString("en-IN")+(failed.length?" · Query errors: "+failedNames.join(" | "):" · All monitoring queries loaded.");
 
   const alertRows=[];
   overdueDeposits.forEach(x=>alertRows.push({type:"Deposit",id:x.id,user_id:x.user_id,amount:x.amount,created_at:x.created_at,age:Math.floor((Date.now()-new Date(x.created_at).getTime())/60000)+" min"}));
@@ -6675,6 +6686,9 @@ async function loadMonitoringCenter(){
     const p=alertProfiles[x.user_id]||{};
     return '<div class="payment-history-card" style="margin:8px 0"><strong style="color:#fbbf24">'+x.type+' · ₹'+Number(x.amount||0).toFixed(2)+'</strong><div>'+escapeHtml(p.display_name||p.ff_name||p.email||"Player")+' · UID '+escapeHtml(p.public_uid||"-")+'</div><small>'+escapeHtml(x.age)+' pending · '+escapeHtml(adminDate(x.created_at))+'</small><div style="font-size:11px;color:#94a3b8">Request: '+escapeHtml(x.id)+'</div></div>';
   }).join(""):'<div class="message">No overdue deposit or withdrawal requests. 👍</div>';
+
+  const duplicateBox=$("monitoringDuplicateUtrAlerts");
+  if(duplicateBox)duplicateBox.innerHTML=duplicateUtrRows.length?duplicateUtrRows.map(([ref,rows])=>'<div class="payment-history-card" style="border-color:rgba(239,68,68,.45);margin:8px 0"><strong style="color:#fca5a5">Repeated reference: '+escapeHtml(ref)+'</strong><div>Found in '+rows.length+' deposit records</div>'+rows.map(x=>{const p=monitoringUsersCache.find(u=>u.id===x.user_id)||{};return '<div style="border-top:1px solid rgba(255,255,255,.08);padding:7px 0"><strong>₹'+Number(x.amount||0).toFixed(2)+'</strong> · '+escapeHtml(x.status||"")+' · '+escapeHtml(p.display_name||p.ff_name||p.email||"Player")+'<small style="display:block">'+escapeHtml(adminDate(x.created_at))+' · '+escapeHtml(x.id)+'</small></div>';}).join("")+'</div>').join(""):'<div class="message">No repeated UTR or transaction references found in the latest 1,000 deposit records.</div>';
 
   const tournamentPlayers=monitoringPlayerRows.reduce((map,x)=>{(map[x.tournament_id]??=[]).push(x);return map;},{});
   $("monitoringTournamentList").innerHTML=monitoringTournamentCache.length?monitoringTournamentCache.map(t=>{
@@ -6693,7 +6707,7 @@ async function loadMonitoringCenter(){
   const uniquePush=new Set((push.data||[]).map(x=>x.user_id)).size;
   const fcmAccepted=monitoringDeliveryCache.filter(x=>x.delivery_status==="accepted_by_fcm").length;
   const fcmFailed=monitoringDeliveryCache.filter(x=>x.delivery_status==="failed").length;
-  $("monitoringNotificationReport").innerHTML='<div class="payment-history-stats"><div class="payment-history-stat"><small>In-app notifications · 30 days</small><strong>'+monitoringNotificationCache.length+'</strong></div><div class="payment-history-stat"><small>Read</small><strong>'+read+'</strong></div><div class="payment-history-stat"><small>Unread</small><strong>'+unread+'</strong></div><div class="payment-history-stat"><small>Registered push devices</small><strong>'+activePush+'</strong></div><div class="payment-history-stat"><small>Users with push token</small><strong>'+uniquePush+'</strong></div><div class="payment-history-stat"><small>FCM accepted · 30 days</small><strong>'+fcmAccepted+'</strong></div><div class="payment-history-stat"><small>FCM failed · 30 days</small><strong>'+fcmFailed+'</strong></div></div><h3>Recent push attempts</h3>'+(monitoringDeliveryCache.length?monitoringDeliveryCache.slice(0,30).map(x=>'<div class="payment-history-card" style="margin:6px 0"><strong>'+escapeHtml(x.delivery_status==="accepted_by_fcm"?"FCM ACCEPTED":"FAILED")+' · '+escapeHtml(x.notification_type)+'</strong><div>'+escapeHtml(x.title)+'</div><small>'+escapeHtml(adminDate(x.attempted_at))+' · User '+escapeHtml(x.user_id||"-")+'</small>'+(x.error_message?'<div style="color:#fca5a5;font-size:12px">'+escapeHtml(x.error_message)+'</div>':"")+'</div>').join(""):'<div class="message">No push attempts logged in the last 30 days.</div>');
+  $("monitoringNotificationReport").innerHTML='<div class="payment-history-stats"><div class="payment-history-stat"><small>In-app notifications · 30 days</small><strong>'+monitoringNotificationCache.length+'</strong></div><div class="payment-history-stat"><small>Read</small><strong>'+read+'</strong></div><div class="payment-history-stat"><small>Unread</small><strong>'+unread+'</strong></div><div class="payment-history-stat"><small>Registered push devices</small><strong>'+activePush+'</strong></div><div class="payment-history-stat"><small>Users with push token</small><strong>'+uniquePush+'</strong></div><div class="payment-history-stat"><small>FCM accepted · 30 days</small><strong>'+fcmAccepted+'</strong></div><div class="payment-history-stat"><small>FCM failed · 30 days</small><strong>'+fcmFailed+'</strong></div></div><h3>Recent push attempts</h3>'+(monitoringDeliveryCache.length?monitoringDeliveryCache.slice(0,30).map(x=>'<div class="payment-history-card" style="margin:6px 0"><strong>'+escapeHtml(x.delivery_status==="accepted_by_fcm"?"FCM ACCEPTED":"FAILED")+' · '+escapeHtml(x.notification_type)+'</strong><div>'+escapeHtml(x.title)+'</div><small>'+escapeHtml(adminDate(x.attempted_at))+' · User '+escapeHtml(x.user_id||"-")+'</small>'+(x.error_message?'<div style="color:#fca5a5;font-size:12px">'+escapeHtml(x.error_message)+'</div>':"")+'</div>').join(""):'<div class="message">No FCM send attempts are recorded for the last 30 days. This may mean no push was sent or no eligible device token was available.</div>');
 
   renderMonitoringUsers();
   renderMonitoringAudit();
@@ -6738,10 +6752,18 @@ async function loadMonitoringUserDetail(userId){
 }
 $("openMonitoringCenterButton")?.addEventListener("click",async()=>{
   hideSections();$("monitoringCenterSection").classList.remove("hidden");
+  if(monitoringCenterTimer)clearInterval(monitoringCenterTimer);
   if(!monitoringUsersCache.length)await loadAdminWalletPlayers();
   await loadMonitoringCenter();
+  monitoringCenterTimer=setInterval(()=>{
+    if(!document.hidden&&!$("monitoringCenterSection").classList.contains("hidden"))loadMonitoringCenter();
+  },60000);
 });
-$("backMonitoringCenterButton")?.addEventListener("click",()=>{hideSections();$("dashboard").classList.remove("hidden");});
+$("backMonitoringCenterButton")?.addEventListener("click",()=>{
+  if(monitoringCenterTimer)clearInterval(monitoringCenterTimer);
+  monitoringCenterTimer=null;
+  hideSections();$("dashboard").classList.remove("hidden");
+});
 $("refreshMonitoringCenterButton")?.addEventListener("click",loadMonitoringCenter);
 $("monitoringUserSearch")?.addEventListener("input",renderMonitoringUsers);
 $("exportMonitoringUsersButton")?.addEventListener("click",()=>monitoringCsv("esportx-users.csv",monitoringUsersCache.map(p=>({name:p.display_name||p.ff_name,email:p.email,public_uid:p.public_uid,ff_uid:p.ff_uid,balance:p.balance,is_online:adminUserOnline(p),is_banned:p.is_banned,created_at:p.created_at,last_login_at:p.last_login_at,last_seen_at:p.last_seen_at}))));
