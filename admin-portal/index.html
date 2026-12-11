@@ -6422,6 +6422,7 @@ $("sendNotificationButton").addEventListener("click",async()=>{
    ESPORTX CUSTOMER SUPPORT INBOX
 ===================================================== */
 let activeSupportConversationId = null;
+let supportInboxTimer = null;
 let adminSupportRows = [];
 let adminSupportProfiles = new Map();
 
@@ -6515,8 +6516,14 @@ $("openSupportInboxButton")?.addEventListener("click",async()=>{
   $("dashboard").classList.add("hidden");
   $("supportInboxSection").classList.remove("hidden");
   await loadSupportInbox();
+  if(supportInboxTimer) clearInterval(supportInboxTimer);
+  supportInboxTimer=setInterval(()=>{
+    if(!$("supportInboxSection").classList.contains("hidden")) loadSupportInbox();
+  },10000);
 });
 $("backSupportInboxButton")?.addEventListener("click",()=>{
+  if(supportInboxTimer) clearInterval(supportInboxTimer);
+  supportInboxTimer=null;
   $("supportInboxSection").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
 });
