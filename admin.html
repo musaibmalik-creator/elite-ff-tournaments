@@ -3113,6 +3113,10 @@ function hideSections(){
   $("depositsSection")
     .classList.add("hidden");
 
+  ["withdrawalsSection","resultsSection","leaderboardSection","walletManageSection","notificationsSection","monitoringCenterSection"].forEach(id=>{
+    if($(id)) $(id).classList.add("hidden");
+  });
+
   if($("playerBanSection")) $("playerBanSection").classList.add("hidden");
   if($("supportInboxSection")) $("supportInboxSection").classList.add("hidden");
   if($("monitoringCenterSection")) $("monitoringCenterSection").classList.add("hidden");
@@ -6315,7 +6319,7 @@ async function loadMonitoringCenter(){
     supabase.from("tournament_entries").select("id,tournament_id,user_id,status,created_at").limit(3000),
     supabase.from("user_notifications").select("id,user_id,notification_type,created_at,read_at").gte("created_at",new Date(Date.now()-30*86400000).toISOString()).limit(5000),
     supabase.from("push_subscriptions").select("id,user_id,updated_at").limit(2000),
-    supabase.from("admin_activity_log").select("id,table_name,record_id,operation,actor_id,actor_role,changed_fields,created_at").order("created_at",{ascending:false}).limit(150)
+    supabase.from("admin_activity_log").select("id,table_name,record_id,operation,actor_id,actor_role,changed_fields,created_at").eq("actor_role","admin").order("created_at",{ascending:false}).limit(150)
   ]);
   const [users,deposits,withdrawals,tournaments,entries,notifications,push,audit]=results;
   const failed=[users,deposits,withdrawals,tournaments,entries,notifications,push,audit].filter(x=>x.error);
@@ -6355,9 +6359,8 @@ async function loadMonitoringCenter(){
   const alertRows=[];
   overdueDeposits.forEach(x=>alertRows.push({type:"Deposit",id:x.id,user_id:x.user_id,amount:x.amount,created_at:x.created_at,age:Math.floor((Date.now()-new Date(x.created_at).getTime())/60000)+" min"}));
   overdueWithdrawals.forEach(x=>alertRows.push({type:"Withdrawal",id:x.id,user_id:x.user_id,amount:x.amount,created_at:x.created_at,age:Math.floor((Date.now()-new Date(x.created_at).getTime())/3600000)+" hours"}));
-  const alertIds=[...new Set(alertRows.map(x=>x.user_id).filter(Boolean))];
-  let alertProfiles={};
-  if(alertIds.length){const pr=await supabase.from("profiles").select("id,display_name,ff_name,email,public_uid").in("id",alertIds);(pr.data||[]).forEach(p=>alertProfiles[p.id]=p);}
+  const alertProfiles={};
+  monitoringUsersCache.forEach(p=>{alertProfiles[p.id]=p;});
   $("monitoringOverdueAlerts").innerHTML=alertRows.length?alertRows.map(x=>{
     const p=alertProfiles[x.user_id]||{};
     return '<div class="payment-history-card" style="margin:8px 0"><strong style="color:#fbbf24">'+x.type+' · ₹'+Number(x.amount||0).toFixed(2)+'</strong><div>'+escapeHtml(p.display_name||p.ff_name||p.email||"Player")+' · UID '+escapeHtml(p.public_uid||"-")+'</div><small>'+escapeHtml(x.age)+' pending · '+escapeHtml(adminDate(x.created_at))+'</small><div style="font-size:11px;color:#94a3b8">Request: '+escapeHtml(x.id)+'</div></div>';
