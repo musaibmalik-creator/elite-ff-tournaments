@@ -1,0 +1,75 @@
+-- ESPORTX admin panel security hardening
+-- Applied to production project yenhkcditizmcekjeswy on 2026-12-11.
+-- Admin-only policy helper: authenticated admin + verified AAL2 session.
+create or replace function public.admin_mfa_aal2_gate()
+returns boolean language sql stable set search_path=public as $$
+  select exists (
+    select 1 from public.profiles p
+    where p.id=(select auth.uid()) and p.role='admin'
+  ) and coalesce((select auth.jwt()->>'aal'),'aal1')='aal2';
+$$;
+
+-- Remove legacy permissive policies which OR-combined with MFA policies.
+drop policy if exists "Admins can view all deposits" on public.deposits;
+drop policy if exists "Admins can view all withdrawals" on public.withdrawals;
+drop policy if exists "Only admin can update withdrawals" on public.withdrawals;
+drop policy if exists "Admins can update payments" on public.payments;
+drop policy if exists "Admins can view all payments" on public.payments;
+drop policy if exists "Admins can add leaderboard winnings" on public.leaderboard_winnings;
+drop policy if exists "Admins can delete leaderboard winnings" on public.leaderboard_winnings;
+drop policy if exists "Admins can update leaderboard winnings" on public.leaderboard_winnings;
+drop policy if exists "Admins manage player match results" on public.player_match_results;
+drop policy if exists "Players view own match results or admins view all" on public.player_match_results;
+create policy "Players view own or published results; admins require MFA"
+on public.player_match_results for select to authenticated using (
+  user_id=(select auth.uid())
+  or exists(select 1 from public.tournaments t where t.id=player_match_results.tournament_id and lower(coalesce(t.status,'')) in ('complete','completed'))
+  or exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='admin' and coalesce((select auth.jwt()->>'aal'),'aal1')='aal2')
+);
+drop policy if exists "Admin can update players" on public.players;
+drop policy if exists "Admins can delete players" on public.players;
+drop policy if exists "Admins can insert players" on public.players;
+drop policy if exists "Admins can insert teams" on public.teams;
+drop policy if exists "Admins can manage tournament rooms" on public.tournament_room_details;
+drop policy if exists "Admins and paid players can view released room details" on public.tournament_room_details;
+create policy "Admins with MFA and paid players can view released room details"
+on public.tournament_room_details for select to authenticated using (
+  (exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='admin')
+   and coalesce((select auth.jwt()->>'aal'),'aal1')='aal2')
+  or (room_released_at is not null and exists(
+    select 1 from public.players player
+    join public.wallet_transactions payment
+      on payment.reference_id=player.id and payment.user_id=player.user_id
+     and payment.type='tournament_entry' and payment.status='completed' and payment.amount<0
+    where player.tournament_id=tournament_room_details.tournament_id
+      and player.user_id=(select auth.uid()) and player.status in ('pending','confirmed')
+  ))
+);
+drop policy if exists "Admin can delete tournaments" on public.tournaments;
+drop policy if exists "Admin can update tournaments" on public.tournaments;
+drop policy if exists "Admins can insert tournaments" on public.tournaments;
+drop policy if exists "Admins view all wager progress" on public.user_wager_progress;
+drop policy if exists "Admins view all wager credits" on public.wager_credits;
+drop policy if exists "Admins can read all wallet transactions" on public.wallet_transactions;
+
+-- Payment configuration writes are also AAL2-protected.
+drop policy if exists "Only admins can insert payment settings" on public.payment_settings;
+drop policy if exists "Only admins can update payment settings" on public.payment_settings;
+drop policy if exists "payment_settings_admin_aal2_insert" on public.payment_settings;
+drop policy if exists "payment_settings_admin_aal2_update" on public.payment_settings;
+create policy "payment_settings_admin_aal2_insert"
+on public.payment_settings for insert to authenticated with check(public.admin_mfa_aal2_gate());
+create policy "payment_settings_admin_aal2_update"
+on public.payment_settings for update to authenticated
+using(public.admin_mfa_aal2_gate()) with check(public.admin_mfa_aal2_gate());
+
+-- Support admin operations require AAL2 as well.
+create or replace function private.is_support_admin()
+returns boolean language sql stable security definer set search_path='' as $$
+  select exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='admin')
+    and coalesce((select auth.jwt()->>'aal'),'aal1')='aal2';
+$$;
+
+-- Cover missing foreign-key indexes identified by the database advisor.
+create index if not exists payment_settings_updated_by_idx on public.payment_settings(updated_by);
+create index if not exists support_messages_sender_id_idx on public.support_messages(sender_id);
