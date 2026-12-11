@@ -259,6 +259,7 @@ Deno.serve(async (req) => {
     let failed = 0;
     const invalidIds: string[] = [];
     const firebaseErrors: string[] = [];
+    const deliveryRows: any[] = [];
 
     for (const sub of subscriptions || []) {
       const response = await fetch(
@@ -291,14 +292,26 @@ Deno.serve(async (req) => {
           }),
         },
       );
-      if (response.ok) sent++;
-      else {
+      if (response.ok) {
+        sent++;
+        deliveryRows.push({user_id:sub.user_id,notification_type:type,title,delivery_status:"accepted_by_fcm"});
+      } else {
         failed++;
         const detail = await response.text();
+        deliveryRows.push({user_id:sub.user_id,notification_type:type,title,delivery_status:"failed",error_message:detail.slice(0,500)});
         if (firebaseErrors.length < 3) firebaseErrors.push(detail.slice(0, 350));
         if (detail.includes("UNREGISTERED") || detail.includes("registration-token-not-registered")) {
           invalidIds.push(sub.id);
         }
+      }
+    }
+
+    let deliveryLogSaved = true;
+    if (deliveryRows.length) {
+      const { error: deliveryLogError } = await adminClient.from("notification_delivery_log").insert(deliveryRows);
+      if (deliveryLogError) {
+        deliveryLogSaved = false;
+        console.error("Notification delivery log insert failed:", deliveryLogError.message);
       }
     }
 
@@ -316,6 +329,7 @@ Deno.serve(async (req) => {
       phoneTokens: (subscriptions || []).length,
       pushSent: sent,
       pushFailed: failed,
+      deliveryLogSaved,
       firebaseErrors,
     }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (error) {
