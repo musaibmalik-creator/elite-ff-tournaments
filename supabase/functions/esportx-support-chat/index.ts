@@ -31,7 +31,7 @@ async function generateReply(message: string, history: Array<{ sender_role: stri
   const apiKey = Deno.env.get("OPENAI_API_KEY");
   if (!apiKey) return fallbackReply(message);
 
-  const model = Deno.env.get("ESPORTX_SUPPORT_MODEL") || "gpt-4o-mini";
+  const model = Deno.env.get("ESPORTX_SUPPORT_MODEL") || "gpt-5.4-mini";
   const messages = [
     {
       role: "system",
@@ -44,7 +44,7 @@ async function generateReply(message: string, history: Array<{ sender_role: stri
         "Do not promise a resolution time or make wallet changes. Admin approval is required for any manual action. Keep replies concise and practical.",
       ].join(" "),
     },
-    ...history.slice(-12).map((item) => ({
+    ...history.filter((item, index) => !(index === history.length - 1 && item.sender_role === "user" && item.content === message)).slice(-12).map((item) => ({
       role: item.sender_role === "assistant" ? "assistant" : item.sender_role === "admin" ? "assistant" : "user",
       content: item.content,
     })),
@@ -58,7 +58,7 @@ async function generateReply(message: string, history: Array<{ sender_role: stri
         "Authorization": `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ model, messages, temperature: 0.25, max_tokens: 260 }),
+      body: JSON.stringify({ model, messages, reasoning_effort: "low", max_completion_tokens: 320, verbosity: "low" }),
     });
     if (!response.ok) {
       console.error("Support model request failed:", response.status, await response.text());
