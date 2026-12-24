@@ -8,7 +8,7 @@ The player app is an original Android application built with Kotlin and Jetpack 
 - Premium native Compose styling across Home, Matches, Wallet, My Tournaments, Leaderboard, Profile, Notifications, Invite Friends, Support, and Terms screens
 - Native bottom navigation, responsive scrolling layouts, and edge-to-edge Android system bars
 - Home, tournament list, slot selection, wallet payment through the existing join RPC, and player profile
-- Deposit requests with the 10% fee, UPI QR/UPI ID, required UTR, optional payment screenshot, and deposit history
+- Native wallet deposits through FamGateway dynamic UPI orders, signed webhook verification, automatic wallet credit, payment-status refresh, deposit history, and the existing manual UPI fallback
 - Withdrawals through the existing secure withdrawal RPC, 4% fee, transaction history, and delayed bank-statement PDF upload
 - Leaderboard, player statistics, referral sharing, tournament history, and secure room-detail access
 - Notification inbox and account notification preferences
