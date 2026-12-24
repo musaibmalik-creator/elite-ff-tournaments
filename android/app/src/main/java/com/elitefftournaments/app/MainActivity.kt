@@ -380,6 +380,16 @@ private object Backend {
         request("/auth/v1/user", token, "PUT", body)
     }
 
+    suspend fun createFamGatewayOrder(token: String, amount: Double): JSONObject = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("amount", amount)
+        JSONObject(request("/functions/v1/famgateway-payments", token, "POST", body))
+    }
+
+    suspend fun famGatewayOrderStatus(token: String, orderId: String): JSONObject = withContext(Dispatchers.IO) {
+        val encoded = java.net.URLEncoder.encode(orderId, "UTF-8")
+        JSONObject(request("/functions/v1/famgateway-payments/status?order_id=$encoded", token))
+    }
+
     suspend fun sendSupportMessage(token: String, message: String, conversationId: String?): JSONObject = withContext(Dispatchers.IO) {
         val body = JSONObject().put("action", "send").put("message", message)
         if (!conversationId.isNullOrBlank()) body.put("conversation_id", conversationId)
@@ -2078,6 +2088,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     var paymentUpiId by remember { mutableStateOf("elightffarena@ptaxis") }
     var paymentQrImageData by remember { mutableStateOf<String?>(null) }
     var upi by remember { mutableStateOf("") }
+    var famOrder by remember { mutableStateOf<JSONObject?>(null) }
+    var famPaymentStatus by remember { mutableStateOf("pending") }
+    var manualPayment by remember { mutableStateOf(false) }
     var tab by remember(initialTab) { mutableStateOf(initialTab) }
     var depositStep by remember { mutableIntStateOf(1) }
     var busy by remember { mutableStateOf(false) }
@@ -2189,7 +2202,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("DEPOSIT", "WITHDRAW").forEach { item ->
-                Button(onClick = { tab = item; amount = ""; utr = ""; upi = ""; depositStep = 1; note = "" }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (tab == item) Gold else Panel, contentColor = if (tab == item) Color.Black else Color.White)) { Text(item, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                Button(onClick = { tab = item; amount = ""; utr = ""; upi = ""; depositStep = 1; famOrder = null; famPaymentStatus = "pending"; manualPayment = false; note = "" }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (tab == item) Gold else Panel, contentColor = if (tab == item) Color.Black else Color.White)) { Text(item, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
             }
         }
         if (tab == "DEPOSIT") {
@@ -2203,12 +2216,90 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                 OutlinedTextField(amount, { amount = it.filter { ch -> ch.isDigit() || ch == '.' } }, Modifier.fillMaxWidth().padding(top = 12.dp), label = { Text("Enter amount (₹10 - ₹5,000)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
                                 Text("Wallet credit ₹${"%.2f".format(numeric)}  ·  Total to pay ₹${"%.2f".format(total)}", color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
                                 Button(onClick = {
-                                    if (numeric < 10) note = "Minimum deposit ₹10 hai."
-                                    else if (numeric > 5000) note = "Maximum deposit ₹5,000 hai."
-                                    else { note = ""; depositStep = 2 }
-                                }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("CONTINUE TO PAYMENT", fontWeight = FontWeight.Black) }
-                            } else if (depositStep == 2) {
-                                Text("COMPLETE YOUR PAYMENT", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+                                    scope.launch {
+                                        if (numeric < 10) { note = "Minimum deposit ₹10 hai."; return@launch }
+                                        if (numeric > 5000) { note = "Maximum deposit ₹5,000 hai."; return@launch }
+                                        if (manualPayment) {
+                                            note = ""
+                                            depositStep = 2
+                                            return@launch
+                                        }
+                                        busy = true
+                                        note = "Creating secure FamGateway payment..."
+                                        try {
+                                            val created = Backend.createFamGatewayOrder(token, numeric)
+                                            if (!created.optBoolean("success") || created.optString("order_id").isBlank()) {
+                                                throw IOException(created.optString("error", "Payment order create nahi hua."))
+                                            }
+                                            famOrder = created
+                                            famPaymentStatus = "pending"
+                                            depositStep = 2
+                                            note = ""
+                                        } catch (e: Exception) {
+                                            note = e.message ?: "Secure payment create nahi ho saka."
+                                        } finally { busy = false }
+                                    }
+                                }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
+                                    Text(if (busy) "PLEASE WAIT..." else if (manualPayment) "CONTINUE TO MANUAL UPI" else "CREATE SECURE PAYMENT", fontWeight = FontWeight.Black)
+                                }
+                                TextButton(onClick = { manualPayment = !manualPayment; note = if (manualPayment) "Manual UPI fallback selected." else "FamGateway secure checkout selected." }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(if (manualPayment) "USE FAMGATEWAY INSTEAD" else "USE MANUAL UPI INSTEAD", color = Muted, fontSize = 10.sp)
+                                }
+                            } else if (depositStep == 2 && !manualPayment) {
+                                val order = famOrder
+                                if (order == null) {
+                                    Text("Payment order unavailable. Please go back and try again.", color = Color(0xFFFF7777), fontSize = 12.sp)
+                                    OutlinedButton(onClick = { depositStep = 1 }, modifier = Modifier.fillMaxWidth()) { Text("BACK", color = Gold) }
+                                } else {
+                                    Text("FAMGATEWAY SECURE CHECKOUT", color = Gold, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 12.dp))
+                                    Text("Order ID: ${order.optString("order_id")}", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
+                                    Text("Pay exactly ₹${order.optString("payable_amount", order.optString("amount"))}", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
+                                    FamGatewayQrCode(order.optString("upi_intent"))
+                                    Text("Scan this dynamic QR with any UPI app, or open the secure checkout below.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
+                                    Button(onClick = {
+                                        try {
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(order.optString("upi_intent"))))
+                                        } catch (_: Exception) {
+                                            note = "UPI app open nahi hua. Secure checkout use karein."
+                                        }
+                                    }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
+                                        Text("OPEN UPI APP", fontWeight = FontWeight.Black)
+                                    }
+                                    OutlinedButton(onClick = {
+                                        try {
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(order.optString("checkout_url"))))
+                                        } catch (_: Exception) { note = "Checkout link open nahi hua." }
+                                    }, modifier = Modifier.fillMaxWidth()) { Text("OPEN SECURE CHECKOUT", color = Gold) }
+                                    OutlinedButton(onClick = {
+                                        scope.launch {
+                                            busy = true
+                                            note = "Checking verified payment status..."
+                                            try {
+                                                val status = Backend.famGatewayOrderStatus(token, order.optString("order_id"))
+                                                famPaymentStatus = status.optString("payment_status", "pending")
+                                                if (famPaymentStatus == "paid") {
+                                                    note = "Payment verified! Wallet credit confirmed."
+                                                    depositStep = 4
+                                                    loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+                                                    reloadLedger()
+                                                    onRefresh()
+                                                } else {
+                                                    note = "Payment abhi confirm nahi hui. UPI payment complete hone ke baad dobara check karein."
+                                                }
+                                            } catch (e: Exception) {
+                                                note = e.message ?: "Payment status check nahi ho saka."
+                                            } finally { busy = false }
+                                        }
+                                    }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                                        Text(if (busy) "CHECKING..." else "I HAVE PAID — CHECK STATUS", color = Gold)
+                                    }
+                                    Text("Wallet credit sirf FamGateway ke verified signed webhook ke baad hoga. Screenshot ya button press se balance add nahi hota.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
+                                    TextButton(onClick = { manualPayment = true; depositStep = 2; note = "" }, modifier = Modifier.fillMaxWidth()) {
+                                        Text("USE MANUAL UPI FALLBACK", color = Muted, fontSize = 10.sp)
+                                    }
+                                }
+                            } else if (depositStep == 2 && manualPayment) {
+                                Text("MANUAL UPI PAYMENT", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
                                 Text("Wallet credit: ₹${"%.2f".format(numeric)}", color = Color.White, modifier = Modifier.padding(top = 8.dp))
                                 Text("Total to pay: ₹${"%.2f".format(total)}", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
                                 Text("SCAN & PAY WITH ANY UPI APP", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
@@ -2216,10 +2307,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                 Text("UPI ID", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
                                 Text(paymentUpiId, color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                                 OutlinedButton(onClick = { val clip = android.content.ClipData.newPlainText("ESPORTIX UPI", paymentUpiId); (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(clip); note = "UPI ID copied." }, modifier = Modifier.fillMaxWidth()) { Text("COPY UPI ID") }
-                                Text("QR scan karo ya UPI ID manually enter karo. Exact total amount pay karo. ESPORTIX automatically UPI app open nahi karega.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
+                                Text("QR scan karo ya UPI ID manually enter karo. Exact total amount pay karo.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
                                 Button(onClick = { depositStep = 3; note = "" }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("I HAVE COMPLETED PAYMENT", fontWeight = FontWeight.Black) }
                                 OutlinedButton(onClick = { depositStep = 1 }, modifier = Modifier.fillMaxWidth()) { Text("CHANGE AMOUNT", color = Gold) }
-                            } else {
+                            } else if (depositStep == 3) {
                                 Text("PAYMENT COMPLETED?", color = Color(0xFF58D68D), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
                                 Text("UPI payment ke baad UTR enter karo.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                                 Text("Wallet credit ₹${"%.2f".format(numeric)}  ·  Total paid ₹${"%.2f".format(total)}", color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
@@ -2267,6 +2358,16 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                 }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text(if (busy) "PLEASE WAIT..." else "SUBMIT DEPOSIT REQUEST", fontWeight = FontWeight.Black) }
                                 OutlinedButton(onClick = { depositStep = 2 }, modifier = Modifier.fillMaxWidth()) { Text("BACK TO PAYMENT", color = Gold) }
                             }
+                        }
+                    }
+                }
+                if (depositStep == 4) item {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF10251C)), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF58D68D), RoundedCornerShape(16.dp))) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("PAYMENT VERIFIED", color = Color(0xFF58D68D), fontWeight = FontWeight.Black, fontSize = 17.sp)
+                            Text("FamGateway confirmed your payment. Your ESPORTIX wallet has been updated.", color = Color.White, fontSize = 12.sp)
+                            Text("Order: ${famOrder?.optString("order_id").orEmpty()}", color = Muted, fontSize = 10.sp)
+                            Button(onClick = { onRefresh(); depositStep = 1; amount = ""; famOrder = null; manualPayment = false }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("DONE", fontWeight = FontWeight.Black) }
                         }
                     }
                 }
@@ -2775,6 +2876,21 @@ private fun androidx.compose.foundation.layout.ColumnScope.NotificationsScreen(t
     }
 }
 
+
+@Composable
+private fun FamGatewayQrCode(upiIntent: String) {
+    val bitmap = remember(upiIntent) {
+        val matrix = QRCodeWriter().encode(upiIntent, BarcodeFormat.QR_CODE, 420, 420)
+        val pixels = IntArray(420 * 420)
+        for (y in 0 until 420) for (x in 0 until 420) {
+            pixels[y * 420 + x] = if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+        }
+        Bitmap.createBitmap(420, 420, Bitmap.Config.ARGB_8888).also { it.setPixels(pixels, 0, 420, 0, 0, 420, 420) }
+    }
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        Image(bitmap.asImageBitmap(), contentDescription = "FamGateway dynamic UPI payment QR", modifier = Modifier.fillMaxWidth().padding(14.dp).height(230.dp), contentScale = ContentScale.Fit)
+    }
+}
 
 @Composable
 private fun UpiQrCode(totalAmount: Double, upiId: String, qrImageData: String?) {
