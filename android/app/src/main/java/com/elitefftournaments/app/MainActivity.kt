@@ -2205,7 +2205,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
             Text(if (tab == "OVERVIEW") "MY WALLET" else "WITHDRAW", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
             if (tab != "OVERVIEW") Text("Request payout and view your withdrawal history", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp, bottom = 12.dp))
         }
-        if (tab != "OVERVIEW") {
+        if (tab == "WITHDRAW") {
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(20.dp)) {
                     Text("AVAILABLE BALANCE", color = Muted, fontSize = 11.sp)
@@ -2254,8 +2254,6 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                 item {
                     Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFE0E2E8), RoundedCornerShape(18.dp))) {
                         Column(Modifier.padding(16.dp)) {
-                            Text("ADD COINS", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                            Text("No deposit fee · Minimum ₹10 · Maximum ₹5,000", color = Color(0xFF888888), fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
                             if (depositStep == 1) {
                                 Text("SELECT PAYMENT METHOD", color = Color(0xFF171A2B), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 14.dp))
                                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
