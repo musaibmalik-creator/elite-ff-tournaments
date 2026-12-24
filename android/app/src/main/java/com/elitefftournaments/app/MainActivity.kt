@@ -2269,7 +2269,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                     Text(if (busy) "PLEASE WAIT..." else if (manualPayment) "CONTINUE TO MANUAL UPI" else "CONTINUE TO FAMGATEWAY", fontWeight = FontWeight.Black)
                                 }
                                 TextButton(onClick = { depositStep = 1; note = "" }, modifier = Modifier.fillMaxWidth()) { Text("BACK TO AMOUNT", color = Muted) }
-                            }                            } else if (depositStep == 3 && !manualPayment) {
+                            } else if (depositStep == 3 && !manualPayment) {
                                 val order = famOrder
                                 if (order == null) {
                                     Text("Payment order unavailable. Please go back and try again.", color = Color(0xFFFF7777), fontSize = 12.sp)
