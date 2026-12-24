@@ -2245,10 +2245,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
         } else if (tab == "DEPOSIT") {
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
-                    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().border(1.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF00F5FF), Color(0xFF8B35FF), Color(0xFFFF2B9D), Color(0xFFFFB52E), Color(0xFF00FF9D), Color(0xFF00F5FF))), RoundedCornerShape(16.dp))) {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFE0E2E8), RoundedCornerShape(18.dp))) {
                         Column(Modifier.padding(16.dp)) {
-                            Text("ADD MONEY TO WALLET", color = Gold, fontWeight = FontWeight.Black, fontSize = 16.sp)
-                            Text("No deposit fee · Minimum ₹10 · Maximum ₹5,000", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                            Text("ADD COINS", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                            Text("No deposit fee · Minimum ₹10 · Maximum ₹5,000", color = Color(0xFF888888), fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
                             if (depositStep == 1) {
                                 Text("SELECT PAYMENT METHOD", color = Color(0xFF171A2B), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 14.dp))
                                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
