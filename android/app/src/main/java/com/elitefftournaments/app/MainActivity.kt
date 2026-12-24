@@ -297,7 +297,7 @@ private object Backend {
 
     suspend fun sendSignupOtp(email: String, username: String) = withContext(Dispatchers.IO) {
         val body = JSONObject().put("email", email).put("create_user", true)
-            .put("data", JSONObject().put("username", username))
+            .put("data", JSONObject().put("username", username).put("full_name", username))
         request("/auth/v1/otp", method = "POST", body = body)
     }
 
@@ -426,6 +426,7 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
     var authMode by remember { mutableStateOf("LOGIN") }
     var signupOtpCode by remember { mutableStateOf("") }
     var signupOtpSent by remember { mutableStateOf(false) }
+    var signupOtpBusy by remember { mutableStateOf(false) }
     var page by remember { mutableStateOf("HOME") }
     var matchModeFilter by remember { mutableStateOf("ALL") }
     var pendingTournamentId by remember { mutableStateOf<String?>(null) }
@@ -847,7 +848,7 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                 AuthScreen(
                     mode = authMode, email = email, username = usernameInput, password = passwordInput, confirmPassword = confirmPasswordInput,
                     otpCode = signupOtpCode, otpSent = false,
-                    message = message, busy = busy,
+                    message = message, busy = busy, otpBusy = false,
                     onEmail = { }, onUsername = { }, onPassword = { passwordInput = it }, onConfirmPassword = { confirmPasswordInput = it }, onOtpCode = { },
                     onSendOtp = { }, onMode = { },
                     onSubmit = {
@@ -871,11 +872,14 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                 AuthScreen(
                     mode = authMode, email = emailInput, username = usernameInput, password = passwordInput, confirmPassword = confirmPasswordInput,
                     otpCode = signupOtpCode, otpSent = signupOtpSent,
-                    message = message, busy = busy,
+                    message = message, busy = busy, otpBusy = signupOtpBusy,
                     onEmail = { emailInput = it }, onUsername = { usernameInput = it }, onPassword = { passwordInput = it }, onConfirmPassword = { confirmPasswordInput = it }, onOtpCode = { signupOtpCode = it.filter(Char::isDigit).take(6) },
                     onSendOtp = {
-                        scope.launch {
-                            busy = true; message = ""
+                        if (!signupOtpBusy) scope.launch {
+                            signupOtpBusy = true
+                            signupOtpSent = false
+                            signupOtpCode = ""
+                            message = "Sending OTP..."
                             try {
                                 val cleanUsername = usernameInput.trim()
                                 if (!Regex("^[A-Za-z0-9_]{3,20}$").matches(cleanUsername)) throw IOException("Username 3-20 characters ka ho; sirf letters, numbers aur underscore (_) use karo.")
@@ -885,11 +889,11 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                                 signupOtpSent = true
                                 signupOtpCode = ""
                                 message = "6-digit OTP tumhare Gmail par bhej diya gaya hai. Inbox/Spam check karo."
-                            } catch (e: Exception) { message = e.message ?: "OTP send nahi hua." }
-                            finally { busy = false }
+                            } catch (e: Exception) { message = e.message?.takeIf { it.isNotBlank() } ?: "OTP send nahi hua. Internet aur Gmail check karo." }
+                            finally { signupOtpBusy = false }
                         }
                     },
-                    onMode = { authMode = if (it == "SIGNUP") "SIGNUP" else if (it == "RESET") "RESET" else "LOGIN"; message = ""; confirmPasswordInput = ""; signupOtpCode = ""; signupOtpSent = false },
+                    onMode = { authMode = if (it == "SIGNUP") "SIGNUP" else if (it == "RESET") "RESET" else "LOGIN"; message = ""; confirmPasswordInput = ""; signupOtpCode = ""; signupOtpSent = false; signupOtpBusy = false },
                     onSubmit = {
                         scope.launch {
                             busy = true; message = ""
@@ -1222,7 +1226,7 @@ private fun NativeSplashScreen() {
 }
 
 @Composable
-private fun AuthScreen(mode: String, email: String, username: String, password: String, confirmPassword: String, otpCode: String, otpSent: Boolean, message: String, busy: Boolean,
+private fun AuthScreen(mode: String, email: String, username: String, password: String, confirmPassword: String, otpCode: String, otpSent: Boolean, message: String, busy: Boolean, otpBusy: Boolean,
                        onEmail: (String) -> Unit, onUsername: (String) -> Unit, onPassword: (String) -> Unit, onConfirmPassword: (String) -> Unit, onOtpCode: (String) -> Unit, onSendOtp: () -> Unit, onMode: (String) -> Unit, onSubmit: () -> Unit) {
     Box(
         modifier = Modifier
@@ -1283,7 +1287,7 @@ private fun AuthScreen(mode: String, email: String, username: String, password: 
                 RoundedCornerShape(24.dp)
             )
         ) {
-            Column(Modifier.padding(22.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).imePadding().padding(22.dp)) {
                 Text("PLAYER ACCOUNT", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                 Text(when (mode) { "LOGIN" -> "WELCOME BACK"; "RESET" -> "RESET PASSWORD"; else -> "CREATE ACCOUNT" }, color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
                 Spacer(Modifier.height(16.dp))
@@ -1291,12 +1295,17 @@ private fun AuthScreen(mode: String, email: String, username: String, password: 
                 if (mode == "SIGNUP") {
                     Spacer(Modifier.height(10.dp))
                     OutlinedTextField(username, onUsername, Modifier.fillMaxWidth(), label = { Text("Username") }, singleLine = true)
-                    Button(onClick = onSendOtp, enabled = !busy && email.isNotBlank() && username.isNotBlank(), modifier = Modifier.fillMaxWidth().padding(top = 10.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
-                        Text(if (busy) "SENDING OTP…" else "SEND OTP", fontWeight = FontWeight.Black)
+                    Button(onClick = onSendOtp, enabled = !otpBusy, modifier = Modifier.fillMaxWidth().padding(top = 10.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
+                        Text(if (otpBusy) "SENDING OTP…" else "SEND OTP", fontWeight = FontWeight.Black)
                     }
                     if (otpSent) {
                         Spacer(Modifier.height(10.dp))
                         OutlinedTextField(otpCode, onOtpCode, Modifier.fillMaxWidth(), label = { Text("Enter 6-digit OTP") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    }
+                    if (message.isNotBlank()) {
+                        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF29200A)), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                            Text(message, color = Gold, fontSize = 11.sp, modifier = Modifier.padding(11.dp))
+                        }
                     }
                 }
                 Spacer(Modifier.height(10.dp))
@@ -1305,7 +1314,7 @@ private fun AuthScreen(mode: String, email: String, username: String, password: 
                     Spacer(Modifier.height(10.dp))
                     OutlinedTextField(confirmPassword, onConfirmPassword, Modifier.fillMaxWidth(), label = { Text(if (mode == "UPDATE_PASSWORD") "Confirm new password" else "Confirm password") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
                 }
-                if (message.isNotBlank()) {
+                if (message.isNotBlank() && mode != "SIGNUP") {
                     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF29200A)), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
                         Text(message, color = Gold, fontSize = 11.sp, modifier = Modifier.padding(11.dp))
                     }
