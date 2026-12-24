@@ -991,7 +991,7 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                             loadAppData(token!!, userId)
                             "Payment successful! ₹${resultJson.optDouble("charged", 0.0)} charged. Slot ${resultJson.optInt("slot_number", slot)} · ${resultJson.optString("team_status", "confirmed").uppercase()}"
                         })
-                        "WALLET", "DEPOSIT", "WITHDRAW" -> WalletScreen(token!!, userId, wallet, initialTab = when (page) { "DEPOSIT" -> "DEPOSIT"; "WITHDRAW" -> "WITHDRAW"; else -> walletStartTab }, onRefresh = { loadAppData(token!!, userId) }, onStatus = { message = it })
+                        "WALLET", "DEPOSIT", "WITHDRAW" -> WalletScreen(token!!, userId, wallet, initialTab = when (page) { "DEPOSIT" -> "DEPOSIT"; "WITHDRAW" -> "WITHDRAW"; else -> "OVERVIEW" }, onRefresh = { loadAppData(token!!, userId) }, onStatus = { message = it })
                         "TOP" -> LeaderboardScreen(leaderboard, onRefresh = { loadAppData(token!!, userId) })
                         "MY_MATCHES" -> MyTournamentsScreen(token!!, userId)
                         "NOTIFICATIONS" -> NotificationsScreen(token!!, userId, onOpenTournament = { id -> pendingTournamentId = id; page = "MATCHES" })
@@ -2092,6 +2092,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     var famPaymentStatus by remember { mutableStateOf("pending") }
     var manualPayment by remember { mutableStateOf(false) }
     var tab by remember(initialTab) { mutableStateOf(initialTab) }
+    var selectedPreset by remember { mutableIntStateOf(-1) }
     var depositStep by remember { mutableIntStateOf(1) }
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
@@ -2190,22 +2191,58 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     val fee = 0.0
     val total = numeric
 
+    val depositedTotal = deposits.filter { it.optString("status").equals("approved", true) }.sumOf { it.optDouble("amount", 0.0) }
+    val winningTotal = ledger.filter { it.optString("type").contains("winning", true) || it.optString("type").contains("prize", true) }.sumOf { it.optDouble("amount", 0.0) }
+    val earningCount = ledger.count { it.optString("type").contains("earning", true) || it.optString("type").contains("referral", true) }
+    val payoutCount = withdrawals.count { it.optString("status").equals("approved", true) }
     Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 14.dp, vertical = 12.dp)) {
-        Text(if (tab == "DEPOSIT") "DEPOSIT" else "WITHDRAW", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
-        Text(if (tab == "DEPOSIT") "Add funds and view your deposit history" else "Request payout and view your withdrawal history", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp, bottom = 12.dp))
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                Text("AVAILABLE BALANCE", color = Muted, fontSize = 11.sp)
-                Text(balance, color = Gold, fontSize = 34.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
-                Text("Live balance from your ESPORTIX wallet", color = Muted, fontSize = 10.sp)
+        Text(when (tab) { "OVERVIEW" -> "MY WALLET"; "DEPOSIT" -> "ADD COINS"; else -> "WITHDRAW" }, color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
+        if (tab != "OVERVIEW") Text(if (tab == "DEPOSIT") "Add funds and view your deposit history" else "Request payout and view your withdrawal history", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp, bottom = 12.dp))
+        if (tab != "OVERVIEW") {
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                    Text("AVAILABLE BALANCE", color = Muted, fontSize = 11.sp)
+                    Text(balance, color = Gold, fontSize = 34.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
+                    Text("Live balance from your ESPORTIX wallet", color = Muted, fontSize = 10.sp)
+                }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("DEPOSIT", "WITHDRAW").forEach { item ->
-                Button(onClick = { tab = item; amount = ""; utr = ""; upi = ""; depositStep = 1; famOrder = null; famPaymentStatus = "pending"; manualPayment = false; note = "" }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = if (tab == item) Gold else Panel, contentColor = if (tab == item) Color.Black else Color.White)) { Text(item, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+        if (tab == "OVERVIEW") {
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFE3EBFF)), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(Modifier.weight(1f)) { Text("TOTAL BALANCE", color = Color(0xFF59657D), fontSize = 12.sp); Text(balance, color = Color(0xFF11172B), fontSize = 32.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp)) }
+                            Text("👛", fontSize = 54.sp)
+                        }
+                    }
+                }
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                            Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) { Text("Deposited", color = Color(0xFF888888), fontSize = 13.sp); Text("₹" + "%.1f".format(depositedTotal), color = Color(0xFF151515), fontSize = 19.sp, fontWeight = FontWeight.Bold) }
+                                Button(onClick = { tab = "DEPOSIT"; amount = ""; depositStep = 1; note = "" }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A889)), shape = RoundedCornerShape(28.dp)) { Text("+ Add Coins", color = Color.White, fontWeight = FontWeight.Bold) }
+                            }
+                            Divider(color = Color(0xFFEAEAEA))
+                            Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) { Text("Winning", color = Color(0xFF888888), fontSize = 13.sp); Text("₹" + "%.1f".format(winningTotal), color = Color(0xFF151515), fontSize = 19.sp, fontWeight = FontWeight.Bold) }
+                                Button(onClick = { tab = "WITHDRAW"; amount = ""; note = "" }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF0F0F0), contentColor = Color(0xFF333333)), shape = RoundedCornerShape(28.dp)) { Text("⌃ Withdraw", fontWeight = FontWeight.Bold) }
+                            }
+                            Divider(color = Color(0xFFEAEAEA))
+                            Row(Modifier.fillMaxWidth().padding(vertical = 16.dp)) { Column { Text("Earnings", color = Color(0xFF888888), fontSize = 13.sp); Text(earningCount.toString(), color = Color(0xFF151515), fontSize = 19.sp, fontWeight = FontWeight.Bold) } }
+                            Divider(color = Color(0xFFEAEAEA))
+                            Row(Modifier.fillMaxWidth().padding(vertical = 16.dp)) { Column { Text("PAYOUTS", color = Color(0xFF888888), fontSize = 13.sp); Text(payoutCount.toString(), color = Color(0xFF151515), fontSize = 19.sp, fontWeight = FontWeight.Bold) } }
+                        }
+                    }
+                }
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) { Text("🛡️", fontSize = 28.sp, modifier = Modifier.padding(end = 12.dp)); Column { Text("Only winnings can be redeemed.", color = Color(0xFF666666), fontSize = 12.sp); Text("Fast withdrawals, processed within 12 hours!", color = Color(0xFF222222), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp)) } }
+                    }
+                }
             }
-        }
-        if (tab == "DEPOSIT") {
+        } else if (tab == "DEPOSIT") {
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
                     Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().border(1.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF00F5FF), Color(0xFF8B35FF), Color(0xFFFF2B9D), Color(0xFFFFB52E), Color(0xFF00FF9D), Color(0xFF00F5FF))), RoundedCornerShape(16.dp))) {
@@ -2213,14 +2250,48 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                             Text("ADD MONEY TO WALLET", color = Gold, fontWeight = FontWeight.Black, fontSize = 16.sp)
                             Text("No deposit fee · Minimum ₹10 · Maximum ₹5,000", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
                             if (depositStep == 1) {
-                                OutlinedTextField(amount, { amount = it.filter { ch -> ch.isDigit() || ch == '.' } }, Modifier.fillMaxWidth().padding(top = 16.dp), label = { Text("Enter amount (₹10 - ₹5,000)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
-                                Text("Wallet credit ₹${"%.2f".format(numeric)}", color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+                                Text("SELECT PAYMENT METHOD", color = Color(0xFF171A2B), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 14.dp))
+                                Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Card(Modifier.weight(1f).clickable { manualPayment = false }.border(1.dp, if (!manualPayment) Color(0xFF3868D9) else Color(0xFFBBBBBB), RoundedCornerShape(12.dp)), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(12.dp)) {
+                                        Column(Modifier.fillMaxWidth().padding(12.dp)) { Text("⚡", fontSize = 23.sp); Text("FamGateway", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 13.sp); Text("Instant verified UPI", color = Color(0xFF888888), fontSize = 10.sp) }
+                                    }
+                                    Card(Modifier.weight(1f).clickable { manualPayment = true }.border(1.dp, if (manualPayment) Color(0xFF3868D9) else Color(0xFFBBBBBB), RoundedCornerShape(12.dp)), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(12.dp)) {
+                                        Column(Modifier.fillMaxWidth().padding(12.dp)) { Text("▦", fontSize = 23.sp); Text("Manual UPI", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 13.sp); Text("QR / UPI ID + UTR", color = Color(0xFF888888), fontSize = 10.sp) }
+                                    }
+                                }
+                                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFECEFFF)), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
+                                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("SELECT THE AMOUNT", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 14.sp); Text("Choose any amount to add coins", color = Color(0xFF777F96), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp)) }; Text("🪙👛", fontSize = 29.sp) }
+                                }
+                                Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    listOf(10, 20, 50, 100, 200).forEachIndexed { index, value ->
+                                        OutlinedButton(onClick = { selectedPreset = index; amount = value.toString() }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 2.dp, vertical = 9.dp), shape = RoundedCornerShape(12.dp), border = androidx.compose.foundation.BorderStroke(1.dp, if (selectedPreset == index) Color(0xFF3868D9) else Color(0xFFCCCCCC)), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF24283A))) { Text("₹$value", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                                    }
+                                }
+                                OutlinedTextField(amount, { amount = it.filter { ch -> ch.isDigit() || ch == '.' }; selectedPreset = -1 }, Modifier.fillMaxWidth().padding(top = 12.dp), label = { Text("Amount") }, leadingIcon = { Text("₹", color = Color(0xFF6B63D9), fontSize = 20.sp) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color(0xFF20243A), unfocusedTextColor = Color(0xFF20243A), focusedBorderColor = Color(0xFF3868D9), unfocusedBorderColor = Color(0xFFDDDDDD), focusedLabelColor = Color(0xFF777777), unfocusedLabelColor = Color(0xFF888888)))
                                 Button(onClick = {
                                     if (numeric < 10) note = "Minimum deposit ₹10 hai."
                                     else if (numeric > 5000) note = "Maximum deposit ₹5,000 hai."
-                                    else { note = ""; manualPayment = false; depositStep = 2 }
-                                }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
-                                    Text("CONTINUE", fontWeight = FontWeight.Black)
+                                    else if (manualPayment) { note = ""; depositStep = 3 }
+                                    else {
+                                        scope.launch {
+                                            busy = true; note = "Creating secure FamGateway payment..."
+                                            try {
+                                                val created = Backend.createFamGatewayOrder(token, numeric)
+                                                if (!created.optBoolean("success") || created.optString("order_id").isBlank()) throw IOException(created.optString("error", "Payment order create nahi hua."))
+                                                famOrder = created; famPaymentStatus = "pending"; depositStep = 3; note = ""
+                                            } catch (e: Exception) { note = e.message ?: "Secure payment create nahi ho saka." }
+                                            finally { busy = false }
+                                        }
+                                    }
+                                }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2864D8), contentColor = Color.White), shape = RoundedCornerShape(16.dp)) {
+                                    Text(if (busy) "PLEASE WAIT..." else "🛡  PAY NOW  ›", fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
+                                }
+                                Text("🛡  100% Secure Payment", color = Color(0xFF888888), fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp))
+                                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF129B79)), shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) {
+                                    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) { Text("🛡  100% SECURE", color = Color.White, fontWeight = FontWeight.Black); Text("Safe · Fast · Reliable", color = Color.White, fontSize = 11.sp) }
+                                }
+                                Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) {
+                                    Column(Modifier.fillMaxWidth().padding(14.dp)) { Text("How To Add Coins with Us?", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 14.sp); listOf("Do not press back during payment.", "No hidden charges.", "Wait till the payment gets confirmed.", "Instant confirmation on successful payment.", "Payment is 100% secure.", "Contact support for transaction issues.").forEach { Text("•  " + it, color = Color(0xFF666666), fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp)) } }
                                 }
                             } else if (depositStep == 2) {
                                 Text("SELECT PAYMENT METHOD", color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
@@ -2494,7 +2565,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
 
 
     // Premium edge-to-edge deposit payment screen.
-    if (tab == "DEPOSIT" && depositStep == 2) {
+    if (false && tab == "DEPOSIT" && depositStep == 2) {
         Dialog(
             onDismissRequest = { if (!busy) { depositStep = 1; note = "" } },
             properties = DialogProperties(usePlatformDefaultWidth = false)
