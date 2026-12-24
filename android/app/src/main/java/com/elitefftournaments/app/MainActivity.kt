@@ -957,23 +957,47 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                 )
             } else {
                 Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                    Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Image(painterResource(com.elitefftournaments.app.R.drawable.ic_launcher), contentDescription = "ESPORTIX", modifier = Modifier.size(38.dp).padding(end = 8.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("ESPORTIX", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                            Text("FOUNDER · MALIK MUSAIB", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp)
-                        }
-                        TextButton(onClick = { page = "NOTIFICATIONS" }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)) {
-                            Box {
-                                Text("🔔", color = Gold, fontSize = 18.sp)
-                                if (unreadNotificationCount > 0) {
-                                    Box(Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-3).dp).background(Color(0xFFE53935), RoundedCornerShape(20.dp)).padding(horizontal = 4.dp, vertical = 1.dp)) {
-                                        Text(if (unreadNotificationCount > 9) "9+" else unreadNotificationCount.toString(), color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black)
+                    if (page == "HOME") {
+                        Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = { page = "PROFILE" }, contentPadding = PaddingValues(4.dp)) {
+                                Text("👤", color = Color.White, fontSize = 25.sp)
+                            }
+                            Column(Modifier.weight(1f).padding(start = 4.dp)) {
+                                Text(usernameInput.ifBlank { "ESPORTIX PLAYER" }, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text("Welcome back", color = Muted, fontSize = 9.sp)
+                            }
+                            TextButton(onClick = { page = "NOTIFICATIONS" }, contentPadding = PaddingValues(horizontal = 7.dp, vertical = 4.dp)) {
+                                Box {
+                                    Text("🔔", color = Color.White, fontSize = 19.sp)
+                                    if (unreadNotificationCount > 0) {
+                                        Box(Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-3).dp).background(Color(0xFFE53935), RoundedCornerShape(20.dp)).padding(horizontal = 4.dp, vertical = 1.dp)) {
+                                            Text(if (unreadNotificationCount > 9) "9+" else unreadNotificationCount.toString(), color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black)
+                                        }
                                     }
                                 }
                             }
+                            Row(
+                                Modifier.clip(RoundedCornerShape(24.dp)).background(Color(0xFF202020)).border(1.dp, Color(0xFF444444), RoundedCornerShape(24.dp)).clickable { page = "DEPOSIT" }.padding(start = 10.dp, end = 5.dp, top = 6.dp, bottom = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(wallet, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.width(7.dp))
+                                Box(Modifier.size(27.dp).background(Color(0xFF16A889), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+                                    Text("+", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
                         }
-                        Text(if (busy) "SYNCING…" else "● READY", color = if (busy) Gold else Color(0xFF58D68D), fontSize = 10.sp)
+                    } else if (page != "DEPOSIT") {
+                        Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Image(painterResource(com.elitefftournaments.app.R.drawable.ic_launcher), contentDescription = "ESPORTIX", modifier = Modifier.size(38.dp).padding(end = 8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("ESPORTIX", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                                Text("OFFICIAL TOURNAMENT ARENA", color = Muted, fontSize = 9.sp, letterSpacing = 1.2.sp)
+                            }
+                            TextButton(onClick = { page = "NOTIFICATIONS" }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)) {
+                                Text("🔔", color = Gold, fontSize = 18.sp)
+                            }
+                        }
                     }
                     if (message.isNotBlank()) Text(message, color = Gold, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 12.sp)
                     when (page) {
@@ -991,7 +1015,7 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                             loadAppData(token!!, userId)
                             "Payment successful! ₹${resultJson.optDouble("charged", 0.0)} charged. Slot ${resultJson.optInt("slot_number", slot)} · ${resultJson.optString("team_status", "confirmed").uppercase()}"
                         })
-                        "WALLET", "DEPOSIT", "WITHDRAW" -> WalletScreen(token!!, userId, wallet, initialTab = when (page) { "DEPOSIT" -> "DEPOSIT"; "WITHDRAW" -> "WITHDRAW"; else -> "OVERVIEW" }, onRefresh = { loadAppData(token!!, userId) }, onStatus = { message = it })
+                        "WALLET", "DEPOSIT", "WITHDRAW" -> WalletScreen(token!!, userId, wallet, initialTab = when (page) { "DEPOSIT" -> "DEPOSIT"; "WITHDRAW" -> "WITHDRAW"; else -> "OVERVIEW" }, onRefresh = { loadAppData(token!!, userId) }, onStatus = { message = it }, onBack = { page = "HOME" })
                         "TOP" -> LeaderboardScreen(leaderboard, onRefresh = { loadAppData(token!!, userId) })
                         "MY_MATCHES" -> MyTournamentsScreen(token!!, userId)
                         "NOTIFICATIONS" -> NotificationsScreen(token!!, userId, onOpenTournament = { id -> pendingTournamentId = id; page = "MATCHES" })
@@ -1065,7 +1089,9 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                         })
                         else -> ProfileLandingScreen(onMyProfile = { page = "SETTINGS" }, onLogout = { logout() })
                     }
-                    NativeBottomNav(page) { if (it == "MATCHES") matchModeFilter = "ALL"; page = it }
+                    if (page != "DEPOSIT" && page != "WITHDRAW") {
+                        NativeBottomNav(page) { if (it == "MATCHES") matchModeFilter = "ALL"; page = it }
+                    }
                 }
             }
             availableUpdate?.let { update ->
@@ -1395,36 +1421,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.HomeScreen(wallet: St
             }
         }
         item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF121212)),
-                shape = RoundedCornerShape(18.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(Modifier.fillMaxWidth().padding(19.dp)) {
-                    Text("AVAILABLE BALANCE", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = .5.sp)
-                    Text(wallet, color = Gold, fontSize = 32.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 6.dp, bottom = 14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(
-                            onClick = { onNavigate("DEPOSIT") },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(11.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Gold)
-                        ) { Text("💰  DEPOSIT", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
-                        OutlinedButton(
-                            onClick = { onNavigate("WITHDRAW") },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(11.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
-                        ) { Text("💸  WITHDRAW", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
-                    }
-                }
-            }
-        }
-        item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 HomeQuickAction("🏆", "Matches", Modifier.weight(1f)) { onNavigate("MATCHES") }
-                HomeQuickAction("➕", "Deposit", Modifier.weight(1f)) { onNavigate("DEPOSIT") }
-                HomeQuickAction("💸", "Withdraw", Modifier.weight(1f)) { onNavigate("WITHDRAW") }
+                HomeQuickAction("🎁", "My Wallet", Modifier.weight(1f)) { onNavigate("WALLET") }
+                HomeQuickAction("👑", "Top Players", Modifier.weight(1f)) { onNavigate("TOP") }
             }
         }
         item {
@@ -2080,7 +2080,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: String, userId: String, balance: String, initialTab: String = "DEPOSIT", onRefresh: () -> Unit, onStatus: (String) -> Unit) {
+private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: String, userId: String, balance: String, initialTab: String = "DEPOSIT", onRefresh: () -> Unit, onStatus: (String) -> Unit, onBack: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     var amount by remember { mutableStateOf("") }
@@ -2196,8 +2196,15 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     val earningCount = ledger.count { it.optString("type").contains("earning", true) || it.optString("type").contains("referral", true) }
     val payoutCount = withdrawals.count { it.optString("status").equals("approved", true) }
     Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 14.dp, vertical = 12.dp)) {
-        Text(when (tab) { "OVERVIEW" -> "MY WALLET"; "DEPOSIT" -> "ADD COINS"; else -> "WITHDRAW" }, color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
-        if (tab != "OVERVIEW") Text(if (tab == "DEPOSIT") "Add funds and view your deposit history" else "Request payout and view your withdrawal history", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp, bottom = 12.dp))
+        if (tab == "DEPOSIT") {
+            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)) { Text("‹", color = Color(0xFF20243A), fontSize = 28.sp) }
+                Text("Add Coins", color = Color(0xFF20243A), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            }
+        } else {
+            Text(if (tab == "OVERVIEW") "MY WALLET" else "WITHDRAW", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
+            if (tab != "OVERVIEW") Text("Request payout and view your withdrawal history", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp, bottom = 12.dp))
+        }
         if (tab != "OVERVIEW") {
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(20.dp)) {
