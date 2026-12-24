@@ -2213,6 +2213,33 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                             Text("ADD MONEY TO WALLET", color = Gold, fontWeight = FontWeight.Black, fontSize = 16.sp)
                             Text("No deposit fee · Minimum ₹10 · Maximum ₹5,000", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
                             if (depositStep == 1) {
+                                Text("CHOOSE PAYMENT METHOD", color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Card(
+                                        modifier = Modifier.weight(1f).clickable { manualPayment = false; note = "" }.border(1.dp, if (!manualPayment) Gold else Color(0xFF353535), RoundedCornerShape(13.dp)),
+                                        colors = CardDefaults.cardColors(containerColor = if (!manualPayment) Color(0xFF292000) else Color(0xFF101010)),
+                                        shape = RoundedCornerShape(13.dp)
+                                    ) {
+                                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text("⚡", fontSize = 20.sp)
+                                            Text("FAMGATEWAY", color = if (!manualPayment) Gold else Color.White, fontWeight = FontWeight.Black, fontSize = 11.sp)
+                                            Text("Instant verified payment", color = Muted, fontSize = 9.sp, lineHeight = 12.sp)
+                                            Text(if (!manualPayment) "✓ SELECTED" else "SELECT", color = if (!manualPayment) Gold else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                    Card(
+                                        modifier = Modifier.weight(1f).clickable { manualPayment = true; note = "" }.border(1.dp, if (manualPayment) Gold else Color(0xFF353535), RoundedCornerShape(13.dp)),
+                                        colors = CardDefaults.cardColors(containerColor = if (manualPayment) Color(0xFF292000) else Color(0xFF101010)),
+                                        shape = RoundedCornerShape(13.dp)
+                                    ) {
+                                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text("▦", fontSize = 20.sp)
+                                            Text("MANUAL UPI", color = if (manualPayment) Gold else Color.White, fontWeight = FontWeight.Black, fontSize = 11.sp)
+                                            Text("Paytm QR / UPI ID + UTR", color = Muted, fontSize = 9.sp, lineHeight = 12.sp)
+                                            Text(if (manualPayment) "✓ SELECTED" else "SELECT", color = if (manualPayment) Gold else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                }
                                 OutlinedTextField(amount, { amount = it.filter { ch -> ch.isDigit() || ch == '.' } }, Modifier.fillMaxWidth().padding(top = 12.dp), label = { Text("Enter amount (₹10 - ₹5,000)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
                                 Text("Wallet credit ₹${"%.2f".format(numeric)}  ·  Total to pay ₹${"%.2f".format(total)}", color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
                                 Button(onClick = {
@@ -2242,19 +2269,22 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                 }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
                                     Text(if (busy) "PLEASE WAIT..." else if (manualPayment) "CONTINUE TO MANUAL UPI" else "CREATE SECURE PAYMENT", fontWeight = FontWeight.Black)
                                 }
-                                TextButton(onClick = { manualPayment = !manualPayment; note = if (manualPayment) "Manual UPI fallback selected." else "FamGateway secure checkout selected." }, modifier = Modifier.fillMaxWidth()) {
-                                    Text(if (manualPayment) "USE FAMGATEWAY INSTEAD" else "USE MANUAL UPI INSTEAD", color = Muted, fontSize = 10.sp)
-                                }
                             } else if (depositStep == 2 && !manualPayment) {
                                 val order = famOrder
                                 if (order == null) {
                                     Text("Payment order unavailable. Please go back and try again.", color = Color(0xFFFF7777), fontSize = 12.sp)
                                     OutlinedButton(onClick = { depositStep = 1 }, modifier = Modifier.fillMaxWidth()) { Text("BACK", color = Gold) }
                                 } else {
-                                    Text("FAMGATEWAY SECURE CHECKOUT", color = Gold, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 12.dp))
-                                    Text("Order ID: ${order.optString("order_id")}", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
-                                    Text("Pay exactly ₹${order.optString("payable_amount", order.optString("amount"))}", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
-                                    FamGatewayQrCode(order.optString("upi_intent"))
+                                    Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                        Text("FAMGATEWAY", color = Gold, fontWeight = FontWeight.Black, fontSize = 15.sp, letterSpacing = 0.8.sp)
+                                        Text("SECURE PAYMENT", color = Color(0xFF58D68D), fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                    }
+                                    Text("Scan the QR or open your preferred UPI app", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                                    Text("ORDER  ·  ${order.optString("order_id")}", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 12.dp))
+                                    Text("₹${order.optString("payable_amount", order.optString("amount"))}", color = Gold, fontSize = 30.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 4.dp))
+                                    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                                        FamGatewayQrCode(order.optString("upi_intent"))
+                                    }
                                     Text("Scan this dynamic QR with any UPI app, or open the secure checkout below.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
                                     Button(onClick = {
                                         try {
