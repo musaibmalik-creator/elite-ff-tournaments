@@ -2361,12 +2361,16 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         }
                     }
                 }
-                            } else {
-                                Text("PAYMENT VERIFIED", color = Color(0xFF58D68D), fontWeight = FontWeight.Black, fontSize = 17.sp, modifier = Modifier.padding(top = 14.dp))
-                                Text("FamGateway confirmed your payment. Your ESPORTIX wallet has been updated.", color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
-                                Text("Order: ${famOrder?.optString("order_id").orEmpty()}", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
-                                Button(onClick = { onRefresh(); depositStep = 1; amount = ""; famOrder = null; manualPayment = false }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("DONE", fontWeight = FontWeight.Black) }
-                            }
+                if (depositStep == 4) item {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF10251C)), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF58D68D), RoundedCornerShape(16.dp))) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("PAYMENT VERIFIED", color = Color(0xFF58D68D), fontWeight = FontWeight.Black, fontSize = 17.sp)
+                            Text("FamGateway confirmed your payment. Your ESPORTIX wallet has been updated.", color = Color.White, fontSize = 12.sp)
+                            Text("Order: ${famOrder?.optString("order_id").orEmpty()}", color = Muted, fontSize = 10.sp)
+                            Button(onClick = { onRefresh(); depositStep = 1; amount = ""; famOrder = null; manualPayment = false }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("DONE", fontWeight = FontWeight.Black) }
+                        }
+                    }
+                }
                 item { Text("DEPOSIT HISTORY", color = Gold, fontWeight = FontWeight.Bold) }
                 if (deposits.isEmpty()) item { Text("No deposit history yet.", color = Muted) }
                 items(deposits) { row ->
