@@ -1933,11 +1933,11 @@ button:focus-visible{
 
     </div>
 
-    <p class="payment-history-intro">New deposit requests appear here automatically. Verify the UTR and actual payment before approving. Wallet credit happens only after admin approval.</p>
+    <p class="payment-history-intro">All deposits are listed here with the player, amount and payment time. FamGateway payments are credited only after verified webhook confirmation; manual UPI requests still require admin review.</p>
     <div id="depositHistoryStats" class="payment-history-stats"></div>
     <div class="payment-history-tools">
-      <input id="depositHistorySearch" type="search" placeholder="Search UID, player, email or UTR" oninput="filterAdminDeposits()">
-      <select id="depositHistoryStatus" onchange="filterAdminDeposits()"><option value="pending" selected>Pending requests</option><option value="all">All statuses</option><option value="approved">Successful</option><option value="rejected">Rejected</option></select>
+      <input id="depositHistorySearch" type="search" placeholder="Search UID, player, email, UTR or order ID" oninput="filterAdminDeposits()">
+      <select id="depositHistoryStatus" onchange="filterAdminDeposits()"><option value="all" selected>All statuses</option><option value="pending">Pending requests</option><option value="all">All statuses</option><option value="approved">Successful</option><option value="rejected">Rejected</option></select>
     </div>
     <div id="depositsList">
       Loading deposits...
@@ -5822,7 +5822,7 @@ function filterAdminDeposits(){
   const status=$("depositHistoryStatus")?.value||"pending";
   const rows=adminDepositRows.filter(row=>{
     const matchesStatus=status==="all"||String(row.status||"pending").toLowerCase()===status;
-    const hay=[row.id,row.user_id,row.transaction_id,row.utr,row.player_profile?.public_uid,row.player_profile?.email,row.player_profile?.display_name,row.player_profile?.ff_name,row.player_profile?.ff_uid].join(" ").toLowerCase();
+    const hay=[row.id,row.user_id,row.transaction_id,row.utr,row.payment_id,row.player_profile?.public_uid,row.player_profile?.email,row.player_profile?.display_name,row.player_profile?.ff_name,row.player_profile?.ff_uid].join(" ").toLowerCase();
     return matchesStatus&&hay.includes(term);
   });
   const list=$("depositsList");
@@ -5842,8 +5842,10 @@ function filterAdminDeposits(){
         <div class="payment-history-row"><span>ESPORTX UID</span><strong style="color:#fbbf24;font-size:18px;letter-spacing:1px">${escapeHtml(deposit.player_profile?.public_uid||"Not assigned")}</strong></div>
         <div class="payment-history-row"><span>Gmail</span><span>${escapeHtml(deposit.player_profile?.email||"Email unavailable")}</span></div>
         ${deposit.player_profile?.ff_uid?'<div class="payment-history-row"><span>Free Fire UID</span><span>'+escapeHtml(deposit.player_profile.ff_uid)+'</span></div>':""}
+        ${deposit.payment_id?'<div class="payment-history-row"><span>Payment / Gateway Order ID</span><span>'+escapeHtml(deposit.payment_id)+'</span></div>':""}
         <div class="payment-history-row"><span>UTR / Transaction ID</span><span>${escapeHtml(deposit.utr||deposit.transaction_id||"-")}</span></div>
-        <div class="payment-history-row"><span>Submitted at</span><span>${deposit.created_at?new Date(deposit.created_at).toLocaleString("en-IN"):"-"}</span></div>
+        <div class="payment-history-row"><span>Payment received at</span><strong>${deposit.paid_at?new Date(deposit.paid_at).toLocaleString("en-IN"):(state==="approved"?"Time unavailable":"Not paid yet")}</strong></div>
+        <div class="payment-history-row"><span>Request created at</span><span>${deposit.created_at?new Date(deposit.created_at).toLocaleString("en-IN"):"-"}</span></div>
         ${deposit.payment_proof_url?'<a class="payment-proof-link" href="'+deposit.payment_proof_url+'" target="_blank" rel="noopener">View player payment screenshot</a>':'<p style="color:#9ca3af;font-size:12px">Player screenshot not uploaded.</p>'}
         ${deposit.status==="rejected"?'<p style="color:#fda4af;font-size:12px">Reason: '+escapeHtml(deposit.rejection_reason||"Not provided")+'</p>':""}
         ${state==="pending"?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" onclick="approveDeposit(\''+deposit.id+'\')">Approve deposit</button><button type="button" class="danger" onclick="rejectDeposit(\''+deposit.id+'\')">Reject deposit</button></div>':state==="rejected"?'<button type="button" onclick="approveDeposit(\''+deposit.id+'\', true)">Recover & complete</button>':'<p style="color:#34d399;font-size:12px;font-weight:700">✓ Wallet credit completed</p>'}
