@@ -5858,9 +5858,18 @@ window.filterAdminDeposits=filterAdminDeposits;
 async function loadDeposits(){
   const list=$("depositsList");
   list.innerHTML="Loading deposit requests...";
-  const {data,error}=await supabase.from("deposits").select("*").order("created_at",{ascending:false});
-  if(error){list.innerHTML="Deposit Error: "+escapeHtml(error.message);return;}
-  adminDepositRows=data||[];
+  let allDepositRows=[];
+  let offset=0;
+  while(true){
+    const {data,error}=await supabase.from("deposits").select("*")
+      .order("created_at",{ascending:false}).range(offset,offset+999);
+    if(error){list.innerHTML="Deposit Error: "+escapeHtml(error.message);return;}
+    const batch=data||[];
+    allDepositRows.push(...batch);
+    if(batch.length<1000)break;
+    offset+=1000;
+  }
+  adminDepositRows=allDepositRows;
   adminDepositRows.sort((a,b)=>{
     const rank={pending:0,rejected:1,approved:2};
     const stateDiff=(rank[String(a.status||"pending").toLowerCase()]??3)-(rank[String(b.status||"pending").toLowerCase()]??3);
