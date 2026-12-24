@@ -2163,6 +2163,27 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     }
 
     val numeric = amount.toDoubleOrNull() ?: 0.0
+    // FamGateway itself verifies payment and sends the signed webhook.
+    // While its checkout page is open, read the server-side order status until it is paid.
+    LaunchedEffect(famOrder?.optString("order_id"), depositStep, manualPayment) {
+        val orderId = famOrder?.optString("order_id").orEmpty()
+        if (depositStep == 3 && !manualPayment && orderId.isNotBlank()) {
+            while (true) {
+                try {
+                    val status = Backend.famGatewayOrderStatus(token, orderId)
+                    famPaymentStatus = status.optString("payment_status", "pending")
+                    if (famPaymentStatus == "paid") {
+                        depositStep = 5
+                        loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+                        reloadLedger()
+                        onRefresh()
+                        break
+                    }
+                } catch (_: Exception) { }
+                delay(5000L)
+            }
+        }
+    }
     // Pull admin-managed deposit QR and UPI ID while the wallet screen is open.
     LaunchedEffect(token, userId) {
         while (true) {
