@@ -2213,8 +2213,19 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                             Text("ADD MONEY TO WALLET", color = Gold, fontWeight = FontWeight.Black, fontSize = 16.sp)
                             Text("No deposit fee · Minimum ₹10 · Maximum ₹5,000", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
                             if (depositStep == 1) {
-                                Text("CHOOSE PAYMENT METHOD", color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                OutlinedTextField(amount, { amount = it.filter { ch -> ch.isDigit() || ch == '.' } }, Modifier.fillMaxWidth().padding(top = 16.dp), label = { Text("Enter amount (₹10 - ₹5,000)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+                                Text("Wallet credit ₹${"%.2f".format(numeric)}", color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+                                Button(onClick = {
+                                    if (numeric < 10) note = "Minimum deposit ₹10 hai."
+                                    else if (numeric > 5000) note = "Maximum deposit ₹5,000 hai."
+                                    else { note = ""; manualPayment = false; depositStep = 2 }
+                                }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
+                                    Text("CONTINUE", fontWeight = FontWeight.Black)
+                                }
+                            } else if (depositStep == 2) {
+                                Text("SELECT PAYMENT METHOD", color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
+                                Text("Choose how you want to add ₹${"%.2f".format(numeric)} to your wallet.", color = Muted, fontSize = 11.sp)
+                                Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Card(
                                         modifier = Modifier.weight(1f).clickable { manualPayment = false; note = "" }.border(1.dp, if (!manualPayment) Gold else Color(0xFF353535), RoundedCornerShape(13.dp)),
                                         colors = CardDefaults.cardColors(containerColor = if (!manualPayment) Color(0xFF292000) else Color(0xFF101010)),
@@ -2240,36 +2251,25 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                         }
                                     }
                                 }
-                                OutlinedTextField(amount, { amount = it.filter { ch -> ch.isDigit() || ch == '.' } }, Modifier.fillMaxWidth().padding(top = 12.dp), label = { Text("Enter amount (₹10 - ₹5,000)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
-                                Text("Wallet credit ₹${"%.2f".format(numeric)}  ·  Total to pay ₹${"%.2f".format(total)}", color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
                                 Button(onClick = {
-                                    scope.launch {
-                                        if (numeric < 10) { note = "Minimum deposit ₹10 hai."; return@launch }
-                                        if (numeric > 5000) { note = "Maximum deposit ₹5,000 hai."; return@launch }
-                                        if (manualPayment) {
-                                            note = ""
-                                            depositStep = 2
-                                            return@launch
+                                    if (manualPayment) {
+                                        note = ""; depositStep = 3
+                                    } else {
+                                        scope.launch {
+                                            busy = true; note = "Creating secure FamGateway payment..."
+                                            try {
+                                                val created = Backend.createFamGatewayOrder(token, numeric)
+                                                if (!created.optBoolean("success") || created.optString("order_id").isBlank()) throw IOException(created.optString("error", "Payment order create nahi hua."))
+                                                famOrder = created; famPaymentStatus = "pending"; depositStep = 3; note = ""
+                                            } catch (e: Exception) { note = e.message ?: "Secure payment create nahi ho saka." }
+                                            finally { busy = false }
                                         }
-                                        busy = true
-                                        note = "Creating secure FamGateway payment..."
-                                        try {
-                                            val created = Backend.createFamGatewayOrder(token, numeric)
-                                            if (!created.optBoolean("success") || created.optString("order_id").isBlank()) {
-                                                throw IOException(created.optString("error", "Payment order create nahi hua."))
-                                            }
-                                            famOrder = created
-                                            famPaymentStatus = "pending"
-                                            depositStep = 2
-                                            note = ""
-                                        } catch (e: Exception) {
-                                            note = e.message ?: "Secure payment create nahi ho saka."
-                                        } finally { busy = false }
                                     }
                                 }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
-                                    Text(if (busy) "PLEASE WAIT..." else if (manualPayment) "CONTINUE TO MANUAL UPI" else "CREATE SECURE PAYMENT", fontWeight = FontWeight.Black)
+                                    Text(if (busy) "PLEASE WAIT..." else if (manualPayment) "CONTINUE TO MANUAL UPI" else "CONTINUE TO FAMGATEWAY", fontWeight = FontWeight.Black)
                                 }
-                            } else if (depositStep == 2 && !manualPayment) {
+                                TextButton(onClick = { depositStep = 1; note = "" }, modifier = Modifier.fillMaxWidth()) { Text("BACK TO AMOUNT", color = Muted) }
+                            }                            } else if (depositStep == 3 && !manualPayment) {
                                 val order = famOrder
                                 if (order == null) {
                                     Text("Payment order unavailable. Please go back and try again.", color = Color(0xFFFF7777), fontSize = 12.sp)
@@ -2309,7 +2309,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                                 famPaymentStatus = status.optString("payment_status", "pending")
                                                 if (famPaymentStatus == "paid") {
                                                     note = "Payment verified! Wallet credit confirmed."
-                                                    depositStep = 4
+                                                    depositStep = 5
                                                     loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
                                                     reloadLedger()
                                                     onRefresh()
@@ -2328,7 +2328,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                         Text("USE MANUAL UPI FALLBACK", color = Muted, fontSize = 10.sp)
                                     }
                                 }
-                            } else if (depositStep == 2 && manualPayment) {
+                            } else if (depositStep == 3 && manualPayment) {
                                 Text("MANUAL UPI PAYMENT", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
                                 Text("Wallet credit: ₹${"%.2f".format(numeric)}", color = Color.White, modifier = Modifier.padding(top = 8.dp))
                                 Text("Total to pay: ₹${"%.2f".format(total)}", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
@@ -2338,9 +2338,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                 Text(paymentUpiId, color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                                 OutlinedButton(onClick = { val clip = android.content.ClipData.newPlainText("ESPORTIX UPI", paymentUpiId); (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(clip); note = "UPI ID copied." }, modifier = Modifier.fillMaxWidth()) { Text("COPY UPI ID") }
                                 Text("QR scan karo ya UPI ID manually enter karo. Exact total amount pay karo.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
-                                Button(onClick = { depositStep = 3; note = "" }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("I HAVE COMPLETED PAYMENT", fontWeight = FontWeight.Black) }
+                                Button(onClick = { depositStep = 4; note = "" }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("I HAVE COMPLETED PAYMENT", fontWeight = FontWeight.Black) }
                                 OutlinedButton(onClick = { depositStep = 1 }, modifier = Modifier.fillMaxWidth()) { Text("CHANGE AMOUNT", color = Gold) }
-                            } else if (depositStep == 3) {
+                            } else if (depositStep == 4) {
                                 Text("PAYMENT COMPLETED?", color = Color(0xFF58D68D), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
                                 Text("UPI payment ke baad UTR enter karo.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                                 Text("Wallet credit ₹${"%.2f".format(numeric)}  ·  Total paid ₹${"%.2f".format(total)}", color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
@@ -2396,12 +2396,12 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                         finally { busy = false; onRefresh() }
                                     }
                                 }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text(if (busy) "PLEASE WAIT..." else "SUBMIT DEPOSIT REQUEST", fontWeight = FontWeight.Black) }
-                                OutlinedButton(onClick = { depositStep = 2 }, modifier = Modifier.fillMaxWidth()) { Text("BACK TO PAYMENT", color = Gold) }
+                                OutlinedButton(onClick = { depositStep = 3 }, modifier = Modifier.fillMaxWidth()) { Text("BACK TO PAYMENT", color = Gold) }
                             }
                         }
                     }
                 }
-                if (depositStep == 4) item {
+                if (depositStep == 5) item {
                     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF10251C)), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF58D68D), RoundedCornerShape(16.dp))) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("PAYMENT VERIFIED", color = Color(0xFF58D68D), fontWeight = FontWeight.Black, fontSize = 17.sp)
