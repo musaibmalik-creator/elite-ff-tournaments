@@ -2352,7 +2352,17 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                             utr = ""; amount = ""; proofUri = null; depositStep = 1
                                             loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
                                             reloadLedger()
-                                        } catch (e: Exception) { note = e.message ?: "Deposit request failed." }
+                                        } catch (e: Exception) {
+                                            val errorText = e.message.orEmpty()
+                                            note = if (errorText.contains("23505", ignoreCase = true) ||
+                                                errorText.contains("duplicate key", ignoreCase = true) ||
+                                                errorText.contains("deposits_unique_utr", ignoreCase = true) ||
+                                                errorText.contains("unique constraint", ignoreCase = true)) {
+                                                "Ye UTR pehle ek deposit mein use ho chuka hai. Har payment ke liye apna original, naya UTR enter karein. Wallet dobara credit nahi hoga."
+                                            } else {
+                                                e.message ?: "Deposit request failed."
+                                            }
+                                        }
                                         finally { busy = false; onRefresh() }
                                     }
                                 }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text(if (busy) "PLEASE WAIT..." else "SUBMIT DEPOSIT REQUEST", fontWeight = FontWeight.Black) }
