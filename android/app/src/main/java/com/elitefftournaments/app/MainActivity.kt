@@ -2217,14 +2217,14 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     val earningCount = ledger.count { it.optString("type").contains("earning", true) || it.optString("type").contains("referral", true) }
     val payoutCount = withdrawals.count { it.optString("status").equals("approved", true) }
     Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 14.dp, vertical = 12.dp)) {
-        if (tab == "DEPOSIT") {
+        if (tab == "DEPOSIT" || tab == "TRANSACTIONS") {
             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)) { Text("‹", color = Color(0xFF20243A), fontSize = 28.sp) }
-                Text("Add Coins", color = Color(0xFF20243A), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                TextButton(onClick = { if (tab == "TRANSACTIONS") tab = "OVERVIEW" else onBack() }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)) { Text("‹", color = Color(0xFF20243A), fontSize = 28.sp) }
+                Text(if (tab == "DEPOSIT") "Add Coins" else "Transactions", color = Color(0xFF20243A), fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
         } else {
             Text(if (tab == "OVERVIEW") "MY WALLET" else "WITHDRAW", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
-            if (tab != "OVERVIEW") Text("Request payout and view your withdrawal history", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp, bottom = 12.dp))
+            if (tab == "WITHDRAW") Text("Request payout and view your withdrawal history", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp, bottom = 12.dp))
         }
         if (tab == "WITHDRAW") {
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
@@ -2241,7 +2241,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFE3EBFF)), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(Modifier.weight(1f)) { Text("TOTAL BALANCE", color = Color(0xFF59657D), fontSize = 12.sp); Text(balance, color = Color(0xFF11172B), fontSize = 32.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp)) }
-                            Text("👛", fontSize = 54.sp)
+                            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("👛", fontSize = 46.sp)
+                                Button(onClick = { tab = "TRANSACTIONS" }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF303030)), shape = RoundedCornerShape(14.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) { Text("Transactions ›", color = Color.White, fontSize = 11.sp) }
+                            }
                         }
                     }
                 }
@@ -2513,6 +2516,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         }
                     }
                 }
+            }
+        } else if (tab == "TRANSACTIONS") {
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item { Text("DEPOSIT HISTORY", color = Gold, fontWeight = FontWeight.Bold) }
                 if (deposits.isEmpty()) item { Text("No deposit history yet.", color = Muted) }
                 items(deposits) { row ->
@@ -2533,7 +2539,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         }
                     }
                 }
-        }
+            }
         } else if (tab == "WITHDRAW") {
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
@@ -2561,6 +2567,15 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                     finally { busy = false }
                                 }
                             }, enabled = !busy && withdrawalsRemainingToday > 0, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text(if (busy) "PROCESSING..." else if (withdrawalsRemainingToday == 0) "DAILY LIMIT REACHED" else "REQUEST WITHDRAWAL") }
+                        }
+                    }
+                }
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFECEFFF)), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text("WITHDRAWAL NOTICE", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text("Minimum withdrawal ₹50 · 4% processing fee · Maximum 3 requests per day. Daily limit resets at 12:00 AM IST.", color = Color(0xFF555D72), fontSize = 11.sp)
+                            Text("Withdrawal requests are reviewed securely by the ESPORTIX team. Approved payouts are normally processed within 12 hours; bank/UPI delays may take longer. Check the status below in Withdrawal History.", color = Color(0xFF555D72), fontSize = 11.sp, lineHeight = 16.sp)
                         }
                     }
                 }
