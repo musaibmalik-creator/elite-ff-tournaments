@@ -20,6 +20,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.verticalScroll
@@ -36,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.graphicsLayer
@@ -467,12 +469,21 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
     var showNotificationsDisabledDialog by remember { mutableStateOf(false) }
     var notificationPromptDismissedThisRun by remember { mutableStateOf(false) }
     var showCommunityDialog by remember { mutableStateOf(false) }
+    var snowfallEnabled by remember {
+        mutableStateOf(context.getSharedPreferences("esportix_effects", Context.MODE_PRIVATE).getBoolean("snowfall_enabled", false))
+    }
     val notificationResumeTick = MainActivity.notificationResumeTick.intValue
     var emailInput by remember { mutableStateOf("") }
     var usernameInput by remember { mutableStateOf("") }
     var passwordInput by remember { mutableStateOf("") }
     var confirmPasswordInput by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
+
+    fun setSnowfallEnabled(enabled: Boolean) {
+        snowfallEnabled = enabled
+        context.getSharedPreferences("esportix_effects", Context.MODE_PRIVATE)
+            .edit().putBoolean("snowfall_enabled", enabled).apply()
+    }
 
     fun logout() {
         val activeToken = token
@@ -861,6 +872,7 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
         onBackground = Color(0xFF171717), onSurface = Color(0xFF171717)
     )) {
         Surface(Modifier.fillMaxSize(), color = Black) {
+            Box(Modifier.fillMaxSize()) {
             if (showNativeSplash) {
                 NativeSplashScreen()
             } else if (authMode == "UPDATE_PASSWORD" && !token.isNullOrBlank()) {
@@ -975,6 +987,11 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                                 Text(usernameInput.ifBlank { "ESPORTIX PLAYER" }, color = Color(0xFF171717), fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                                 Text("Welcome back", color = Muted, fontSize = 12.sp)
                             }
+                            Switch(
+                                checked = snowfallEnabled,
+                                onCheckedChange = { setSnowfallEnabled(it) },
+                                modifier = Modifier.graphicsLayer(scaleX = 0.78f, scaleY = 0.78f)
+                            )
                             TextButton(onClick = { page = "NOTIFICATIONS" }, contentPadding = PaddingValues(horizontal = 7.dp, vertical = 4.dp)) {
                                 Box {
                                     Text("🔔", color = Color(0xFF171717), fontSize = 19.sp)
@@ -1003,6 +1020,11 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                                 Text("ESPORTIX", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
                                 Text("OFFICIAL TOURNAMENT ARENA", color = Muted, fontSize = 12.sp, letterSpacing = 1.2.sp)
                             }
+                            Switch(
+                                checked = snowfallEnabled,
+                                onCheckedChange = { setSnowfallEnabled(it) },
+                                modifier = Modifier.graphicsLayer(scaleX = 0.78f, scaleY = 0.78f)
+                            )
                             TextButton(onClick = { page = "NOTIFICATIONS" }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)) {
                                 Text("🔔", color = Gold, fontSize = 18.sp)
                             }
@@ -1153,10 +1175,36 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                     }
                 )
             }
+            if (snowfallEnabled) {
+                SnowfallOverlay()
+            }
+            }
         }
     }
 }
 
+
+@Composable
+private fun SnowfallOverlay() {
+    val transition = rememberInfiniteTransition(label = "esportix-snowfall")
+    val progress by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 6500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "snowfall-progress"
+    )
+    Canvas(Modifier.fillMaxSize()) {
+        repeat(38) { index ->
+            val x = size.width * (((index * 37) % 101) / 100f)
+            val y = size.height * ((progress + index * 0.071f) % 1f)
+            val radius = (1.7f + (index % 4) * 0.75f).dp.toPx()
+            drawCircle(color = Color(0xCCBFEFFF), radius = radius, center = Offset(x, y))
+        }
+    }
+}
 
 @Composable
 private fun NativeSplashScreen() {
