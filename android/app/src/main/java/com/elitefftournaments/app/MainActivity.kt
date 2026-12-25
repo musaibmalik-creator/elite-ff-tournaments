@@ -2258,10 +2258,11 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                 val settings = Backend.loadRows("/rest/v1/payment_settings?select=upi_id,qr_image_data&id=eq.true&limit=1", token)
                 if (settings.length() > 0) {
                     val row = settings.getJSONObject(0)
-                    paymentUpiId = "offxmusaib90@fam"
-                    // Build a clean, amount-specific UPI QR from the confirmed receiver ID.
-                    // The uploaded decorative QR image is not used because it did not decode as a valid QR.
-                    paymentQrImageData = null
+                    // Use the admin-managed Manual UPI destination and uploaded QR.
+                    // If no uploaded QR is configured, UpiQrCode generates an amount-specific QR.
+                    paymentUpiId = row.optString("upi_id").trim().ifBlank { "elightffarena@ptaxis" }
+                    paymentQrImageData = row.optString("qr_image_data")
+                        .takeIf { it.startsWith("data:image/") }
                 }
             } catch (_: Exception) { }
             delay(10_000L)
@@ -2515,7 +2516,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                 Text("Wallet credit: ₹${"%.2f".format(numeric)}", color = Color(0xFF171717), modifier = Modifier.padding(top = 8.dp))
                                 Text("Total to pay: ₹${"%.2f".format(total)}", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
                                 Text("SCAN & PAY WITH ANY UPI APP", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
-                                UpiQrCode(total, paymentUpiId, null)
+                                UpiQrCode(total, paymentUpiId, paymentQrImageData)
                                 Text("UPI ID", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp))
                                 Text(paymentUpiId, color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                                 OutlinedButton(onClick = { val clip = android.content.ClipData.newPlainText("ESPORTIX UPI", paymentUpiId); (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(clip); note = "UPI ID copied." }, modifier = Modifier.fillMaxWidth()) { Text("COPY UPI ID") }
