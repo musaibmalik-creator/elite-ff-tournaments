@@ -2177,7 +2177,14 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                             rulesAccepted && ffNameConfirmation.trim().isNotBlank(),
                         modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)
-                    ) { Text(if (joining) "PROCESSI@Composable
+                    ) { Text(if (joining) "PROCESSING PAYMENT…" else "JOIN TOURNAMENT & PAY", fontWeight = FontWeight.Black) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: String, userId: String, balance: String, initialTab: String = "DEPOSIT", onRefresh: () -> Unit, onStatus: (String) -> Unit, onBack: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
@@ -3028,12 +3035,6 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         Text(note, color = Color(0xFFFF7777), fontSize = 15.sp, modifier = Modifier.padding(top = 10.dp))
                     }
                     Text("Enter your UTR after completing the payment. UTR is compulsory for deposit verification.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 14.dp, bottom = 12.dp))
-                }
-            }
-        }
-    }
-}
- fontSize = 13.sp, modifier = Modifier.padding(top = 14.dp, bottom = 12.dp))
                 }
             }
         }
