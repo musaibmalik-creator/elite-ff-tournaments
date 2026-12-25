@@ -765,8 +765,9 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
     }
 
     LaunchedEffect(Unit) {
-        // Check after the native splash, then periodically while the app remains open.
-        delay(5000)
+        // Check as soon as the startup splash finishes so published updates
+        // are offered on every fresh app launch, then recheck periodically.
+        delay(1000)
         while (true) {
             availableUpdate = try { AppUpdateChecker.latest(BuildConfig.VERSION_CODE) } catch (_: Exception) { null }
             delay(15 * 60 * 1000L)
