@@ -3334,26 +3334,19 @@ private fun FamGatewayQrCode(qrUrl: String) {
 }
 
 @Composable
-private fun UpiQrCode(totalAmount: Double, upiId: String, qrImageData: String?) {
-    val bitmap = remember(totalAmount, upiId, qrImageData) {
-        val uploaded = try {
-            val encoded = qrImageData?.substringAfter("base64,", qrImageData)?.takeIf { it.isNotBlank() }
-            if (encoded == null) null else {
-                val bytes = android.util.Base64.decode(encoded, android.util.Base64.DEFAULT)
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-            }
-        } catch (_: Exception) { null }
-        uploaded ?: run {
-            val payload = "upi://pay?pa=$upiId&pn=ESPORTIX&am=${"%.2f".format(java.util.Locale.US, totalAmount)}&cu=INR&tn=ESPORTIX%20Wallet%20Deposit"
-            val matrix = QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, 360, 360)
-            val pixels = IntArray(360 * 360)
-            for (y in 0 until 360) for (x in 0 until 360) {
-                pixels[y * 360 + x] = if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
-            }
-            Bitmap.createBitmap(360, 360, Bitmap.Config.ARGB_8888).also { it.setPixels(pixels, 0, 360, 0, 0, 360, 360) }
+private fun UpiQrCode(totalAmount: Double, upiId: String, @Suppress("UNUSED_PARAMETER") qrImageData: String?) {
+    // Always generate an amount-specific UPI QR. A static uploaded QR cannot
+    // prefill the selected amount in PhonePe / Google Pay.
+    val bitmap = remember(totalAmount, upiId) {
+        val payload = "upi://pay?pa=$upiId&pn=ESPORTIX&am=${"%.2f".format(java.util.Locale.US, totalAmount)}&cu=INR&tn=ESPORTIX%20Wallet%20Deposit"
+        val matrix = QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, 360, 360)
+        val pixels = IntArray(360 * 360)
+        for (y in 0 until 360) for (x in 0 until 360) {
+            pixels[y * 360 + x] = if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
         }
+        Bitmap.createBitmap(360, 360, Bitmap.Config.ARGB_8888).also { it.setPixels(pixels, 0, 360, 0, 0, 360, 360) }
     }
-    Image(bitmap.asImageBitmap(), contentDescription = "ESPORTIX UPI payment QR", modifier = Modifier.size(220.dp).padding(8.dp))
+    Image(bitmap.asImageBitmap(), contentDescription = "ESPORTIX amount-specific UPI payment QR", modifier = Modifier.size(220.dp).padding(8.dp))
 }
 
 @Composable
