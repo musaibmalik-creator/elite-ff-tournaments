@@ -37,6 +37,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
@@ -2175,14 +2177,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
                             rulesAccepted && ffNameConfirmation.trim().isNotBlank(),
                         modifier = Modifier.fillMaxWidth().padding(top = 9.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)
-                    ) { Text(if (joining) "PROCESSING PAYMENT…" else "JOIN TOURNAMENT & PAY", fontWeight = FontWeight.Black) }
-                }
-            }
-        }
-    }
-}
-
-@Composable
+                    ) { Text(if (joining) "PROCESSI@Composable
 private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: String, userId: String, balance: String, initialTab: String = "DEPOSIT", onRefresh: () -> Unit, onStatus: (String) -> Unit, onBack: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
@@ -2201,6 +2196,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     var depositStep by rememberSaveable(userId) { mutableIntStateOf(walletFlowPrefs.getInt("deposit_step", 1)) }
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
+    var depositSuccessVisible by remember { mutableStateOf(false) }
     var deposits by remember { mutableStateOf(listOf<JSONObject>()) }
     var withdrawals by remember { mutableStateOf(listOf<JSONObject>()) }
     var proofUri by remember { mutableStateOf<Uri?>(null) }
@@ -2259,6 +2255,13 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
             ledger = (0 until data.length()).map { data.getJSONObject(it) }
         } catch (_: Exception) { ledger = emptyList() }
     }
+    LaunchedEffect(depositSuccessVisible) {
+        if (depositSuccessVisible) {
+            delay(1000L)
+            depositSuccessVisible = false
+        }
+    }
+
     LaunchedEffect(token, userId) {
         while (true) {
             loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
@@ -2291,6 +2294,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                     val status = Backend.famGatewayOrderStatus(token, orderId)
                     famPaymentStatus = status.optString("payment_status", "pending")
                     if (famPaymentStatus == "paid") {
+                        depositSuccessVisible = true
                         // Keep the QR/order while the app is only in background.
                         // Once the backend confirms payment, clear it and return home.
                         walletFlowPrefs.edit().clear().apply()
@@ -2549,6 +2553,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                                 try {
                                                     val verified = Backend.verifyFamGatewayUtr(token, order.optString("order_id"), utr.trim())
                                                     if (verified.optBoolean("success") && verified.optString("payment_status") == "paid") {
+                                                         depositSuccessVisible = true
                                                          note = "Payment verified. Returning to Dashboard..."
                                                          walletFlowPrefs.edit().clear().apply()
                                                          amount = ""
@@ -2773,6 +2778,55 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
 
 
 
+    if (depositSuccessVisible) {
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        androidx.compose.ui.window.Popup(
+            alignment = Alignment.TopCenter,
+            offset = androidx.compose.ui.unit.IntOffset(0, with(density) { 58.dp.roundToPx() }),
+            onDismissRequest = { depositSuccessVisible = false },
+            properties = androidx.compose.ui.window.PopupProperties(focusable = false)
+        ) {
+            Card(
+                modifier = Modifier
+                    .padding(horizontal = 18.dp)
+                    .fillMaxWidth()
+                    .pointerInput(depositSuccessVisible) {
+                        var swipeDistance = 0f
+                        detectHorizontalDragGestures(
+                            onHorizontalDrag = { _, dragAmount -> swipeDistance += dragAmount },
+                            onDragEnd = {
+                                if (kotlin.math.abs(swipeDistance) > 55f) depositSuccessVisible = false
+                                swipeDistance = 0f
+                            },
+                            onDragCancel = { swipeDistance = 0f }
+                        )
+                    }
+                    .clickable { depositSuccessVisible = false },
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF123B2B)),
+                shape = RoundedCornerShape(16.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(11.dp)
+                ) {
+                    Box(
+                        Modifier.size(34.dp).background(Color(0xFF1D8B5B), RoundedCornerShape(50)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("✓", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Deposit Successfully Added", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text("Your wallet has been credited successfully.", color = Color(0xFFD0EBDD), fontSize = 12.sp)
+                    }
+                    Text("×", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+
     // Premium edge-to-edge deposit payment screen.
     if (false && tab == "DEPOSIT" && depositStep == 2) {
         Dialog(
@@ -2974,6 +3028,12 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         Text(note, color = Color(0xFFFF7777), fontSize = 15.sp, modifier = Modifier.padding(top = 10.dp))
                     }
                     Text("Enter your UTR after completing the payment. UTR is compulsory for deposit verification.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 14.dp, bottom = 12.dp))
+                }
+            }
+        }
+    }
+}
+ fontSize = 13.sp, modifier = Modifier.padding(top = 14.dp, bottom = 12.dp))
                 }
             }
         }
