@@ -985,7 +985,7 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                                 Modifier.clip(RoundedCornerShape(24.dp)).background(Color.White).border(1.dp, Color(0xFFE0E0E0), RoundedCornerShape(24.dp)).clickable { page = "WALLET" }.padding(start = 10.dp, end = 5.dp, top = 6.dp, bottom = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(wallet, color = Color(0xFF171717), fontSize = 11.sp, fontWeight = FontWeight.Bold
+                                Text(wallet, color = Color(0xFF171717), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.width(7.dp))
                                 Box(Modifier.size(27.dp).background(Color(0xFF16A889), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
                                     Text("+", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
