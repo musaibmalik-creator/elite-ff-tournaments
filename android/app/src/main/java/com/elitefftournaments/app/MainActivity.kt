@@ -2293,10 +2293,19 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                     val status = Backend.famGatewayOrderStatus(token, orderId)
                     famPaymentStatus = status.optString("payment_status", "pending")
                     if (famPaymentStatus == "paid") {
-                        depositStep = 5
+                        // Keep the QR/order while the app is only in background.
+                        // Once the backend confirms payment, clear it and return home.
+                        walletFlowPrefs.edit().clear().apply()
+                        amount = ""
+                        utr = ""
+                        famOrderJson = ""
+                        famPaymentStatus = "pending"
+                        manualPayment = false
+                        depositStep = 1
                         loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
                         reloadLedger()
                         onRefresh()
+                        onBack()
                         break
                     }
                 } catch (_: Exception) { }
@@ -2466,6 +2475,14 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                             try {
                                                 val created = Backend.createFamGatewayOrder(token, numeric)
                                                 if (!created.optBoolean("success") || created.optString("order_id").isBlank()) throw IOException(created.optString("error", "Payment order create nahi hua."))
+                                                val requestedPaise = kotlin.math.round(numeric * 100).toLong()
+                                                val returnedAmount = created.optString("amount").toDoubleOrNull()
+                                                val payableAmount = created.optString("payable_amount", created.optString("amount")).toDoubleOrNull()
+                                                if (returnedAmount == null || payableAmount == null ||
+                                                    kotlin.math.round(returnedAmount * 100).toLong() != requestedPaise ||
+                                                    kotlin.math.round(payableAmount * 100).toLong() != requestedPaise) {
+                                                    throw IOException("FamGateway ne selected amount ka exact QR nahi diya. Payment na karein; dobara try karein.")
+                                                }
                                                 famOrderJson = created.toString(); famPaymentStatus = "pending"; utr = ""; depositStep = 3; note = ""
                                             } catch (e: Exception) { note = e.message ?: "Secure payment create nahi ho saka." }
                                             finally { busy = false }
@@ -2523,13 +2540,19 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                                 try {
                                                     val verified = Backend.verifyFamGatewayUtr(token, order.optString("order_id"), utr.trim())
                                                     if (verified.optBoolean("success") && verified.optString("payment_status") == "paid") {
-                                                        famPaymentStatus = "paid"
-                                                        depositStep = 5
-                                                        note = ""
-                                                        loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
-                                                        reloadLedger()
-                                                        onRefresh()
-                                                    } else {
+                                                         note = "Payment verified. Returning to Dashboard..."
+                                                         walletFlowPrefs.edit().clear().apply()
+                                                         amount = ""
+                                                         utr = ""
+                                                         famOrderJson = ""
+                                                         famPaymentStatus = "pending"
+                                                         manualPayment = false
+                                                         depositStep = 1
+                                                         loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+                                                         reloadLedger()
+                                                         onRefresh()
+                                                         onBack()
+                                                     } else {
                                                         note = verified.optString("message", "Payment abhi verify nahi hui. Kuch seconds baad dobara try karein.")
                                                     }
                                                 } catch (e: Exception) { note = e.message ?: "UTR verification failed." }
