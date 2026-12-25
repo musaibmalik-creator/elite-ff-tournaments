@@ -6475,15 +6475,10 @@ $("sendNotificationButton").addEventListener("click",async()=>{
   }
   $("notificationTitle").value="";
   $("notificationBody").value="";
-  let resultText="Recipients: "+(data?.recipients||0)+
+  const resultText="Recipients: "+(data?.recipients||0)+
     " | Phone tokens: "+(data?.phoneTokens||0)+
     " | Push sent: "+(data?.pushSent||0)+
     " | Push failed: "+(data?.pushFailed||0);
-  if(data?.firebaseErrors?.length){
-    resultText+=" | Firebase error: "+data.firebaseErrors.join(" || ");
-  }else if(data?.message){
-    resultText+=" | "+data.message;
-  }
   showMessage($("notificationMessage"),resultText,(data?.pushFailed||0)===0);
 });
 
