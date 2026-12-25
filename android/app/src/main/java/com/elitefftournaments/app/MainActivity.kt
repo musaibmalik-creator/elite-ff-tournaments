@@ -2223,6 +2223,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     val winningTotal = ledger.filter { it.optString("type").contains("winning", true) || it.optString("type").contains("prize", true) }.sumOf { it.optDouble("amount", 0.0) }
     val earningCount = ledger.count { it.optString("type").contains("earning", true) || it.optString("type").contains("referral", true) }
     val payoutCount = withdrawals.count { it.optString("status").equals("approved", true) }
+    val payoutTotal = withdrawals.filter { it.optString("status").equals("approved", true) }.sumOf { it.optDouble("payout_amount", 0.0) }
     Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 14.dp, vertical = 12.dp)) {
         if (tab == "DEPOSIT" || tab == "TRANSACTIONS") {
             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -2259,18 +2260,18 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                     Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                             Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) { Text("Deposited", color = Color(0xFF888888), fontSize = 13.sp); Text("₹" + "%.1f".format(depositedTotal), color = Color(0xFF151515), fontSize = 19.sp, fontWeight = FontWeight.Bold) }
-                                Button(onClick = { tab = "DEPOSIT"; amount = ""; depositStep = 1; note = "" }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A889)), shape = RoundedCornerShape(28.dp)) { Text("+ Add Coins", color = Color.White, fontWeight = FontWeight.Bold) }
-                            }
-                            Divider(color = Color(0xFFEAEAEA))
-                            Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) { Text("Winning", color = Color(0xFF888888), fontSize = 13.sp); Text("₹" + "%.1f".format(winningTotal), color = Color(0xFF151515), fontSize = 19.sp, fontWeight = FontWeight.Bold) }
+                                Column(Modifier.weight(1f)) { Text("WITHDRAWAL / PAYOUT", color = Color(0xFF888888), fontSize = 12.sp); Text("₹" + "%.1f".format(payoutTotal), color = Color(0xFF151515), fontSize = 19.sp, fontWeight = FontWeight.Bold); Text("$payoutCount completed payouts", color = Color(0xFF777777), fontSize = 10.sp) }
                                 Button(onClick = { tab = "WITHDRAW"; amount = ""; note = "" }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF0F0F0), contentColor = Color(0xFF333333)), shape = RoundedCornerShape(28.dp)) { Text("⌃ Withdraw", fontWeight = FontWeight.Bold) }
                             }
                             Divider(color = Color(0xFFEAEAEA))
-                            Row(Modifier.fillMaxWidth().padding(vertical = 16.dp)) { Column { Text("Earnings", color = Color(0xFF888888), fontSize = 13.sp); Text(earningCount.toString(), color = Color(0xFF151515), fontSize = 19.sp, fontWeight = FontWeight.Bold) } }
+                            Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) { Text("TOTAL DEPOSITED", color = Color(0xFF888888), fontSize = 12.sp); Text("₹" + "%.1f".format(depositedTotal), color = Color(0xFF151515), fontSize = 19.sp, fontWeight = FontWeight.Bold) }
+                                Button(onClick = { tab = "DEPOSIT"; amount = ""; depositStep = 1; note = ""; manualPayment = false }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A889)), shape = RoundedCornerShape(28.dp)) { Text("+ Deposit", color = Color.White, fontWeight = FontWeight.Bold) }
+                            }
                             Divider(color = Color(0xFFEAEAEA))
-                            Row(Modifier.fillMaxWidth().padding(vertical = 16.dp)) { Column { Text("PAYOUTS", color = Color(0xFF888888), fontSize = 13.sp); Text(payoutCount.toString(), color = Color(0xFF151515), fontSize = 19.sp, fontWeight = FontWeight.Bold) } }
+                            Row(Modifier.fillMaxWidth().padding(vertical = 16.dp)) { Column { Text("Winning", color = Color(0xFF888888), fontSize = 13.sp); Text("₹" + "%.1f".format(winningTotal), color = Color(0xFF151515), fontSize = 19.sp, fontWeight = FontWeight.Bold) } }
+                            Divider(color = Color(0xFFEAEAEA))
+                            Row(Modifier.fillMaxWidth().padding(vertical = 16.dp)) { Column { Text("Earnings", color = Color(0xFF888888), fontSize = 13.sp); Text(earningCount.toString(), color = Color(0xFF151515), fontSize = 19.sp, fontWeight = FontWeight.Bold) } }
                         }
                     }
                 }
