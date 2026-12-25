@@ -1004,7 +1004,17 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                             }
                         }
                     }
-                    if (message.isNotBlank()) Text(message, color = Gold, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 12.sp)
+                    if (message.isNotBlank()) {
+                        Dialog(onDismissRequest = { message = "" }) {
+                            Card(Modifier.fillMaxWidth().padding(horizontal = 24.dp).offset(y = 52.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text("ESPORTIX", color = Color(0xFF171717), fontWeight = FontWeight.Black)
+                                    Text(message, color = Color(0xFF444444), textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontSize = 13.sp)
+                                    TextButton(onClick = { message = "" }) { Text("OK", color = Color(0xFF2864D8)) }
+                                }
+                            }
+                        }
+                    }
                     when (page) {
                         "HOME" -> HomeScreen(wallet, tournaments.count { it.optString("status", "").lowercase() in listOf("open", "upcoming", "registration_open") }, homeBanNotice, onNavigate = {
                             if (it.startsWith("MATCHES_")) { matchModeFilter = it.substringAfter("MATCHES_"); page = "MATCHES" }
@@ -2185,7 +2195,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         break
                     }
                 } catch (_: Exception) { }
-                delay(5000L)
+                delay(3000L)
             }
         }
     }
@@ -2408,7 +2418,42 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                         fontWeight = FontWeight.Bold,
                                         modifier = Modifier.fillMaxWidth().padding(top = 14.dp)
                                     )
-                                    Text("Wallet credit sirf FamGateway ke verified signed webhook ke baad hoga. Screenshot ya button press se balance add nahi hota.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
+                                    Text("Payment complete hone ke baad apna 12-digit bank UTR enter karein. FamGateway order se UTR match hone par hi wallet credit hoga.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
+                                    OutlinedTextField(
+                                        value = utr,
+                                        onValueChange = { utr = it.filter(Char::isDigit).take(12) },
+                                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                                        label = { Text("12-digit UTR / Bank Reference") },
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color(0xFF20243A), unfocusedTextColor = Color(0xFF20243A), focusedBorderColor = Color(0xFF3868D9), unfocusedBorderColor = Color(0xFFDDDDDD))
+                                    )
+                                    Button(
+                                        onClick = {
+                                            scope.launch {
+                                                if (!Regex("^[0-9]{12}$").matches(utr.trim())) { note = "Valid 12-digit UTR enter karein."; return@launch }
+                                                busy = true
+                                                note = "FamGateway se payment verify ho rahi hai..."
+                                                try {
+                                                    val verified = Backend.verifyFamGatewayUtr(token, order.optString("order_id"), utr.trim())
+                                                    if (verified.optBoolean("success") && verified.optString("payment_status") == "paid") {
+                                                        famPaymentStatus = "paid"
+                                                        depositStep = 5
+                                                        note = ""
+                                                        loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+                                                        reloadLedger()
+                                                        onRefresh()
+                                                    } else {
+                                                        note = verified.optString("message", "Payment abhi verify nahi hui. Kuch seconds baad dobara try karein.")
+                                                    }
+                                                } catch (e: Exception) { note = e.message ?: "UTR verification failed." }
+                                                finally { busy = false }
+                                            }
+                                        },
+                                        enabled = !busy && utr.length == 12,
+                                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2864D8), contentColor = Color.White)
+                                    ) { Text(if (busy) "VERIFYING..." else "VERIFY UTR", fontWeight = FontWeight.Black) }
                                     TextButton(onClick = { manualPayment = true; depositStep = 2; note = "" }, modifier = Modifier.fillMaxWidth()) {
                                         Text("USE MANUAL UPI FALLBACK", color = Muted, fontSize = 10.sp)
                                     }
@@ -2591,7 +2636,21 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                 }
             }
         }
-        if (note.isNotBlank()) Text(note, color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+        if (note.isNotBlank() || busy) {
+            Dialog(
+                onDismissRequest = { if (!busy) note = "" },
+                properties = DialogProperties(dismissOnBackPress = !busy, dismissOnClickOutside = !busy)
+            ) {
+                Card(Modifier.fillMaxWidth().padding(horizontal = 24.dp).offset(y = 52.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (busy) CircularProgressIndicator(color = Gold)
+                        Text(if (busy) "PLEASE WAIT" else "ESPORTIX", color = Color(0xFF171717), fontWeight = FontWeight.Black, fontSize = 15.sp)
+                        Text(note.ifBlank { "Processing..." }, color = Color(0xFF444444), fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        if (!busy) TextButton(onClick = { note = "" }) { Text("OK", color = Color(0xFF2864D8)) }
+                    }
+                }
+            }
+        }
     }
 
 
