@@ -63,9 +63,9 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 
 private val Gold = Color(0xFFFFC107)
-private val Black = Color(0xFF080808)
-private val Panel = Color(0xFF151515)
-private val Muted = Color(0xFFAAAAAA)
+private val Black = Color.White
+private val Panel = Color(0xFFF5F6F8)
+private val Muted = Color(0xFF737373)
 
 private fun passwordValidationError(password: String): String? {
     if (password.length < 10) return "Password kam az kam 10 characters ka hona chahiye."
@@ -154,11 +154,11 @@ class MainActivity : ComponentActivity() {
         }
         // Draw edge-to-edge; Compose applies explicit status/navigation bar insets.
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.statusBarColor = android.graphics.Color.rgb(8, 8, 8)
-        window.navigationBarColor = android.graphics.Color.rgb(8, 8, 8)
+        window.statusBarColor = android.graphics.Color.WHITE
+        window.navigationBarColor = android.graphics.Color.WHITE
         WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = false
-            isAppearanceLightNavigationBars = false
+            isAppearanceLightStatusBars = true
+            isAppearanceLightNavigationBars = true
         }
         incomingDeepLink.value = intent?.dataString
         incomingNotificationTournamentId.value = intent?.getStringExtra("esportix_notification_tournament_id")
@@ -388,6 +388,11 @@ private object Backend {
     suspend fun famGatewayOrderStatus(token: String, orderId: String): JSONObject = withContext(Dispatchers.IO) {
         val encoded = java.net.URLEncoder.encode(orderId, "UTF-8")
         JSONObject(request("/functions/v1/famgateway-payments/status?order_id=$encoded", token))
+    }
+
+    suspend fun verifyFamGatewayUtr(token: String, orderId: String, utr: String): JSONObject = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("order_id", orderId).put("utr", utr)
+        JSONObject(request("/functions/v1/famgateway-payments/verify-utr", token, "POST", body))
     }
 
     suspend fun sendSupportMessage(token: String, message: String, conversationId: String?): JSONObject = withContext(Dispatchers.IO) {
@@ -847,9 +852,9 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
         }
     }
 
-    MaterialTheme(colorScheme = darkColorScheme(
-        primary = Gold, background = Black, surface = Panel, onPrimary = Color.Black,
-        onBackground = Color.White, onSurface = Color.White
+    MaterialTheme(colorScheme = lightColorScheme(
+        primary = Gold, background = Color.White, surface = Color.White, onPrimary = Color.Black,
+        onBackground = Color(0xFF171717), onSurface = Color(0xFF171717)
     )) {
         Surface(Modifier.fillMaxSize(), color = Black) {
             if (showNativeSplash) {
@@ -958,12 +963,12 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
             } else {
                 Column(Modifier.fillMaxSize().statusBarsPadding()) {
                     if (page == "HOME") {
-                        Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             TextButton(onClick = { page = "PROFILE" }, contentPadding = PaddingValues(4.dp)) {
                                 Text("👤", color = Color.White, fontSize = 25.sp)
                             }
                             Column(Modifier.weight(1f).padding(start = 4.dp)) {
-                                Text(usernameInput.ifBlank { "ESPORTIX PLAYER" }, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(usernameInput.ifBlank { "ESPORTIX PLAYER" }, color = Color(0xFF171717), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                                 Text("Welcome back", color = Muted, fontSize = 9.sp)
                             }
                             TextButton(onClick = { page = "NOTIFICATIONS" }, contentPadding = PaddingValues(horizontal = 7.dp, vertical = 4.dp)) {
@@ -977,7 +982,7 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                                 }
                             }
                             Row(
-                                Modifier.clip(RoundedCornerShape(24.dp)).background(Color(0xFF202020)).border(1.dp, Color(0xFF444444), RoundedCornerShape(24.dp)).clickable { page = "DEPOSIT" }.padding(start = 10.dp, end = 5.dp, top = 6.dp, bottom = 6.dp),
+                                Modifier.clip(RoundedCornerShape(24.dp)).background(Color(0xFF202020)).border(1.dp, Color(0xFF444444), RoundedCornerShape(24.dp)).clickable { page = "WALLET" }.padding(start = 10.dp, end = 5.dp, top = 6.dp, bottom = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(wallet, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -988,7 +993,7 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                             }
                         }
                     } else if (page != "DEPOSIT") {
-                        Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                             Image(painterResource(com.elitefftournaments.app.R.drawable.ic_launcher), contentDescription = "ESPORTIX", modifier = Modifier.size(38.dp).padding(end = 8.dp))
                             Column(Modifier.weight(1f)) {
                                 Text("ESPORTIX", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
@@ -3611,7 +3616,7 @@ private fun ProfileActionButton(title: String, subtitle: String?, onClick: () ->
 private fun NativeBottomNav(current: String, onPage: (String) -> Unit) {
     val pages = listOf("HOME" to "⌂", "MATCHES" to "⚔", "TOP" to "♛", "EARN" to "↗", "PROFILE" to "●")
     Row(
-        Modifier.fillMaxWidth().background(Color(0xFF0D0D0D)).navigationBarsPadding()
+        Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding()
             .padding(horizontal = 7.dp, vertical = 7.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
