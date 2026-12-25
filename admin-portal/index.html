@@ -2124,7 +2124,16 @@ button:focus-visible{
       <h1>📲 Android App Payment Settings</h1>
       <button id="backPaymentSettingsButton" class="secondary" type="button">← Back</button>
     </div>
-    <p class="payment-history-intro">Yahan se sirf ESPORTX Android APK ke Deposit screen ka QR code aur UPI ID update hoga. Website user app change nahi hoga. Save karne ke baad app next sync mein new details le lega.</p>
+    <p class="payment-history-intro">Yahan se ESPORTX Android Native APK ke dono deposit methods ki settings manage hoti hain. Website user app change nahi hoga.</p>
+    <div class="payment-history-card" style="border-color:rgba(214,169,46,.35)">
+      <h3 style="color:#f3cf6b">⚡ FamGateway — Dynamic QR</h3>
+      <p style="color:#cbd5e1;font-size:13px;line-height:1.65;margin:0">FamGateway har deposit order ke liye naya QR aur receiver UPI ID apne merchant account se generate karta hai. Is QR ko yahan static image se replace karna safe nahi hai: order matching aur automatic webhook verification toot sakti hai. Gateway ka receiving bank/UPI account badalne ke liye FamGateway merchant account mein settlement UPI/account update karein. Uske baad naye orders ka dynamic QR automatically naye account se aayega.</p>
+      <a href="https://famgateway.in/" target="_blank" rel="noopener" style="display:inline-block;margin-top:12px;color:#f3cf6b;font-weight:800">OPEN FAMGATEWAY MERCHANT SITE ↗</a>
+    </div>
+    <div class="payment-history-card" style="border-color:rgba(214,169,46,.35)">
+      <h3 style="color:#f3cf6b">▦ Manual UPI — Editable QR & UPI ID</h3>
+      <p style="color:#cbd5e1;font-size:13px;line-height:1.6;margin:0">Neeche wala QR aur UPI ID sirf Manual UPI method ke liye hai. Save karne ke baad Android app next settings sync mein updated details use karega.</p>
+    </div>
     <label for="paymentSettingsUpi" style="display:block;margin-top:14px;color:#e5c66c;font-weight:800">UPI ID</label>
     <input id="paymentSettingsUpi" type="text" maxlength="120" placeholder="example@upi" autocomplete="off">
     <label for="paymentSettingsQrFile" style="display:block;margin-top:14px;color:#e5c66c;font-weight:800">Upload New QR Code</label>

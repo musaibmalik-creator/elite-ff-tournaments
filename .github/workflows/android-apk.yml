@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - wallet-utr-white-ui-20261225
+      - esportix-text-contrast-size
 
 concurrency:
   group: esportix-android-release
@@ -79,7 +80,7 @@ jobs:
         run: cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/ESPORTIX.apk
 
       - name: Publish native ESPORTIX APK
-        if: ${{ github.ref == 'refs/heads/main' && env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+        if: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/esportix-text-contrast-size') && env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-native-beta
@@ -108,13 +109,3 @@ jobs:
           path: android/app/build/outputs/apk/release/ESPORTIX.apk
           if-no-files-found: error
           retention-days: 14
-
-# Native feature-port build validation trigger.
-
-# Native match detail verification build trigger.
-
-# Dark system-bar validation build.
-
-# Native splash and auth validation build.
-# Native ESPORTIX glitch-intro and reference-audio build validation.
-# Rebuild after Kotlin wallet header compile fix.
