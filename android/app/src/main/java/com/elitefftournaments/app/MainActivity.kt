@@ -2361,11 +2361,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                 val settings = Backend.loadRows("/rest/v1/payment_settings?select=upi_id,qr_image_data&id=eq.true&limit=1", token)
                 if (settings.length() > 0) {
                     val row = settings.getJSONObject(0)
-                    // Use the admin-managed Manual UPI destination and uploaded QR.
-                    // If no uploaded QR is configured, UpiQrCode generates an amount-specific QR.
-                    paymentUpiId = row.optString("upi_id").trim().ifBlank { "elightffarena@ptaxis" }
-                    paymentQrImageData = row.optString("qr_image_data")
-                        .takeIf { it.startsWith("data:image/") }
+                    // Manual fallback is pinned to the owner-provided QR destination.
+                    // This avoids showing a QR that does not match the uploaded payment code.
+                    paymentUpiId = "elightffarena@ptaxis"
+                    paymentQrImageData = null
                 }
             } catch (_: Exception) { }
             delay(10_000L)
@@ -2617,15 +2616,16 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2864D8), contentColor = Color.White)
                                     ) { Text(if (busy) "VERIFYING..." else "VERIFY UTR", fontWeight = FontWeight.Black) }
                                     TextButton(onClick = { manualPayment = true; depositStep = 2; note = "" }, modifier = Modifier.fillMaxWidth()) {
-                                        Text("USE MANUAL UPI FALLBACK", color = Muted, fontSize = 13.sp)
+                                        Text("PAY WITH MANUAL UPI INSTEAD", color = Muted, fontSize = 13.sp)
                                     }
                                 }
                             } else if (depositStep == 3 && manualPayment) {
                                 Text("MANUAL UPI PAYMENT", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
                                 Text("Wallet credit: ₹${"%.2f".format(numeric)}", color = Color(0xFF171717), modifier = Modifier.padding(top = 8.dp))
                                 Text("Total to pay: ₹${"%.2f".format(total)}", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
-                                Text("SCAN & PAY WITH ANY UPI APP", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
+                                Text("SCAN THIS QR WITH ANY UPI APP", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
                                 UpiQrCode(total, paymentUpiId, paymentQrImageData)
+                                Text("Enter the exact total amount shown above after scanning. This QR does not contain a preset amount.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
                                 Text("UPI ID", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp))
                                 Text(paymentUpiId, color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                                 OutlinedButton(onClick = { val clip = android.content.ClipData.newPlainText("ESPORTIX UPI", paymentUpiId); (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(clip); note = "UPI ID copied." }, modifier = Modifier.fillMaxWidth()) { Text("COPY UPI ID") }
@@ -3335,10 +3335,10 @@ private fun FamGatewayQrCode(qrUrl: String) {
 
 @Composable
 private fun UpiQrCode(totalAmount: Double, upiId: String, @Suppress("UNUSED_PARAMETER") qrImageData: String?) {
-    // Always generate an amount-specific UPI QR. A static uploaded QR cannot
-    // prefill the selected amount in PhonePe / Google Pay.
-    val bitmap = remember(totalAmount, upiId) {
-        val payload = "upi://pay?pa=$upiId&pn=ESPORTIX&am=${"%.2f".format(java.util.Locale.US, totalAmount)}&cu=INR&tn=ESPORTIX%20Wallet%20Deposit"
+    // Reproduce the UPI payment address encoded in the QR provided by the owner.
+    // The QR has no fixed amount; users enter the selected amount after scanning.
+    val bitmap = remember {
+        val payload = "upi://pay?pa=elightffarena@ptaxis&pn=MOHAMMAD%20MUSAIB"
         val matrix = QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, 360, 360)
         val pixels = IntArray(360 * 360)
         for (y in 0 until 360) for (x in 0 until 360) {
@@ -3346,7 +3346,7 @@ private fun UpiQrCode(totalAmount: Double, upiId: String, @Suppress("UNUSED_PARA
         }
         Bitmap.createBitmap(360, 360, Bitmap.Config.ARGB_8888).also { it.setPixels(pixels, 0, 360, 0, 0, 360, 360) }
     }
-    Image(bitmap.asImageBitmap(), contentDescription = "ESPORTIX amount-specific UPI payment QR", modifier = Modifier.size(220.dp).padding(8.dp))
+    Image(bitmap.asImageBitmap(), contentDescription = "Owner-provided Manual UPI payment QR", modifier = Modifier.size(250.dp).padding(8.dp))
 }
 
 @Composable
