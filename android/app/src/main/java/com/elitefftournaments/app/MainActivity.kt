@@ -151,6 +151,12 @@ class MainActivity : ComponentActivity() {
         // Background resume and activity recreation keep the current in-memory/
         // saved state; this reset runs only when Android creates a brand-new task.
         if (savedInstanceState == null) {
+            // A brand-new task (for example, after the user swipes ESPORTIX
+            // away from Recents) must start at Dashboard, never at the last
+            // persisted section or an abandoned payment flow. When the app
+            // merely goes to background, its existing task/state is retained.
+            getSharedPreferences("esportix_ui_state", Context.MODE_PRIVATE)
+                .edit().putString("page", "HOME").apply()
             val activeUserId = SecureSessionStore.get(this, "user_id").orEmpty()
             if (activeUserId.isNotBlank()) {
                 getSharedPreferences("esportix_wallet_flow_$activeUserId", Context.MODE_PRIVATE)
