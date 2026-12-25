@@ -181,6 +181,8 @@ class MainActivity : ComponentActivity() {
         private val incomingDeepLink = mutableStateOf<String?>(null)
         private val incomingNotificationTournamentId = mutableStateOf<String?>(null)
         val notificationResumeTick = mutableIntStateOf(0)
+        // Reset only when Android kills the app process; prevents repeat prompts on resume/navigation.
+        var communityPromptShownThisProcess = false
     }
 }
 
@@ -590,13 +592,18 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
         }
     }
 
-    // Community invite appears whenever the signed-in app returns to the foreground.
-    LaunchedEffect(userId, notificationResumeTick, showNativeSplash) {
-        if (userId.isNotBlank() && !showNativeSplash) {
+    // Show the WhatsApp community invite once per cold app-process launch.
+    // Dismissing it (or navigating/resuming the app) will not show it again;
+    // Android process death resets this in-memory flag for the next fresh launch.
+    LaunchedEffect(userId, showNativeSplash) {
+        if (userId.isNotBlank() && !showNativeSplash &&
+            !MainActivity.communityPromptShownThisProcess) {
             delay(900)
-            showCommunityDialog = true
-        } else {
-            showCommunityDialog = false
+            if (userId.isNotBlank() && !showNativeSplash &&
+                !MainActivity.communityPromptShownThisProcess) {
+                MainActivity.communityPromptShownThisProcess = true
+                showCommunityDialog = true
+            }
         }
     }
 

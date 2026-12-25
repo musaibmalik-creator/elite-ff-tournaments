@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - wallet-utr-white-ui-20261225
+      - fix-whatsapp-channel-prompt-once-per-launch
 
 concurrency:
   group: esportix-android-release
