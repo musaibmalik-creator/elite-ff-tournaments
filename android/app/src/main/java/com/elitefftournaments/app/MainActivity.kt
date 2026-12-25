@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -439,12 +440,14 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
     var userId by remember { mutableStateOf(readSessionSafely("user_id").orEmpty()) }
     var email by remember { mutableStateOf(readSessionSafely("email").orEmpty()) }
     var refreshToken by remember { mutableStateOf(readSessionSafely("refresh_token").orEmpty()) }
-    var showNativeSplash by remember { mutableStateOf(true) }
+    var showNativeSplash by rememberSaveable { mutableStateOf(true) }
     var authMode by remember { mutableStateOf("LOGIN") }
     var signupOtpCode by remember { mutableStateOf("") }
     var signupOtpSent by remember { mutableStateOf(false) }
     var signupOtpBusy by remember { mutableStateOf(false) }
-    var page by remember { mutableStateOf("HOME") }
+    val uiStatePrefs = remember { context.getSharedPreferences("esportix_ui_state", Context.MODE_PRIVATE) }
+    var page by rememberSaveable { mutableStateOf(uiStatePrefs.getString("page", "HOME") ?: "HOME") }
+    LaunchedEffect(page) { uiStatePrefs.edit().putString("page", page).apply() }
     var matchModeFilter by remember { mutableStateOf("ALL") }
     var pendingTournamentId by remember { mutableStateOf<String?>(null) }
     var walletStartTab by remember { mutableStateOf("DEPOSIT") }
@@ -502,6 +505,11 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
         usernameInput = ""
         canSetLegacyUsername = false
         page = "HOME"
+    }
+
+    suspend fun refreshWalletBalance(activeToken: String, activeUserId: String) {
+        val rows = Backend.loadRows("/rest/v1/wallets?select=balance&user_id=eq.$activeUserId&limit=1", activeToken)
+        wallet = if (rows.length() > 0) "₹" + String.format("%.2f", rows.getJSONObject(0).optDouble("balance", 0.0)) else "₹0.00"
     }
 
     fun loadAppData(activeToken: String, activeUserId: String) {
@@ -601,8 +609,9 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
         }
     }
 
-    // Community invite appears whenever the signed-in app returns to the foreground.
-    LaunchedEffect(userId, notificationResumeTick, showNativeSplash) {
+    // Show the community invite once when the signed-in session first reaches the app.
+    // Do not reopen a modal every time the player returns from a payment/UPI app.
+    LaunchedEffect(userId, showNativeSplash) {
         if (userId.isNotBlank() && !showNativeSplash) {
             delay(900)
             showCommunityDialog = true
@@ -776,6 +785,12 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
     }
 
     LaunchedEffect(notificationResumeTick) {
+        // Refresh the wallet immediately when returning from an external payment app.
+        val activeToken = token
+        val activeUserId = userId
+        if (notificationResumeTick > 0 && !activeToken.isNullOrBlank() && activeUserId.isNotBlank()) {
+            try { refreshWalletBalance(activeToken, activeUserId) } catch (_: Exception) { }
+        }
         // Always check for a new APK whenever the app enters the foreground.
         availableUpdate = try { AppUpdateChecker.latest(BuildConfig.VERSION_CODE) } catch (_: Exception) { null }
     }
@@ -2150,17 +2165,19 @@ private fun androidx.compose.foundation.layout.ColumnScope.MatchesScreen(
 private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: String, userId: String, balance: String, initialTab: String = "DEPOSIT", onRefresh: () -> Unit, onStatus: (String) -> Unit, onBack: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
-    var amount by remember { mutableStateOf("") }
-    var utr by remember { mutableStateOf("") }
+    val walletFlowPrefs = remember(userId) { context.getSharedPreferences("esportix_wallet_flow_$userId", Context.MODE_PRIVATE) }
+    var amount by rememberSaveable(userId) { mutableStateOf(walletFlowPrefs.getString("amount", "").orEmpty()) }
+    var utr by rememberSaveable(userId) { mutableStateOf(walletFlowPrefs.getString("utr", "").orEmpty()) }
     var paymentUpiId by remember { mutableStateOf("elightffarena@ptaxis") }
     var paymentQrImageData by remember { mutableStateOf<String?>(null) }
     var upi by remember { mutableStateOf("") }
-    var famOrder by remember { mutableStateOf<JSONObject?>(null) }
-    var famPaymentStatus by remember { mutableStateOf("pending") }
-    var manualPayment by remember { mutableStateOf(false) }
-    var tab by remember(initialTab) { mutableStateOf(initialTab) }
-    var selectedPreset by remember { mutableIntStateOf(-1) }
-    var depositStep by remember { mutableIntStateOf(1) }
+    var famOrderJson by rememberSaveable(userId) { mutableStateOf(walletFlowPrefs.getString("fam_order_json", "").orEmpty()) }
+    val famOrder = remember(famOrderJson) { famOrderJson.takeIf { it.isNotBlank() }?.let { runCatching { JSONObject(it) }.getOrNull() } }
+    var famPaymentStatus by rememberSaveable(userId) { mutableStateOf(walletFlowPrefs.getString("fam_payment_status", "pending") ?: "pending") }
+    var manualPayment by rememberSaveable(userId) { mutableStateOf(walletFlowPrefs.getBoolean("manual_payment", false)) }
+    var tab by rememberSaveable(userId) { mutableStateOf(walletFlowPrefs.getString("tab", initialTab) ?: initialTab) }
+    var selectedPreset by rememberSaveable(userId) { mutableIntStateOf(walletFlowPrefs.getInt("selected_preset", -1)) }
+    var depositStep by rememberSaveable(userId) { mutableIntStateOf(walletFlowPrefs.getInt("deposit_step", 1)) }
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
     var deposits by remember { mutableStateOf(listOf<JSONObject>()) }
@@ -2227,6 +2244,19 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
             reloadLedger()
             delay(10_000L)
         }
+    }
+
+    LaunchedEffect(userId, amount, utr, famOrderJson, famPaymentStatus, manualPayment, tab, selectedPreset, depositStep) {
+        walletFlowPrefs.edit()
+            .putString("amount", amount)
+            .putString("utr", utr)
+            .putString("fam_order_json", famOrderJson)
+            .putString("fam_payment_status", famPaymentStatus)
+            .putBoolean("manual_payment", manualPayment)
+            .putString("tab", tab)
+            .putInt("selected_preset", selectedPreset)
+            .putInt("deposit_step", depositStep)
+            .apply()
     }
 
     val numeric = amount.toDoubleOrNull() ?: 0.0
@@ -2413,7 +2443,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                             try {
                                                 val created = Backend.createFamGatewayOrder(token, numeric)
                                                 if (!created.optBoolean("success") || created.optString("order_id").isBlank()) throw IOException(created.optString("error", "Payment order create nahi hua."))
-                                                famOrder = created; famPaymentStatus = "pending"; utr = ""; depositStep = 3; note = ""
+                                                famOrderJson = created.toString(); famPaymentStatus = "pending"; utr = ""; depositStep = 3; note = ""
                                             } catch (e: Exception) { note = e.message ?: "Secure payment create nahi ho saka." }
                                             finally { busy = false }
                                         }
@@ -2576,7 +2606,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                             Text("PAYMENT VERIFIED", color = Color(0xFF58D68D), fontWeight = FontWeight.Black, fontSize = 17.sp)
                             Text("FamGateway confirmed your payment. Your ESPORTIX wallet has been updated.", color = Color.White, fontSize = 15.sp)
                             Text("Order: ${famOrder?.optString("order_id").orEmpty()}", color = Muted, fontSize = 13.sp)
-                            Button(onClick = { onRefresh(); depositStep = 1; amount = ""; utr = ""; famOrder = null; manualPayment = false }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("DONE", fontWeight = FontWeight.Black) }
+                            Button(onClick = { onRefresh(); depositStep = 1; amount = ""; utr = ""; famOrderJson = ""; famPaymentStatus = "pending"; manualPayment = false }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("DONE", fontWeight = FontWeight.Black) }
                         }
                     }
                 }
