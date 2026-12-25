@@ -2250,7 +2250,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                     Backend.uploadObject("deposit-proofs", path, bytes, mime, token)
                     Backend.rpc("update_pending_deposit_proof", token, JSONObject().put("p_deposit_id", proofFor).put("p_payment_proof_path", path))
                     note = "Payment screenshot uploaded."
-                    loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+                    loadWalletHistory(token, userId, { deposits = it }, { updateWithdrawalHistory(it) })
                 } catch (e: Exception) { note = e.message ?: "Screenshot upload failed." }
                 finally { busy = false; proofFor = "" }
             }
@@ -2275,7 +2275,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                     Backend.uploadObject("withdrawal-bank-statements", path, bytes, "application/pdf", token)
                     Backend.rpc("submit_withdrawal_bank_statement", token, JSONObject().put("p_withdrawal_id", statementFor).put("p_file_path", path))
                     note = "Bank statement PDF successfully submitted."
-                    loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+                    loadWalletHistory(token, userId, { deposits = it }, { updateWithdrawalHistory(it) })
                 } catch (e: Exception) { note = e.message ?: "PDF upload failed." }
                 finally { busy = false; statementFor = "" }
             }
@@ -2344,7 +2344,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         manualPayment = false
                         depositStep = 1
                         tab = "OVERVIEW"
-                        loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+                        loadWalletHistory(token, userId, { deposits = it }, { updateWithdrawalHistory(it) })
                         reloadLedger()
                         onRefresh()
                         break
@@ -2602,7 +2602,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                                          manualPayment = false
                                                          depositStep = 1
                                                          tab = "OVERVIEW"
-                                                         loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+                                                         loadWalletHistory(token, userId, { deposits = it }, { updateWithdrawalHistory(it) })
                                                          reloadLedger()
                                                          onRefresh()
                                                      } else {
@@ -2678,7 +2678,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                             }
                                             if (note.startsWith("Submitting")) note = "Deposit request submitted. Admin UTR verification ke baad wallet credit hoga."
                                             utr = ""; amount = ""; proofUri = null; depositStep = 1
-                                            loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+                                            loadWalletHistory(token, userId, { deposits = it }, { updateWithdrawalHistory(it) })
                                             reloadLedger()
                                         } catch (e: Exception) {
                                             val errorText = e.message.orEmpty()
@@ -2754,7 +2754,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                         note = "Withdrawal request submitted. Amount wallet se reserve hua. Payout: ₹${result.optString("payout_amount", "—")}."
                                         amount = ""; upi = ""
                                         onRefresh()
-                                        loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+                                        loadWalletHistory(token, userId, { deposits = it }, { updateWithdrawalHistory(it) })
                                         reloadLedger()
                                     } catch (e: Exception) { note = e.message ?: "Withdrawal request failed." }
                                     finally { busy = false }
@@ -3034,7 +3034,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                     amount = ""
                                     proofUri = null
                                     depositStep = 1
-                                    loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+                                    loadWalletHistory(token, userId, { deposits = it }, { updateWithdrawalHistory(it) })
                                     reloadLedger()
                                 } catch (e: Exception) {
                                     note = e.message ?: "Deposit request failed."
