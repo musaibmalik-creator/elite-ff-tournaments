@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - wallet-utr-white-ui-20261225
 
 concurrency:
   group: esportix-android-release
@@ -116,3 +117,4 @@ jobs:
 
 # Native splash and auth validation build.
 # Native ESPORTIX glitch-intro and reference-audio build validation.
+# Rebuild after Kotlin wallet header compile fix.

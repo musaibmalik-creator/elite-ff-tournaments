@@ -63,9 +63,9 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 
 private val Gold = Color(0xFFFFC107)
-private val Black = Color(0xFF080808)
-private val Panel = Color(0xFF151515)
-private val Muted = Color(0xFFAAAAAA)
+private val Black = Color.White
+private val Panel = Color(0xFFF5F6F8)
+private val Muted = Color(0xFF737373)
 
 private fun passwordValidationError(password: String): String? {
     if (password.length < 10) return "Password kam az kam 10 characters ka hona chahiye."
@@ -154,11 +154,11 @@ class MainActivity : ComponentActivity() {
         }
         // Draw edge-to-edge; Compose applies explicit status/navigation bar insets.
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.statusBarColor = android.graphics.Color.rgb(8, 8, 8)
-        window.navigationBarColor = android.graphics.Color.rgb(8, 8, 8)
+        window.statusBarColor = android.graphics.Color.WHITE
+        window.navigationBarColor = android.graphics.Color.WHITE
         WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = false
-            isAppearanceLightNavigationBars = false
+            isAppearanceLightStatusBars = true
+            isAppearanceLightNavigationBars = true
         }
         incomingDeepLink.value = intent?.dataString
         incomingNotificationTournamentId.value = intent?.getStringExtra("esportix_notification_tournament_id")
@@ -388,6 +388,11 @@ private object Backend {
     suspend fun famGatewayOrderStatus(token: String, orderId: String): JSONObject = withContext(Dispatchers.IO) {
         val encoded = java.net.URLEncoder.encode(orderId, "UTF-8")
         JSONObject(request("/functions/v1/famgateway-payments/status?order_id=$encoded", token))
+    }
+
+    suspend fun verifyFamGatewayUtr(token: String, orderId: String, utr: String): JSONObject = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("order_id", orderId).put("utr", utr)
+        JSONObject(request("/functions/v1/famgateway-payments/verify-utr", token, "POST", body))
     }
 
     suspend fun sendSupportMessage(token: String, message: String, conversationId: String?): JSONObject = withContext(Dispatchers.IO) {
@@ -847,9 +852,9 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
         }
     }
 
-    MaterialTheme(colorScheme = darkColorScheme(
-        primary = Gold, background = Black, surface = Panel, onPrimary = Color.Black,
-        onBackground = Color.White, onSurface = Color.White
+    MaterialTheme(colorScheme = lightColorScheme(
+        primary = Gold, background = Color.White, surface = Color.White, onPrimary = Color.Black,
+        onBackground = Color(0xFF171717), onSurface = Color(0xFF171717)
     )) {
         Surface(Modifier.fillMaxSize(), color = Black) {
             if (showNativeSplash) {
@@ -958,17 +963,17 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
             } else {
                 Column(Modifier.fillMaxSize().statusBarsPadding()) {
                     if (page == "HOME") {
-                        Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             TextButton(onClick = { page = "PROFILE" }, contentPadding = PaddingValues(4.dp)) {
-                                Text("👤", color = Color.White, fontSize = 25.sp)
+                                Text("👤", color = Color(0xFF171717), fontSize = 25.sp)
                             }
                             Column(Modifier.weight(1f).padding(start = 4.dp)) {
-                                Text(usernameInput.ifBlank { "ESPORTIX PLAYER" }, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(usernameInput.ifBlank { "ESPORTIX PLAYER" }, color = Color(0xFF171717), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                                 Text("Welcome back", color = Muted, fontSize = 9.sp)
                             }
                             TextButton(onClick = { page = "NOTIFICATIONS" }, contentPadding = PaddingValues(horizontal = 7.dp, vertical = 4.dp)) {
                                 Box {
-                                    Text("🔔", color = Color.White, fontSize = 19.sp)
+                                    Text("🔔", color = Color(0xFF171717), fontSize = 19.sp)
                                     if (unreadNotificationCount > 0) {
                                         Box(Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-3).dp).background(Color(0xFFE53935), RoundedCornerShape(20.dp)).padding(horizontal = 4.dp, vertical = 1.dp)) {
                                             Text(if (unreadNotificationCount > 9) "9+" else unreadNotificationCount.toString(), color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Black)
@@ -977,10 +982,10 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                                 }
                             }
                             Row(
-                                Modifier.clip(RoundedCornerShape(24.dp)).background(Color(0xFF202020)).border(1.dp, Color(0xFF444444), RoundedCornerShape(24.dp)).clickable { page = "DEPOSIT" }.padding(start = 10.dp, end = 5.dp, top = 6.dp, bottom = 6.dp),
+                                Modifier.clip(RoundedCornerShape(24.dp)).background(Color.White).border(1.dp, Color(0xFFE0E0E0), RoundedCornerShape(24.dp)).clickable { page = "WALLET" }.padding(start = 10.dp, end = 5.dp, top = 6.dp, bottom = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(wallet, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(wallet, color = Color(0xFF171717), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.width(7.dp))
                                 Box(Modifier.size(27.dp).background(Color(0xFF16A889), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
                                     Text("+", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
@@ -988,7 +993,7 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                             }
                         }
                     } else if (page != "DEPOSIT") {
-                        Row(Modifier.fillMaxWidth().background(Panel).padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                             Image(painterResource(com.elitefftournaments.app.R.drawable.ic_launcher), contentDescription = "ESPORTIX", modifier = Modifier.size(38.dp).padding(end = 8.dp))
                             Column(Modifier.weight(1f)) {
                                 Text("ESPORTIX", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
@@ -999,7 +1004,17 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                             }
                         }
                     }
-                    if (message.isNotBlank()) Text(message, color = Gold, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 12.sp)
+                    if (message.isNotBlank()) {
+                        Dialog(onDismissRequest = { message = "" }) {
+                            Card(Modifier.fillMaxWidth().padding(horizontal = 24.dp).offset(y = 52.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text("ESPORTIX", color = Color(0xFF171717), fontWeight = FontWeight.Black)
+                                    Text(message, color = Color(0xFF444444), textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontSize = 13.sp)
+                                    TextButton(onClick = { message = "" }) { Text("OK", color = Color(0xFF2864D8)) }
+                                }
+                            }
+                        }
+                    }
                     when (page) {
                         "HOME" -> HomeScreen(wallet, tournaments.count { it.optString("status", "").lowercase() in listOf("open", "upcoming", "registration_open") }, homeBanNotice, onNavigate = {
                             if (it.startsWith("MATCHES_")) { matchModeFilter = it.substringAfter("MATCHES_"); page = "MATCHES" }
@@ -1379,14 +1394,14 @@ private fun androidx.compose.foundation.layout.ColumnScope.HomeScreen(wallet: St
     ) {
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF171717)),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     Modifier.fillMaxWidth().background(
                         androidx.compose.ui.graphics.Brush.linearGradient(
-                            listOf(Color(0xFF241B00), Color(0xFF111111), Color(0xFF171717))
+                            listOf(Color.White, Color(0xFFF8F8F8), Color(0xFFF1F3F5))
                         )
                     ).padding(19.dp)
                 ) {
@@ -1404,7 +1419,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.HomeScreen(wallet: St
                     Text("Welcome to ESPORTIX", color = Gold, fontSize = 25.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 19.dp))
                     Text(
                         "Play tournaments, compete with players and manage your wallet easily.",
-                        color = Color(0xFFBBBBBB), fontSize = 12.sp, lineHeight = 18.sp,
+                        color = Color(0xFF666666), fontSize = 12.sp, lineHeight = 18.sp,
                         modifier = Modifier.padding(top = 7.dp)
                     )
                 }
@@ -1447,7 +1462,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.HomeScreen(wallet: St
         }
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF111111)),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -1464,7 +1479,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.HomeScreen(wallet: St
 private fun HomeQuickAction(icon: String, title: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Card(
         modifier = modifier.height(82.dp).clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF191919)),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F6F8)),
         shape = RoundedCornerShape(14.dp)
     ) {
         Column(
@@ -1473,7 +1488,7 @@ private fun HomeQuickAction(icon: String, title: String, modifier: Modifier = Mo
             verticalArrangement = Arrangement.Center
         ) {
             Text(icon, fontSize = 22.sp)
-            Text(title, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
+            Text(title, color = Color(0xFF171717), fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
         }
     }
 }
@@ -2180,7 +2195,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         break
                     }
                 } catch (_: Exception) { }
-                delay(5000L)
+                delay(3000L)
             }
         }
     }
@@ -2218,6 +2233,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     val winningTotal = ledger.filter { it.optString("type").contains("winning", true) || it.optString("type").contains("prize", true) }.sumOf { it.optDouble("amount", 0.0) }
     val earningCount = ledger.count { it.optString("type").contains("earning", true) || it.optString("type").contains("referral", true) }
     val payoutCount = withdrawals.count { it.optString("status").equals("approved", true) }
+    val payoutTotal = withdrawals.filter { it.optString("status").equals("approved", true) }.sumOf { it.optDouble("payout_amount", 0.0) }
     Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 14.dp, vertical = 12.dp)) {
         if (tab == "DEPOSIT" || tab == "TRANSACTIONS") {
             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -2229,10 +2245,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
             if (tab == "WITHDRAW") Text("Request payout and view your withdrawal history", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp, bottom = 12.dp))
         }
         if (tab == "WITHDRAW") {
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF8E1)), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(20.dp)) {
                     Text("AVAILABLE BALANCE", color = Muted, fontSize = 11.sp)
-                    Text(balance, color = Gold, fontSize = 34.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
+                    Text(balance, color = Color(0xFF171717), fontSize = 34.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))
                     Text("Live balance from your ESPORTIX wallet", color = Muted, fontSize = 10.sp)
                 }
             }
@@ -2254,18 +2270,18 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                     Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                             Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) { Text("Deposited", color = Color(0xFF888888), fontSize = 13.sp); Text("₹" + "%.1f".format(depositedTotal), color = Color(0xFF151515), fontSize = 19.sp, fontWeight = FontWeight.Bold) }
-                                Button(onClick = { tab = "DEPOSIT"; amount = ""; depositStep = 1; note = "" }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A889)), shape = RoundedCornerShape(28.dp)) { Text("+ Add Coins", color = Color.White, fontWeight = FontWeight.Bold) }
-                            }
-                            Divider(color = Color(0xFFEAEAEA))
-                            Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) { Text("Winning", color = Color(0xFF888888), fontSize = 13.sp); Text("₹" + "%.1f".format(winningTotal), color = Color(0xFF151515), fontSize = 19.sp, fontWeight = FontWeight.Bold) }
+                                Column(Modifier.weight(1f)) { Text("WITHDRAWAL / PAYOUT", color = Color(0xFF888888), fontSize = 12.sp); Text("₹" + "%.1f".format(payoutTotal), color = Color(0xFF151515), fontSize = 19.sp, fontWeight = FontWeight.Bold); Text("$payoutCount completed payouts", color = Color(0xFF777777), fontSize = 10.sp) }
                                 Button(onClick = { tab = "WITHDRAW"; amount = ""; note = "" }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF0F0F0), contentColor = Color(0xFF333333)), shape = RoundedCornerShape(28.dp)) { Text("⌃ Withdraw", fontWeight = FontWeight.Bold) }
                             }
                             Divider(color = Color(0xFFEAEAEA))
-                            Row(Modifier.fillMaxWidth().padding(vertical = 16.dp)) { Column { Text("Earnings", color = Color(0xFF888888), fontSize = 13.sp); Text(earningCount.toString(), color = Color(0xFF151515), fontSize = 19.sp, fontWeight = FontWeight.Bold) } }
+                            Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) { Text("TOTAL DEPOSITED", color = Color(0xFF888888), fontSize = 12.sp); Text("₹" + "%.1f".format(depositedTotal), color = Color(0xFF151515), fontSize = 19.sp, fontWeight = FontWeight.Bold) }
+                                Button(onClick = { tab = "DEPOSIT"; amount = ""; depositStep = 1; note = ""; manualPayment = false }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A889)), shape = RoundedCornerShape(28.dp)) { Text("+ Deposit", color = Color.White, fontWeight = FontWeight.Bold) }
+                            }
                             Divider(color = Color(0xFFEAEAEA))
-                            Row(Modifier.fillMaxWidth().padding(vertical = 16.dp)) { Column { Text("PAYOUTS", color = Color(0xFF888888), fontSize = 13.sp); Text(payoutCount.toString(), color = Color(0xFF151515), fontSize = 19.sp, fontWeight = FontWeight.Bold) } }
+                            Row(Modifier.fillMaxWidth().padding(vertical = 16.dp)) { Column { Text("Winning", color = Color(0xFF888888), fontSize = 13.sp); Text("₹" + "%.1f".format(winningTotal), color = Color(0xFF151515), fontSize = 19.sp, fontWeight = FontWeight.Bold) } }
+                            Divider(color = Color(0xFFEAEAEA))
+                            Row(Modifier.fillMaxWidth().padding(vertical = 16.dp)) { Column { Text("Earnings", color = Color(0xFF888888), fontSize = 13.sp); Text(earningCount.toString(), color = Color(0xFF151515), fontSize = 19.sp, fontWeight = FontWeight.Bold) } }
                         }
                     }
                 }
@@ -2309,7 +2325,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                             try {
                                                 val created = Backend.createFamGatewayOrder(token, numeric)
                                                 if (!created.optBoolean("success") || created.optString("order_id").isBlank()) throw IOException(created.optString("error", "Payment order create nahi hua."))
-                                                famOrder = created; famPaymentStatus = "pending"; depositStep = 3; note = ""
+                                                famOrder = created; famPaymentStatus = "pending"; utr = ""; depositStep = 3; note = ""
                                             } catch (e: Exception) { note = e.message ?: "Secure payment create nahi ho saka." }
                                             finally { busy = false }
                                         }
@@ -2325,7 +2341,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                     Column(Modifier.fillMaxWidth().padding(14.dp)) { Text("How To Add Coins with Us?", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 14.sp); listOf("Do not press back during payment.", "No hidden charges.", "Wait till the payment gets confirmed.", "Instant confirmation on successful payment.", "Payment is 100% secure.", "Contact support for transaction issues.").forEach { Text("•  " + it, color = Color(0xFF666666), fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp)) } }
                                 }
                             } else if (depositStep == 2) {
-                                Text("SELECT PAYMENT METHOD", color = Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
+                                Text("SELECT PAYMENT METHOD", color = Color(0xFF171717), fontWeight = FontWeight.Black, fontSize = 13.sp, modifier = Modifier.padding(top = 14.dp, bottom = 8.dp))
                                 Text("Choose how you want to add ₹${"%.2f".format(numeric)} to your wallet.", color = Muted, fontSize = 11.sp)
                                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Card(
@@ -2362,7 +2378,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                             try {
                                                 val created = Backend.createFamGatewayOrder(token, numeric)
                                                 if (!created.optBoolean("success") || created.optString("order_id").isBlank()) throw IOException(created.optString("error", "Payment order create nahi hua."))
-                                                famOrder = created; famPaymentStatus = "pending"; depositStep = 3; note = ""
+                                                famOrder = created; famPaymentStatus = "pending"; utr = ""; depositStep = 3; note = ""
                                             } catch (e: Exception) { note = e.message ?: "Secure payment create nahi ho saka." }
                                             finally { busy = false }
                                         }
@@ -2402,14 +2418,49 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                         fontWeight = FontWeight.Bold,
                                         modifier = Modifier.fillMaxWidth().padding(top = 14.dp)
                                     )
-                                    Text("Wallet credit sirf FamGateway ke verified signed webhook ke baad hoga. Screenshot ya button press se balance add nahi hota.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
+                                    Text("Payment complete hone ke baad apna 12-digit bank UTR enter karein. FamGateway order se UTR match hone par hi wallet credit hoga.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
+                                    OutlinedTextField(
+                                        value = utr,
+                                        onValueChange = { utr = it.filter(Char::isDigit).take(12) },
+                                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                                        label = { Text("12-digit UTR / Bank Reference") },
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color(0xFF20243A), unfocusedTextColor = Color(0xFF20243A), focusedBorderColor = Color(0xFF3868D9), unfocusedBorderColor = Color(0xFFDDDDDD))
+                                    )
+                                    Button(
+                                        onClick = {
+                                            scope.launch {
+                                                if (!Regex("^[0-9]{12}$").matches(utr.trim())) { note = "Valid 12-digit UTR enter karein."; return@launch }
+                                                busy = true
+                                                note = "FamGateway se payment verify ho rahi hai..."
+                                                try {
+                                                    val verified = Backend.verifyFamGatewayUtr(token, order.optString("order_id"), utr.trim())
+                                                    if (verified.optBoolean("success") && verified.optString("payment_status") == "paid") {
+                                                        famPaymentStatus = "paid"
+                                                        depositStep = 5
+                                                        note = ""
+                                                        loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+                                                        reloadLedger()
+                                                        onRefresh()
+                                                    } else {
+                                                        note = verified.optString("message", "Payment abhi verify nahi hui. Kuch seconds baad dobara try karein.")
+                                                    }
+                                                } catch (e: Exception) { note = e.message ?: "UTR verification failed." }
+                                                finally { busy = false }
+                                            }
+                                        },
+                                        enabled = !busy && utr.length == 12,
+                                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2864D8), contentColor = Color.White)
+                                    ) { Text(if (busy) "VERIFYING..." else "VERIFY UTR", fontWeight = FontWeight.Black) }
                                     TextButton(onClick = { manualPayment = true; depositStep = 2; note = "" }, modifier = Modifier.fillMaxWidth()) {
                                         Text("USE MANUAL UPI FALLBACK", color = Muted, fontSize = 10.sp)
                                     }
                                 }
                             } else if (depositStep == 3 && manualPayment) {
                                 Text("MANUAL UPI PAYMENT", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
-                                Text("Wallet credit: ₹${"%.2f".format(numeric)}", color = Color.White, modifier = Modifier.padding(top = 8.dp))
+                                Text("Wallet credit: ₹${"%.2f".format(numeric)}", color = Color(0xFF171717), modifier = Modifier.padding(top = 8.dp))
                                 Text("Total to pay: ₹${"%.2f".format(total)}", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
                                 Text("SCAN & PAY WITH ANY UPI APP", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
                                 UpiQrCode(total, paymentUpiId, null)
@@ -2492,7 +2543,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                             Text("PAYMENT VERIFIED", color = Color(0xFF58D68D), fontWeight = FontWeight.Black, fontSize = 17.sp)
                             Text("FamGateway confirmed your payment. Your ESPORTIX wallet has been updated.", color = Color.White, fontSize = 12.sp)
                             Text("Order: ${famOrder?.optString("order_id").orEmpty()}", color = Muted, fontSize = 10.sp)
-                            Button(onClick = { onRefresh(); depositStep = 1; amount = ""; famOrder = null; manualPayment = false }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("DONE", fontWeight = FontWeight.Black) }
+                            Button(onClick = { onRefresh(); depositStep = 1; amount = ""; utr = ""; famOrder = null; manualPayment = false }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("DONE", fontWeight = FontWeight.Black) }
                         }
                     }
                 }
@@ -2585,7 +2636,21 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                 }
             }
         }
-        if (note.isNotBlank()) Text(note, color = Gold, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+        if (note.isNotBlank() || busy) {
+            Dialog(
+                onDismissRequest = { if (!busy) note = "" },
+                properties = DialogProperties(dismissOnBackPress = !busy, dismissOnClickOutside = !busy)
+            ) {
+                Card(Modifier.fillMaxWidth().padding(horizontal = 24.dp).offset(y = 52.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (busy) CircularProgressIndicator(color = Gold)
+                        Text(if (busy) "PLEASE WAIT" else "ESPORTIX", color = Color(0xFF171717), fontWeight = FontWeight.Black, fontSize = 15.sp)
+                        Text(note.ifBlank { "Processing..." }, color = Color(0xFF444444), fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        if (!busy) TextButton(onClick = { note = "" }) { Text("OK", color = Color(0xFF2864D8)) }
+                    }
+                }
+            }
+        }
     }
 
 
@@ -2708,7 +2773,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                             }
                             Text("SCAN & PAY WITH ANY UPI APP", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 15.dp))
                             Text("UPI ID", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 12.dp))
-                            Text(paymentUpiId, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 3.dp))
+                            Text(paymentUpiId, color = Color(0xFF171717), fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 3.dp))
                         }
                     }
 
@@ -2859,7 +2924,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.MyTournamentsScreen(t
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF211900)), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
             Column(Modifier.padding(16.dp)) {
                 Text("YOUR ARENA", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                Text("MY TOURNAMENTS", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 4.dp))
+                Text("MY TOURNAMENTS", color = Color(0xFF171717), fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 4.dp))
                 Text("Track your registrations and match status", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
             }
         }
@@ -3089,7 +3154,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.LeaderboardScreen(row
             Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("HALL OF FAME", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-                    Text("TOP PLAYERS", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 4.dp))
+                    Text("TOP PLAYERS", color = Color(0xFF171717), fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 4.dp))
                     Text("The players leading the ESPORTIX arena", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
                 }
                 Text("♛", color = Gold, fontSize = 31.sp)
@@ -3187,7 +3252,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.InviteFriendsScreen(
             Spacer(Modifier.weight(1f))
             Text("ESPORTIX", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Black)
         }
-        Text("INVITE FRIENDS", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Text("INVITE FRIENDS", color = Color(0xFF171717), fontSize = 23.sp, fontWeight = FontWeight.Black)
         Text("Invite friends using your personal link and track successful sign-ups.", color = Muted, fontSize = 12.sp)
 
         Card(
@@ -3502,7 +3567,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.PlayerProfileScreen(e
                     }
                     Column(Modifier.weight(1.4f)) {
                         Text("GMAIL", color = Muted, fontSize = 10.sp, letterSpacing = 0.5.sp)
-                        Text(email.ifBlank { "-" }, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 6.dp))
+                        Text(email.ifBlank { "-" }, color = Color(0xFF171717), fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 6.dp))
                     }
                 }
                 Divider(color = Color(0xFF292929))
@@ -3555,7 +3620,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.AccountSettingsScreen
     var confirmPassword by remember { mutableStateOf("") }
     Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("SETTING", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
-        Text("ACCOUNT SETTINGS", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text("ACCOUNT SETTINGS", color = Color(0xFF171717), fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Text("Current email: $email", color = Muted, fontSize = 11.sp)
         OutlinedTextField(value = accountName, onValueChange = { accountName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("New account name") }, singleLine = true)
         OutlinedTextField(value = newEmail, onValueChange = { newEmail = it }, modifier = Modifier.fillMaxWidth(), label = { Text("New email address (optional)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
@@ -3611,7 +3676,7 @@ private fun ProfileActionButton(title: String, subtitle: String?, onClick: () ->
 private fun NativeBottomNav(current: String, onPage: (String) -> Unit) {
     val pages = listOf("HOME" to "⌂", "MATCHES" to "⚔", "TOP" to "♛", "EARN" to "↗", "PROFILE" to "●")
     Row(
-        Modifier.fillMaxWidth().background(Color(0xFF0D0D0D)).navigationBarsPadding()
+        Modifier.fillMaxWidth().background(Color.White).navigationBarsPadding()
             .padding(horizontal = 7.dp, vertical = 7.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
@@ -3620,7 +3685,7 @@ private fun NativeBottomNav(current: String, onPage: (String) -> Unit) {
             val selected = current == id
             Column(
                 Modifier.weight(1f).clickable { onPage(id) }
-                    .background(if (selected) Color(0xFF2A2100) else Color.Transparent, RoundedCornerShape(13.dp))
+                    .background(if (selected) Color(0xFFFFF4CC) else Color.Transparent, RoundedCornerShape(13.dp))
                     .padding(vertical = 7.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
