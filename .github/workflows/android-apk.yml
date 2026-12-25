@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - wallet-utr-white-ui-20261225
 
 concurrency:
   group: esportix-android-release
