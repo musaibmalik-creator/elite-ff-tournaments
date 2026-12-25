@@ -147,6 +147,16 @@ private object SecureSessionStore {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A fresh app launch must not resurrect an abandoned payment QR/order.
+        // Background resume and activity recreation keep the current in-memory/
+        // saved state; this reset runs only when Android creates a brand-new task.
+        if (savedInstanceState == null) {
+            val activeUserId = SecureSessionStore.get(this, "user_id").orEmpty()
+            if (activeUserId.isNotBlank()) {
+                getSharedPreferences("esportix_wallet_flow_$activeUserId", Context.MODE_PRIVATE)
+                    .edit().clear().apply()
+            }
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 getString(R.string.default_notification_channel_id),
@@ -2456,7 +2466,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                         }
                                     }
                                 }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2864D8), contentColor = Color.White), shape = RoundedCornerShape(15.dp)) { Text(if (busy) "PLEASE WAIT..." else if (manualPayment) "CONTINUE TO MANUAL UPI" else "CONTINUE TO FAMGATEWAY", fontWeight = FontWeight.Black, letterSpacing = 0.5.sp) }
-                                TextButton(onClick = { depositStep = 1; note = "" }, modifier = Modifier.fillMaxWidth()) { Text("‹ CHANGE AMOUNT", color = Color(0xFF667085)) }
+                                TextButton(onClick = { depositStep = 1; note = "" }, modifier = Modifier.fillMaxWidth()) { Text("← BACK TO AMOUNT", color = Color(0xFF667085)) }
                             } else if (depositStep == 3 && !manualPayment) {
                                 val order = famOrder
                                 if (order == null) {
