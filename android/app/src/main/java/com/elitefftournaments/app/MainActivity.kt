@@ -440,12 +440,16 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
     var userId by remember { mutableStateOf(readSessionSafely("user_id").orEmpty()) }
     var email by remember { mutableStateOf(readSessionSafely("email").orEmpty()) }
     var refreshToken by remember { mutableStateOf(readSessionSafely("refresh_token").orEmpty()) }
-    var showNativeSplash by rememberSaveable { mutableStateOf(true) }
+    val uiStatePrefs = remember { context.getSharedPreferences("esportix_ui_state", Context.MODE_PRIVATE) }
+    // Show the splash only on the first successful startup. If Android recreates
+    // the activity after the app was backgrounded, restore the previous screen directly.
+    var showNativeSplash by rememberSaveable {
+        mutableStateOf(!uiStatePrefs.getBoolean("startup_completed", false))
+    }
     var authMode by remember { mutableStateOf("LOGIN") }
     var signupOtpCode by remember { mutableStateOf("") }
     var signupOtpSent by remember { mutableStateOf(false) }
     var signupOtpBusy by remember { mutableStateOf(false) }
-    val uiStatePrefs = remember { context.getSharedPreferences("esportix_ui_state", Context.MODE_PRIVATE) }
     var page by rememberSaveable { mutableStateOf(uiStatePrefs.getString("page", "HOME") ?: "HOME") }
     LaunchedEffect(page) { uiStatePrefs.edit().putString("page", page).apply() }
     var matchModeFilter by remember { mutableStateOf("ALL") }
@@ -780,8 +784,11 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
     }
 
     LaunchedEffect(Unit) {
-        delay(4350)
-        showNativeSplash = false
+        if (showNativeSplash) {
+            delay(4350)
+            showNativeSplash = false
+            uiStatePrefs.edit().putBoolean("startup_completed", true).apply()
+        }
     }
 
     LaunchedEffect(notificationResumeTick) {
