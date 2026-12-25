@@ -2381,35 +2381,16 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                         Text("FAMGATEWAY", color = Gold, fontWeight = FontWeight.Black, fontSize = 15.sp, letterSpacing = 0.8.sp)
                                         Text("SECURE PAYMENT", color = Color(0xFF58D68D), fontSize = 9.sp, fontWeight = FontWeight.Black)
                                     }
-                                    Text("Scan the QR or open your preferred UPI app", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                                    Text("Scan this FamGateway dynamic QR using any UPI app. UPI apps will not open automatically.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
                                     Text("ORDER  ·  ${order.optString("order_id")}", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 12.dp))
                                     Text("₹${order.optString("payable_amount", order.optString("amount"))}", color = Gold, fontSize = 30.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 4.dp))
                                     val gatewayQrUrl = order.optString("qr_url")
-                                    if (gatewayQrUrl.startsWith("https://")) {
+                                    if (gatewayQrUrl.startsWith("https://") && gatewayQrUrl.contains("famgateway.in/")) {
                                         FamGatewayQrCode(gatewayQrUrl)
-                                        Text("FamGateway dynamic QR", color = Color(0xFF58D68D), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text("FamGateway Dynamic QR", color = Color(0xFF58D68D), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     } else {
-                                        Text("FamGateway dynamic QR unavailable — use the configured UPI fallback below.", color = Color(0xFFFFD76A), fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
-                                        UpiQrCode(order.optDouble("payable_amount", order.optDouble("amount", total)), paymentUpiId, null)
-                                        Text(paymentUpiId, color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                        Text("FamGateway dynamic QR is unavailable for this order. Please cancel and try again later. No personal/manual QR will be shown.", color = Color(0xFFFF7777), fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
                                     }
-                                    Text("Scan the QR generated for this order, or open a UPI app below.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
-                                    Button(onClick = {
-                                        try {
-                                            val gatewayIntent = order.optString("upi_intent").takeIf { it.startsWith("upi://") }
-                                                ?: "upi://pay?pa=$paymentUpiId&pn=ESPORTIX&am=${"%.2f".format(java.util.Locale.US, order.optDouble("payable_amount", order.optDouble("amount", total)))}&cu=INR&tn=ESPORTIX%20Deposit"
-                                            context.startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW, Uri.parse(gatewayIntent)), "Pay with UPI"))
-                                        } catch (_: Exception) {
-                                            note = "Koi compatible UPI app nahi mila. QR scan ya secure checkout use karein."
-                                        }
-                                    }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
-                                        Text("PAY WITH UPI APP", fontWeight = FontWeight.Black)
-                                    }
-                                    OutlinedButton(onClick = {
-                                        try {
-                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(order.optString("checkout_url"))))
-                                        } catch (_: Exception) { note = "Checkout link open nahi hua." }
-                                    }, modifier = Modifier.fillMaxWidth()) { Text("OPEN SECURE CHECKOUT", color = Gold) }
                                     OutlinedButton(onClick = {
                                         scope.launch {
                                             busy = true
