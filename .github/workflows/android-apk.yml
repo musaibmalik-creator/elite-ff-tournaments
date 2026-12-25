@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - wallet-utr-white-ui-20261225
+      - esportix-text-contrast-size
 
 concurrency:
   group: esportix-android-release
@@ -108,13 +109,3 @@ jobs:
           path: android/app/build/outputs/apk/release/ESPORTIX.apk
           if-no-files-found: error
           retention-days: 14
-
-# Native feature-port build validation trigger.
-
-# Native match detail verification build trigger.
-
-# Dark system-bar validation build.
-
-# Native splash and auth validation build.
-# Native ESPORTIX glitch-intro and reference-audio build validation.
-# Rebuild after Kotlin wallet header compile fix.
