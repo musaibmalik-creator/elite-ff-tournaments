@@ -457,11 +457,9 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
     var email by remember { mutableStateOf(readSessionSafely("email").orEmpty()) }
     var refreshToken by remember { mutableStateOf(readSessionSafely("refresh_token").orEmpty()) }
     val uiStatePrefs = remember { context.getSharedPreferences("esportix_ui_state", Context.MODE_PRIVATE) }
-    // Show the splash only on the first successful startup. If Android recreates
-    // the activity after the app was backgrounded, restore the previous screen directly.
-    var showNativeSplash by rememberSaveable {
-        mutableStateOf(!uiStatePrefs.getBoolean("startup_completed", false))
-    }
+    // Every brand-new task launch shows the Eagle splash. Android activity
+    // recreation/background resume restores this value through saved instance state.
+    var showNativeSplash by rememberSaveable { mutableStateOf(true) }
     var authMode by remember { mutableStateOf("LOGIN") }
     var signupOtpCode by remember { mutableStateOf("") }
     var signupOtpSent by remember { mutableStateOf(false) }
@@ -2302,10 +2300,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         famPaymentStatus = "pending"
                         manualPayment = false
                         depositStep = 1
+                        tab = "OVERVIEW"
                         loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
                         reloadLedger()
                         onRefresh()
-                        onBack()
                         break
                     }
                 } catch (_: Exception) { }
@@ -2350,13 +2348,24 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     val payoutCount = withdrawals.count { it.optString("status").equals("approved", true) }
     val payoutTotal = withdrawals.filter { it.optString("status").equals("approved", true) }.sumOf { it.optDouble("payout_amount", 0.0) }
     Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 14.dp, vertical = 12.dp)) {
-        if (tab == "DEPOSIT" || tab == "TRANSACTIONS") {
+        if (tab == "DEPOSIT" || tab == "TRANSACTIONS" || tab == "OVERVIEW" || tab == "WITHDRAW") {
             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { if (tab == "TRANSACTIONS") tab = "OVERVIEW" else onBack() }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)) { Text("‹", color = Color(0xFF20243A), fontSize = 28.sp) }
-                Text(if (tab == "DEPOSIT") "Add Coins" else "Transactions", color = Color(0xFF20243A), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                TextButton(
+                    onClick = {
+                        when (tab) {
+                            "TRANSACTIONS" -> tab = "OVERVIEW"
+                            "DEPOSIT" -> if (depositStep > 1) depositStep = 1 else tab = "OVERVIEW"
+                            else -> onBack()
+                        }
+                    },
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                ) { Text("‹", color = Color(0xFF20243A), fontSize = 28.sp) }
+                Text(
+                    when (tab) { "DEPOSIT" -> if (depositStep == 3) "Payment QR" else "Add Coins"; "TRANSACTIONS" -> "Transactions"; "WITHDRAW" -> "Withdraw"; else -> "MY WALLET" },
+                    color = if (tab == "OVERVIEW" || tab == "WITHDRAW") Gold else Color(0xFF20243A),
+                    fontSize = 18.sp, fontWeight = FontWeight.Bold
+                )
             }
-        } else {
-            Text(if (tab == "OVERVIEW") "MY WALLET" else "WITHDRAW", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp)
             if (tab == "WITHDRAW") Text("Request payout and view your withdrawal history", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 3.dp, bottom = 12.dp))
         }
         if (tab == "WITHDRAW") {
@@ -2548,10 +2557,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                                          famPaymentStatus = "pending"
                                                          manualPayment = false
                                                          depositStep = 1
+                                                         tab = "OVERVIEW"
                                                          loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
                                                          reloadLedger()
                                                          onRefresh()
-                                                         onBack()
                                                      } else {
                                                         note = verified.optString("message", "Payment abhi verify nahi hui. Kuch seconds baad dobara try karein.")
                                                     }
