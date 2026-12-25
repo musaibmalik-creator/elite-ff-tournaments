@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - wallet-utr-white-ui-20261225
+      - fix-deposit-gateway-timeout
 
 concurrency:
   group: esportix-android-release
