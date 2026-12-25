@@ -764,12 +764,16 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
         showNativeSplash = false
     }
 
+    LaunchedEffect(notificationResumeTick) {
+        // Always check for a new APK whenever the app enters the foreground.
+        availableUpdate = try { AppUpdateChecker.latest(BuildConfig.VERSION_CODE) } catch (_: Exception) { null }
+    }
+
     LaunchedEffect(Unit) {
-        // Check after the native splash, then periodically while the app remains open.
-        delay(5000)
+        // Recheck regularly while the app stays open, rather than waiting 15 minutes.
         while (true) {
+            delay(60 * 1000L)
             availableUpdate = try { AppUpdateChecker.latest(BuildConfig.VERSION_CODE) } catch (_: Exception) { null }
-            delay(15 * 60 * 1000L)
         }
     }
 
