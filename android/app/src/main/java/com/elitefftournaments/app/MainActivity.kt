@@ -2391,29 +2391,17 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                     } else {
                                         Text("FamGateway dynamic QR is unavailable for this order. Please cancel and try again later. No personal/manual QR will be shown.", color = Color(0xFFFF7777), fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
                                     }
-                                    OutlinedButton(onClick = {
-                                        scope.launch {
-                                            busy = true
-                                            note = "Checking verified payment status..."
-                                            try {
-                                                val status = Backend.famGatewayOrderStatus(token, order.optString("order_id"))
-                                                famPaymentStatus = status.optString("payment_status", "pending")
-                                                if (famPaymentStatus == "paid") {
-                                                    note = "Payment verified! Wallet credit confirmed."
-                                                    depositStep = 5
-                                                    loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
-                                                    reloadLedger()
-                                                    onRefresh()
-                                                } else {
-                                                    note = "Payment abhi confirm nahi hui. UPI payment complete hone ke baad dobara check karein."
-                                                }
-                                            } catch (e: Exception) {
-                                                note = e.message ?: "Payment status check nahi ho saka."
-                                            } finally { busy = false }
-                                        }
-                                    }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                                        Text(if (busy) "CHECKING..." else "I HAVE PAID — CHECK STATUS", color = Gold)
-                                    }
+                                    Text(
+                                        when (famPaymentStatus.lowercase()) {
+                                            "paid" -> "PAYMENT VERIFIED — WALLET CREDITED"
+                                            "failed", "expired", "cancelled" -> "Payment ${famPaymentStatus.lowercase()}. Please create a new deposit order."
+                                            else -> "Waiting for FamGateway payment verification…"
+                                        },
+                                        color = if (famPaymentStatus.equals("paid", true)) Color(0xFF58D68D) else Gold,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.fillMaxWidth().padding(top = 14.dp)
+                                    )
                                     Text("Wallet credit sirf FamGateway ke verified signed webhook ke baad hoga. Screenshot ya button press se balance add nahi hota.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
                                     TextButton(onClick = { manualPayment = true; depositStep = 2; note = "" }, modifier = Modifier.fillMaxWidth()) {
                                         Text("USE MANUAL UPI FALLBACK", color = Muted, fontSize = 10.sp)
