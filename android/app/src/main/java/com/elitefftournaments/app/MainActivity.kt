@@ -2204,8 +2204,34 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
     var depositSuccessVisible by remember { mutableStateOf(false) }
+    var withdrawalSuccessVisible by remember { mutableStateOf(false) }
     var deposits by remember { mutableStateOf(listOf<JSONObject>()) }
     var withdrawals by remember { mutableStateOf(listOf<JSONObject>()) }
+    val withdrawalStatusPrefs = remember(userId) {
+        context.getSharedPreferences("withdrawal_status_$userId", Context.MODE_PRIVATE)
+    }
+    fun updateWithdrawalHistory(rows: List<JSONObject>) {
+        val previousJson = withdrawalStatusPrefs.getString("status_snapshot", null)
+        val previous = previousJson?.let { runCatching { JSONObject(it) }.getOrNull() }
+        val successfulStatuses = setOf("approved", "completed", "paid", "success", "succeeded")
+        if (previous != null) {
+            val newlyCompleted = rows.any { row ->
+                val id = row.optString("id")
+                val currentStatus = row.optString("status").lowercase()
+                val oldStatus = previous.optString(id).lowercase()
+                id.isNotBlank() && oldStatus.isNotBlank() &&
+                    oldStatus !in successfulStatuses && currentStatus in successfulStatuses
+            }
+            if (newlyCompleted) withdrawalSuccessVisible = true
+        }
+        val snapshot = JSONObject()
+        rows.forEach { row ->
+            val id = row.optString("id")
+            if (id.isNotBlank()) snapshot.put(id, row.optString("status"))
+        }
+        withdrawalStatusPrefs.edit().putString("status_snapshot", snapshot.toString()).apply()
+        withdrawals = rows
+    }
     var proofUri by remember { mutableStateOf<Uri?>(null) }
     var proofFor by remember { mutableStateOf("") }
     var ledger by remember { mutableStateOf(listOf<JSONObject>()) }
@@ -2268,10 +2294,16 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
             depositSuccessVisible = false
         }
     }
+    LaunchedEffect(withdrawalSuccessVisible) {
+        if (withdrawalSuccessVisible) {
+            delay(1000L)
+            withdrawalSuccessVisible = false
+        }
+    }
 
     LaunchedEffect(token, userId) {
         while (true) {
-            loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+            loadWalletHistory(token, userId, { deposits = it }, { updateWithdrawalHistory(it) })
             reloadLedger()
             delay(10_000L)
         }
@@ -2785,30 +2817,35 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
 
 
 
-    if (depositSuccessVisible) {
+    if (depositSuccessVisible || withdrawalSuccessVisible) {
+        val isWithdrawalSuccess = withdrawalSuccessVisible
+        val dismissSuccessNotification = {
+            depositSuccessVisible = false
+            withdrawalSuccessVisible = false
+        }
         val density = androidx.compose.ui.platform.LocalDensity.current
         androidx.compose.ui.window.Popup(
             alignment = Alignment.TopCenter,
             offset = androidx.compose.ui.unit.IntOffset(0, with(density) { 58.dp.roundToPx() }),
-            onDismissRequest = { depositSuccessVisible = false },
+            onDismissRequest = dismissSuccessNotification,
             properties = androidx.compose.ui.window.PopupProperties(focusable = false)
         ) {
             Card(
                 modifier = Modifier
                     .padding(horizontal = 18.dp)
                     .fillMaxWidth()
-                    .pointerInput(depositSuccessVisible) {
+                    .pointerInput(depositSuccessVisible, withdrawalSuccessVisible) {
                         var swipeDistance = 0f
                         detectHorizontalDragGestures(
                             onHorizontalDrag = { _, dragAmount -> swipeDistance += dragAmount },
                             onDragEnd = {
-                                if (kotlin.math.abs(swipeDistance) > 55f) depositSuccessVisible = false
+                                if (kotlin.math.abs(swipeDistance) > 55f) dismissSuccessNotification()
                                 swipeDistance = 0f
                             },
                             onDragCancel = { swipeDistance = 0f }
                         )
                     }
-                    .clickable { depositSuccessVisible = false },
+                    .clickable { dismissSuccessNotification() },
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF123B2B)),
                 shape = RoundedCornerShape(16.dp),
                 elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
@@ -2825,8 +2862,14 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         Text("✓", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Black)
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Deposit Successfully Added", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        Text("Your wallet has been credited successfully.", color = Color(0xFFD0EBDD), fontSize = 12.sp)
+                        Text(
+                            if (isWithdrawalSuccess) "Withdrawal Successfully Completed" else "Deposit Successfully Added",
+                            color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            if (isWithdrawalSuccess) "Your withdrawal has been successfully processed." else "Your wallet has been credited successfully.",
+                            color = Color(0xFFD0EBDD), fontSize = 12.sp
+                        )
                     }
                     Text("×", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                 }
