@@ -58,6 +58,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
@@ -261,7 +262,15 @@ private object AppUpdateChecker {
 private object Backend {
     private const val BASE = "https://yenhkcditizmcekjeswy.supabase.co"
     private const val KEY = "sb_publishable_W5nO87IBUz1ic5Z0G1ZVPw_3KY8U1qD"
-    private val client = OkHttpClient()
+    // Payment provider calls can occasionally take longer than OkHttp's 10s defaults.
+    // Keep network work off the UI thread and allow a bounded response window.
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(35, TimeUnit.SECONDS)
+        .writeTimeout(20, TimeUnit.SECONDS)
+        .callTimeout(45, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
+        .build()
     private val jsonType = "application/json".toMediaType()
 
     fun request(path: String, token: String? = null, method: String = "GET", body: JSONObject? = null, prefer: String? = null): String {
@@ -2169,11 +2178,19 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
             ledger = (0 until data.length()).map { data.getJSONObject(it) }
         } catch (_: Exception) { ledger = emptyList() }
     }
-    LaunchedEffect(token, userId) {
-        while (true) {
+    // Do not run background wallet-history queries while the player is entering a deposit.
+    // Refresh history on wallet overview/transactions/withdrawal screens only.
+    LaunchedEffect(token, userId, tab) {
+        if (tab != "DEPOSIT") {
             loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
             reloadLedger()
-            delay(10_000L)
+            while (tab != "DEPOSIT") {
+                delay(20_000L)
+                if (tab != "DEPOSIT") {
+                    loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+                    reloadLedger()
+                }
+            }
         }
     }
 
@@ -2199,22 +2216,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
             }
         }
     }
-    // Pull admin-managed deposit QR and UPI ID while the wallet screen is open.
-    LaunchedEffect(token, userId) {
-        while (true) {
-            try {
-                val settings = Backend.loadRows("/rest/v1/payment_settings?select=upi_id,qr_image_data&id=eq.true&limit=1", token)
-                if (settings.length() > 0) {
-                    val row = settings.getJSONObject(0)
-                    paymentUpiId = "offxmusaib90@fam"
-                    // Build a clean, amount-specific UPI QR from the confirmed receiver ID.
-                    // The uploaded decorative QR image is not used because it did not decode as a valid QR.
-                    paymentQrImageData = null
-                }
-            } catch (_: Exception) { }
-            delay(10_000L)
-        }
-    }
+    // Manual UPI receiver details are already configured locally; avoid repeatedly
+    // querying payment_settings while the deposit form is open.
+
 
 
     val todayIst = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))
