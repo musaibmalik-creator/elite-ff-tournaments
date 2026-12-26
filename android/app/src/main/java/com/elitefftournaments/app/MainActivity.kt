@@ -2374,7 +2374,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                             try {
                                                 val created = Backend.createRPayOrder(token, numeric)
                                                 if (!created.optBoolean("success") || created.optString("order_id").isBlank()) throw IOException(created.optString("error", "Payment order create nahi hua."))
-                                                famOrder = created; famPaymentStatus = "pending"; utr = ""; depositStep = 3; note = ""
+                                                rpayOrder = created; rpayPaymentStatus = "pending"; utr = ""; depositStep = 3; note = ""
                                             } catch (e: Exception) { note = e.message ?: "Secure payment create nahi ho saka." }
                                             finally { busy = false }
                                         }
@@ -2504,8 +2504,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("PAYMENT VERIFIED", color = Color(0xFF58D68D), fontWeight = FontWeight.Black, fontSize = 17.sp)
                             Text("RPay confirmed your payment. Your ESPORTIX wallet has been updated.", color = Color.White, fontSize = 12.sp)
-                            Text("Order: ${famOrder?.optString("order_id").orEmpty()}", color = Muted, fontSize = 10.sp)
-                            Button(onClick = { onRefresh(); depositStep = 1; amount = ""; utr = ""; famOrder = null; manualPayment = false }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("DONE", fontWeight = FontWeight.Black) }
+                            Text("Order: ${rpayOrder?.optString("order_id").orEmpty()}", color = Muted, fontSize = 10.sp)
+                            Button(onClick = { onRefresh(); depositStep = 1; amount = ""; utr = ""; rpayOrder = null; manualPayment = false }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("DONE", fontWeight = FontWeight.Black) }
                         }
                     }
                 }
