@@ -2372,7 +2372,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                         scope.launch {
                                             busy = true; note = "Creating secure RPay payment..."
                                             try {
-                                                val created = Backend.createRPayOrder(token, numeric)
+                                                val created = Backend.createRpayOrder(token, numeric)
                                                 if (!created.optBoolean("success") || created.optString("order_id").isBlank()) throw IOException(created.optString("error", "Payment order create nahi hua."))
                                                 rpayOrder = created; rpayPaymentStatus = "pending"; utr = ""; depositStep = 3; note = ""
                                             } catch (e: Exception) { note = e.message ?: "Secure payment create nahi ho saka." }
