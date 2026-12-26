@@ -380,19 +380,14 @@ private object Backend {
         request("/auth/v1/user", token, "PUT", body)
     }
 
-    suspend fun createFamGatewayOrder(token: String, amount: Double): JSONObject = withContext(Dispatchers.IO) {
+    suspend fun createRpayOrder(token: String, amount: Double): JSONObject = withContext(Dispatchers.IO) {
         val body = JSONObject().put("amount", amount)
-        JSONObject(request("/functions/v1/famgateway-payments", token, "POST", body))
+        JSONObject(request("/functions/v1/rpay-payments", token, "POST", body))
     }
 
-    suspend fun famGatewayOrderStatus(token: String, orderId: String): JSONObject = withContext(Dispatchers.IO) {
+    suspend fun rpayOrderStatus(token: String, orderId: String): JSONObject = withContext(Dispatchers.IO) {
         val encoded = java.net.URLEncoder.encode(orderId, "UTF-8")
-        JSONObject(request("/functions/v1/famgateway-payments/status?order_id=$encoded", token))
-    }
-
-    suspend fun verifyFamGatewayUtr(token: String, orderId: String, utr: String): JSONObject = withContext(Dispatchers.IO) {
-        val body = JSONObject().put("order_id", orderId).put("utr", utr)
-        JSONObject(request("/functions/v1/famgateway-payments/verify-utr", token, "POST", body))
+        JSONObject(request("/functions/v1/rpay-payments/status?order_id=$encoded", token))
     }
 
     suspend fun sendSupportMessage(token: String, message: String, conversationId: String?): JSONObject = withContext(Dispatchers.IO) {
@@ -2104,8 +2099,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     var paymentUpiId by remember { mutableStateOf("elightffarena@ptaxis") }
     var paymentQrImageData by remember { mutableStateOf<String?>(null) }
     var upi by remember { mutableStateOf("") }
-    var famOrder by remember { mutableStateOf<JSONObject?>(null) }
-    var famPaymentStatus by remember { mutableStateOf("pending") }
+    var rpayOrder by remember { mutableStateOf<JSONObject?>(null) }
+    var rpayPaymentStatus by remember { mutableStateOf("pending") }
     var manualPayment by remember { mutableStateOf(false) }
     var tab by remember(initialTab) { mutableStateOf(initialTab) }
     var selectedPreset by remember { mutableIntStateOf(-1) }
@@ -2179,16 +2174,16 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     }
 
     val numeric = amount.toDoubleOrNull() ?: 0.0
-    // FamGateway itself verifies payment and sends the signed webhook.
+    // RPay itself verifies payment and sends the signed webhook.
     // While its checkout page is open, read the server-side order status until it is paid.
-    LaunchedEffect(famOrder?.optString("order_id"), depositStep, manualPayment) {
-        val orderId = famOrder?.optString("order_id").orEmpty()
+    LaunchedEffect(rpayOrder?.optString("order_id"), depositStep, manualPayment) {
+        val orderId = rpayOrder?.optString("order_id").orEmpty()
         if (depositStep == 3 && !manualPayment && orderId.isNotBlank()) {
             while (true) {
                 try {
-                    val status = Backend.famGatewayOrderStatus(token, orderId)
-                    famPaymentStatus = status.optString("payment_status", "pending")
-                    if (famPaymentStatus == "paid") {
+                    val status = Backend.rpayOrderStatus(token, orderId)
+                    rpayPaymentStatus = status.optString("payment_status", "pending")
+                    if (rpayPaymentStatus == "paid") {
                         depositStep = 5
                         loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
                         reloadLedger()
@@ -2196,7 +2191,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         break
                     }
                 } catch (_: Exception) { }
-                delay(3000L)
+                delay(5000L)
             }
         }
     }
@@ -2301,7 +2296,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                 Text("SELECT PAYMENT METHOD", color = Color(0xFF171A2B), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 14.dp))
                                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Card(Modifier.weight(1f).clickable { manualPayment = false }.border(1.dp, if (!manualPayment) Color(0xFF3868D9) else Color(0xFFBBBBBB), RoundedCornerShape(12.dp)), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(12.dp)) {
-                                        Column(Modifier.fillMaxWidth().padding(12.dp)) { Text("⚡", fontSize = 23.sp); Text("FamGateway", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 13.sp); Text("Instant verified UPI", color = Color(0xFF888888), fontSize = 10.sp) }
+                                        Column(Modifier.fillMaxWidth().padding(12.dp)) { Text("⚡", fontSize = 23.sp); Text("RPay", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 13.sp); Text("Instant verified UPI", color = Color(0xFF888888), fontSize = 10.sp) }
                                     }
                                     Card(Modifier.weight(1f).clickable { manualPayment = true }.border(1.dp, if (manualPayment) Color(0xFF3868D9) else Color(0xFFBBBBBB), RoundedCornerShape(12.dp)), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(12.dp)) {
                                         Column(Modifier.fillMaxWidth().padding(12.dp)) { Text("▦", fontSize = 23.sp); Text("Manual UPI", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 13.sp); Text("QR / UPI ID + UTR", color = Color(0xFF888888), fontSize = 10.sp) }
@@ -2322,11 +2317,11 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                     else if (manualPayment) { note = ""; depositStep = 3 }
                                     else {
                                         scope.launch {
-                                            busy = true; note = "Creating secure FamGateway payment..."
+                                            busy = true; note = "Creating secure RPay payment..."
                                             try {
-                                                val created = Backend.createFamGatewayOrder(token, numeric)
+                                                val created = Backend.createRpayOrder(token, numeric)
                                                 if (!created.optBoolean("success") || created.optString("order_id").isBlank()) throw IOException(created.optString("error", "Payment order create nahi hua."))
-                                                famOrder = created; famPaymentStatus = "pending"; utr = ""; depositStep = 3; note = ""
+                                                rpayOrder = created; rpayPaymentStatus = "pending"; utr = ""; depositStep = 3; note = ""
                                             } catch (e: Exception) { note = e.message ?: "Secure payment create nahi ho saka." }
                                             finally { busy = false }
                                         }
@@ -2352,7 +2347,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                     ) {
                                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                             Text("⚡", fontSize = 20.sp)
-                                            Text("FAMGATEWAY", color = if (!manualPayment) Gold else Color.White, fontWeight = FontWeight.Black, fontSize = 11.sp)
+                                            Text("RPAY", color = if (!manualPayment) Gold else Color.White, fontWeight = FontWeight.Black, fontSize = 11.sp)
                                             Text("Instant verified payment", color = Muted, fontSize = 9.sp, lineHeight = 12.sp)
                                             Text(if (!manualPayment) "✓ SELECTED" else "SELECT", color = if (!manualPayment) Gold else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                         }
@@ -2375,9 +2370,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                         note = ""; depositStep = 3
                                     } else {
                                         scope.launch {
-                                            busy = true; note = "Creating secure FamGateway payment..."
+                                            busy = true; note = "Creating secure RPay payment..."
                                             try {
-                                                val created = Backend.createFamGatewayOrder(token, numeric)
+                                                val created = Backend.createRPayOrder(token, numeric)
                                                 if (!created.optBoolean("success") || created.optString("order_id").isBlank()) throw IOException(created.optString("error", "Payment order create nahi hua."))
                                                 famOrder = created; famPaymentStatus = "pending"; utr = ""; depositStep = 3; note = ""
                                             } catch (e: Exception) { note = e.message ?: "Secure payment create nahi ho saka." }
@@ -2385,76 +2380,42 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                         }
                                     }
                                 }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
-                                    Text(if (busy) "PLEASE WAIT..." else if (manualPayment) "CONTINUE TO MANUAL UPI" else "CONTINUE TO FAMGATEWAY", fontWeight = FontWeight.Black)
+                                    Text(if (busy) "PLEASE WAIT..." else if (manualPayment) "CONTINUE TO MANUAL UPI" else "CONTINUE TO RPAY", fontWeight = FontWeight.Black)
                                 }
                                 TextButton(onClick = { depositStep = 1; note = "" }, modifier = Modifier.fillMaxWidth()) { Text("BACK TO AMOUNT", color = Muted) }
                             } else if (depositStep == 3 && !manualPayment) {
-                                val order = famOrder
+                                val order = rpayOrder
                                 if (order == null) {
                                     Text("Payment order unavailable. Please go back and try again.", color = Color(0xFFFF7777), fontSize = 12.sp)
                                     OutlinedButton(onClick = { depositStep = 1 }, modifier = Modifier.fillMaxWidth()) { Text("BACK", color = Gold) }
                                 } else {
                                     Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                        Text("FAMGATEWAY", color = Gold, fontWeight = FontWeight.Black, fontSize = 15.sp, letterSpacing = 0.8.sp)
-                                        Text("SECURE PAYMENT", color = Color(0xFF58D68D), fontSize = 9.sp, fontWeight = FontWeight.Black)
+                                        Text("RPAY SECURE CHECKOUT", color = Gold, fontWeight = FontWeight.Black, fontSize = 15.sp, letterSpacing = 0.8.sp)
+                                        Text("VERIFIED PAYMENT", color = Color(0xFF58D68D), fontSize = 9.sp, fontWeight = FontWeight.Black)
                                     }
-                                    Text("Scan this FamGateway dynamic QR using any UPI app. UPI apps will not open automatically.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                                    Text("RPay checkout kholkar selected amount pay karein. Payment confirm hone par wallet automatically update hoga.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
                                     Text("ORDER  ·  ${order.optString("order_id")}", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 12.dp))
-                                    Text("₹${order.optString("payable_amount", order.optString("amount"))}", color = Gold, fontSize = 30.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 4.dp))
-                                    val gatewayQrUrl = order.optString("qr_url")
-                                    if (gatewayQrUrl.startsWith("https://") && gatewayQrUrl.contains("famgateway.in/")) {
-                                        FamGatewayQrCode(gatewayQrUrl)
-                                        Text("FamGateway Dynamic QR", color = Color(0xFF58D68D), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                    } else {
-                                        Text("FamGateway dynamic QR is unavailable for this order. Please cancel and try again later. No personal/manual QR will be shown.", color = Color(0xFFFF7777), fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp))
+                                    Text("₹${"%.2f".format(numeric)}", color = Gold, fontSize = 30.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 4.dp))
+                                    Button(onClick = {
+                                        try {
+                                            val checkout = order.optString("checkout_url")
+                                            if (!checkout.startsWith("https://rpay.live/checkout/")) throw IOException("Secure RPay checkout link unavailable.")
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(checkout)))
+                                        } catch (e: Exception) { note = e.message ?: "RPay checkout open nahi hua." }
+                                    }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
+                                        Text("OPEN SECURE RPAY CHECKOUT", fontWeight = FontWeight.Black)
                                     }
                                     Text(
-                                        when (famPaymentStatus.lowercase()) {
+                                        when (rpayPaymentStatus.lowercase()) {
                                             "paid" -> "PAYMENT VERIFIED — WALLET CREDITED"
-                                            "failed", "expired", "cancelled" -> "Payment ${famPaymentStatus.lowercase()}. Please create a new deposit order."
-                                            else -> "Waiting for FamGateway payment verification…"
+                                            "failed", "expired", "cancelled" -> "Payment ${rpayPaymentStatus.lowercase()}. Please create a new deposit order."
+                                            else -> "Waiting for RPay payment confirmation…"
                                         },
-                                        color = if (famPaymentStatus.equals("paid", true)) Color(0xFF58D68D) else Gold,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
+                                        color = if (rpayPaymentStatus.equals("paid", true)) Color(0xFF58D68D) else Gold,
+                                        fontSize = 12.sp, fontWeight = FontWeight.Bold,
                                         modifier = Modifier.fillMaxWidth().padding(top = 14.dp)
                                     )
-                                    Text("Payment complete hone ke baad apna 12-digit bank UTR enter karein. FamGateway order se UTR match hone par hi wallet credit hoga.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
-                                    OutlinedTextField(
-                                        value = utr,
-                                        onValueChange = { utr = it.filter(Char::isDigit).take(12) },
-                                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                                        label = { Text("12-digit UTR / Bank Reference") },
-                                        singleLine = true,
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color(0xFF20243A), unfocusedTextColor = Color(0xFF20243A), focusedBorderColor = Color(0xFF3868D9), unfocusedBorderColor = Color(0xFFDDDDDD))
-                                    )
-                                    Button(
-                                        onClick = {
-                                            scope.launch {
-                                                if (!Regex("^[0-9]{12}$").matches(utr.trim())) { note = "Valid 12-digit UTR enter karein."; return@launch }
-                                                busy = true
-                                                note = "FamGateway se payment verify ho rahi hai..."
-                                                try {
-                                                    val verified = Backend.verifyFamGatewayUtr(token, order.optString("order_id"), utr.trim())
-                                                    if (verified.optBoolean("success") && verified.optString("payment_status") == "paid") {
-                                                        famPaymentStatus = "paid"
-                                                        depositStep = 5
-                                                        note = ""
-                                                        loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
-                                                        reloadLedger()
-                                                        onRefresh()
-                                                    } else {
-                                                        note = verified.optString("message", "Payment abhi verify nahi hui. Kuch seconds baad dobara try karein.")
-                                                    }
-                                                } catch (e: Exception) { note = e.message ?: "UTR verification failed." }
-                                                finally { busy = false }
-                                            }
-                                        },
-                                        enabled = !busy && utr.length == 12,
-                                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2864D8), contentColor = Color.White)
-                                    ) { Text(if (busy) "VERIFYING..." else "VERIFY UTR", fontWeight = FontWeight.Black) }
+                                    Text("Status automatically refresh hota rahega. Payment confirm hone se pehle wallet credit nahi hoga.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
                                     TextButton(onClick = { manualPayment = true; depositStep = 2; note = "" }, modifier = Modifier.fillMaxWidth()) {
                                         Text("USE MANUAL UPI FALLBACK", color = Muted, fontSize = 10.sp)
                                     }
@@ -2542,7 +2503,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF10251C)), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF58D68D), RoundedCornerShape(16.dp))) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("PAYMENT VERIFIED", color = Color(0xFF58D68D), fontWeight = FontWeight.Black, fontSize = 17.sp)
-                            Text("FamGateway confirmed your payment. Your ESPORTIX wallet has been updated.", color = Color.White, fontSize = 12.sp)
+                            Text("RPay confirmed your payment. Your ESPORTIX wallet has been updated.", color = Color.White, fontSize = 12.sp)
                             Text("Order: ${famOrder?.optString("order_id").orEmpty()}", color = Muted, fontSize = 10.sp)
                             Button(onClick = { onRefresh(); depositStep = 1; amount = ""; utr = ""; famOrder = null; manualPayment = false }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("DONE", fontWeight = FontWeight.Black) }
                         }
@@ -3081,7 +3042,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.NotificationsScreen(t
 
 
 @Composable
-private fun FamGatewayQrCode(qrUrl: String) {
+private fun RPayQrCode(qrUrl: String) {
     var bitmap by remember(qrUrl) { mutableStateOf<Bitmap?>(null) }
     var failed by remember(qrUrl) { mutableStateOf(false) }
     LaunchedEffect(qrUrl) {
@@ -3094,9 +3055,9 @@ private fun FamGatewayQrCode(qrUrl: String) {
                 connection.readTimeout = 15000
                 connection.requestMethod = "GET"
                 try {
-                    if (connection.responseCode !in 200..299) throw IOException("FamGateway QR image unavailable")
+                    if (connection.responseCode !in 200..299) throw IOException("RPay QR image unavailable")
                     connection.inputStream.use { BitmapFactory.decodeStream(it) }
-                        ?: throw IOException("Invalid FamGateway QR image")
+                        ?: throw IOException("Invalid RPay QR image")
                 } finally { connection.disconnect() }
             }
         } catch (_: Exception) { failed = true }
@@ -3104,8 +3065,8 @@ private fun FamGatewayQrCode(qrUrl: String) {
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
         Box(Modifier.fillMaxWidth().height(258.dp).padding(14.dp), contentAlignment = Alignment.Center) {
             when {
-                bitmap != null -> Image(bitmap!!.asImageBitmap(), contentDescription = "Official dynamic QR generated by FamGateway", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                failed -> Text("FamGateway QR load nahi hua. Secure checkout link use karein.", color = Color(0xFF20243A), fontSize = 12.sp)
+                bitmap != null -> Image(bitmap!!.asImageBitmap(), contentDescription = "Official dynamic QR generated by RPay", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                failed -> Text("RPay QR load nahi hua. Secure checkout link use karein.", color = Color(0xFF20243A), fontSize = 12.sp)
                 else -> CircularProgressIndicator(color = Color(0xFF2864D8))
             }
         }
