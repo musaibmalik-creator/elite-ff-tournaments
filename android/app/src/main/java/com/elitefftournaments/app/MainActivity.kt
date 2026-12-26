@@ -2103,11 +2103,11 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     var rpayPaymentStatus by remember { mutableStateOf("pending") }
     var manualPayment by remember { mutableStateOf(false) }
     var tab by remember(initialTab) { mutableStateOf(initialTab) }
-    BackHandler(enabled = tab != "OVERVIEW") { tab = "OVERVIEW"; depositStep = 1; note = "" }
     var selectedPreset by remember { mutableIntStateOf(-1) }
     var depositStep by remember { mutableIntStateOf(1) }
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
+    BackHandler(enabled = tab != "OVERVIEW") { tab = "OVERVIEW"; depositStep = 1; note = "" }
     var deposits by remember { mutableStateOf(listOf<JSONObject>()) }
     var withdrawals by remember { mutableStateOf(listOf<JSONObject>()) }
     var proofUri by remember { mutableStateOf<Uri?>(null) }
