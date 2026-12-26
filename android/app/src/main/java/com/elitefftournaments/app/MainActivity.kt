@@ -2103,6 +2103,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     var rpayPaymentStatus by remember { mutableStateOf("pending") }
     var manualPayment by remember { mutableStateOf(false) }
     var tab by remember(initialTab) { mutableStateOf(initialTab) }
+    BackHandler(enabled = tab != "OVERVIEW") { tab = "OVERVIEW"; depositStep = 1; note = "" }
     var selectedPreset by remember { mutableIntStateOf(-1) }
     var depositStep by remember { mutableIntStateOf(1) }
     var busy by remember { mutableStateOf(false) }
@@ -2233,7 +2234,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 14.dp, vertical = 12.dp)) {
         if (tab == "DEPOSIT" || tab == "TRANSACTIONS") {
             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { if (tab == "TRANSACTIONS") tab = "OVERVIEW" else onBack() }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)) { Text("‹", color = Color(0xFF20243A), fontSize = 28.sp) }
+                TextButton(onClick = { tab = "OVERVIEW"; depositStep = 1; note = "" }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)) { Text("‹", color = Color(0xFF20243A), fontSize = 28.sp) }
                 Text(if (tab == "DEPOSIT") "Add Coins" else "Transactions", color = Color(0xFF20243A), fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
         } else {
@@ -2322,6 +2323,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                                 val created = Backend.createRpayOrder(token, numeric)
                                                 if (!created.optBoolean("success") || created.optString("order_id").isBlank()) throw IOException(created.optString("error", "Payment order create nahi hua."))
                                                 rpayOrder = created; rpayPaymentStatus = "pending"; utr = ""; depositStep = 3; note = ""
+                                                val checkout = created.optString("checkout_url")
+                                                if (!checkout.startsWith("https://rpay.live/checkout/")) throw IOException("Secure RPay checkout link unavailable.")
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(checkout)))
                                             } catch (e: Exception) { note = e.message ?: "Secure payment create nahi ho saka." }
                                             finally { busy = false }
                                         }
@@ -2375,6 +2379,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                                 val created = Backend.createRpayOrder(token, numeric)
                                                 if (!created.optBoolean("success") || created.optString("order_id").isBlank()) throw IOException(created.optString("error", "Payment order create nahi hua."))
                                                 rpayOrder = created; rpayPaymentStatus = "pending"; utr = ""; depositStep = 3; note = ""
+                                                val checkout = created.optString("checkout_url")
+                                                if (!checkout.startsWith("https://rpay.live/checkout/")) throw IOException("Secure RPay checkout link unavailable.")
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(checkout)))
                                             } catch (e: Exception) { note = e.message ?: "Secure payment create nahi ho saka." }
                                             finally { busy = false }
                                         }
