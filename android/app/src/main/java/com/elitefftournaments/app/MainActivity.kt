@@ -2175,24 +2175,36 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     }
 
     val numeric = amount.toDoubleOrNull() ?: 0.0
-    // Zoxy itself verifies payment and sends the signed webhook.
-    // While its checkout page is open, read the server-side order status until it is paid.
+    // Verify payment server-side every 5 seconds; stop on terminal state or after 30 minutes.
     LaunchedEffect(zoxyOrder?.optString("order_id"), depositStep, manualPayment) {
         val orderId = zoxyOrder?.optString("order_id").orEmpty()
         if (depositStep == 3 && !manualPayment && orderId.isNotBlank()) {
-            while (true) {
+            var checks = 0
+            var terminal = false
+            while (checks < 360 && !terminal) {
+                checks++
                 try {
                     val status = Backend.zoxyOrderStatus(token, orderId)
-                    zoxyPaymentStatus = status.optString("payment_status", "pending")
-                    if (zoxyPaymentStatus == "paid") {
-                        depositStep = 5
-                        loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
-                        reloadLedger()
-                        onRefresh()
-                        break
+                    zoxyPaymentStatus = status.optString("payment_status", "pending").lowercase()
+                    when (zoxyPaymentStatus) {
+                        "paid" -> {
+                            depositStep = 5
+                            loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+                            reloadLedger()
+                            onRefresh()
+                            terminal = true
+                        }
+                        "failed", "expired", "cancelled", "error" -> {
+                            note = "Zoxy payment ${zoxyPaymentStatus}. Naya deposit order create karein."
+                            terminal = true
+                        }
                     }
                 } catch (_: Exception) { }
-                delay(5000L)
+                if (!terminal && checks < 360) delay(5000L)
+            }
+            if (!terminal) {
+                zoxyPaymentStatus = "expired"
+                note = "Zoxy payment order 30 minutes ke baad expire ho gaya. Naya order create karein."
             }
         }
     }
