@@ -380,14 +380,14 @@ private object Backend {
         request("/auth/v1/user", token, "PUT", body)
     }
 
-    suspend fun createRpayOrder(token: String, amount: Double): JSONObject = withContext(Dispatchers.IO) {
+    suspend fun createZoxyOrder(token: String, amount: Double): JSONObject = withContext(Dispatchers.IO) {
         val body = JSONObject().put("amount", amount)
-        JSONObject(request("/functions/v1/rpay-payments", token, "POST", body))
+        JSONObject(request("/functions/v1/zoxy-payments/create-order", token, "POST", body))
     }
 
-    suspend fun rpayOrderStatus(token: String, orderId: String): JSONObject = withContext(Dispatchers.IO) {
+    suspend fun zoxyOrderStatus(token: String, orderId: String): JSONObject = withContext(Dispatchers.IO) {
         val encoded = java.net.URLEncoder.encode(orderId, "UTF-8")
-        JSONObject(request("/functions/v1/rpay-payments/status?order_id=$encoded", token))
+        JSONObject(request("/functions/v1/zoxy-payments/status?order_id=$encoded", token))
     }
 
     suspend fun sendSupportMessage(token: String, message: String, conversationId: String?): JSONObject = withContext(Dispatchers.IO) {
@@ -2099,8 +2099,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     var paymentUpiId by remember { mutableStateOf("elightffarena@ptaxis") }
     var paymentQrImageData by remember { mutableStateOf<String?>(null) }
     var upi by remember { mutableStateOf("") }
-    var rpayOrder by remember { mutableStateOf<JSONObject?>(null) }
-    var rpayPaymentStatus by remember { mutableStateOf("pending") }
+    var zoxyOrder by remember { mutableStateOf<JSONObject?>(null) }
+    var zoxyPaymentStatus by remember { mutableStateOf("pending") }
     var manualPayment by remember { mutableStateOf(false) }
     var tab by remember(initialTab) { mutableStateOf(initialTab) }
     var selectedPreset by remember { mutableIntStateOf(-1) }
@@ -2175,24 +2175,36 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     }
 
     val numeric = amount.toDoubleOrNull() ?: 0.0
-    // RPay itself verifies payment and sends the signed webhook.
-    // While its checkout page is open, read the server-side order status until it is paid.
-    LaunchedEffect(rpayOrder?.optString("order_id"), depositStep, manualPayment) {
-        val orderId = rpayOrder?.optString("order_id").orEmpty()
+    // Verify payment server-side every 5 seconds; stop on terminal state or after 30 minutes.
+    LaunchedEffect(zoxyOrder?.optString("order_id"), depositStep, manualPayment) {
+        val orderId = zoxyOrder?.optString("order_id").orEmpty()
         if (depositStep == 3 && !manualPayment && orderId.isNotBlank()) {
-            while (true) {
+            var checks = 0
+            var terminal = false
+            while (checks < 360 && !terminal) {
+                checks++
                 try {
-                    val status = Backend.rpayOrderStatus(token, orderId)
-                    rpayPaymentStatus = status.optString("payment_status", "pending")
-                    if (rpayPaymentStatus == "paid") {
-                        depositStep = 5
-                        loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
-                        reloadLedger()
-                        onRefresh()
-                        break
+                    val status = Backend.zoxyOrderStatus(token, orderId)
+                    zoxyPaymentStatus = status.optString("payment_status", "pending").lowercase()
+                    when (zoxyPaymentStatus) {
+                        "paid" -> {
+                            depositStep = 5
+                            loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+                            reloadLedger()
+                            onRefresh()
+                            terminal = true
+                        }
+                        "failed", "expired", "cancelled", "error" -> {
+                            note = "Zoxy payment ${zoxyPaymentStatus}. Naya deposit order create karein."
+                            terminal = true
+                        }
                     }
                 } catch (_: Exception) { }
-                delay(5000L)
+                if (!terminal && checks < 360) delay(5000L)
+            }
+            if (!terminal) {
+                zoxyPaymentStatus = "expired"
+                note = "Zoxy payment order 30 minutes ke baad expire ho gaya. Naya order create karein."
             }
         }
     }
@@ -2297,7 +2309,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                 Text("SELECT PAYMENT METHOD", color = Color(0xFF171A2B), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 14.dp))
                                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Card(Modifier.weight(1f).clickable { manualPayment = false }.border(1.dp, if (!manualPayment) Color(0xFF3868D9) else Color(0xFFBBBBBB), RoundedCornerShape(12.dp)), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(12.dp)) {
-                                        Column(Modifier.fillMaxWidth().padding(12.dp)) { Text("⚡", fontSize = 23.sp); Text("RPay", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 13.sp); Text("Instant verified UPI", color = Color(0xFF888888), fontSize = 10.sp) }
+                                        Column(Modifier.fillMaxWidth().padding(12.dp)) { Text("⚡", fontSize = 23.sp); Text("Zoxy", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 13.sp); Text("Instant verified UPI", color = Color(0xFF888888), fontSize = 10.sp) }
                                     }
                                     Card(Modifier.weight(1f).clickable { manualPayment = true }.border(1.dp, if (manualPayment) Color(0xFF3868D9) else Color(0xFFBBBBBB), RoundedCornerShape(12.dp)), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(12.dp)) {
                                         Column(Modifier.fillMaxWidth().padding(12.dp)) { Text("▦", fontSize = 23.sp); Text("Manual UPI", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 13.sp); Text("QR / UPI ID + UTR", color = Color(0xFF888888), fontSize = 10.sp) }
@@ -2315,17 +2327,18 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                 Button(onClick = {
                                     if (numeric < 10) note = "Minimum deposit ₹10 hai."
                                     else if (numeric > 5000) note = "Maximum deposit ₹5,000 hai."
+                                    else if (!manualPayment && numeric % 1.0 != 0.0) note = "Zoxy QR ke liye whole rupee amount enter karein."
                                     else if (manualPayment) { note = ""; depositStep = 3 }
                                     else {
                                         scope.launch {
-                                            busy = true; note = "Creating secure RPay payment..."
+                                            busy = true; note = "Creating secure Zoxy payment..."
                                             try {
-                                                val created = Backend.createRpayOrder(token, numeric)
+                                                val created = Backend.createZoxyOrder(token, numeric)
                                                 if (!created.optBoolean("success") || created.optString("order_id").isBlank()) throw IOException(created.optString("error", "Payment order create nahi hua."))
-                                                rpayOrder = created; rpayPaymentStatus = "pending"; utr = ""; depositStep = 3; note = ""
-                                                val checkout = created.optString("checkout_url")
-                                                if (!checkout.startsWith("https://rpay.live/checkout/")) throw IOException("Secure RPay checkout link unavailable.")
-                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(checkout)))
+                                                zoxyOrder = created; zoxyPaymentStatus = "pending"; utr = ""; depositStep = 3; note = ""
+                                                val qrUrl = created.optString("qr_url")
+                                                val qrData = created.optString("qr_data")
+                                                if (qrUrl.isBlank() && qrData.isBlank()) throw IOException("Zoxy dynamic QR unavailable.")
                                             } catch (e: Exception) { note = e.message ?: "Secure payment create nahi ho saka." }
                                             finally { busy = false }
                                         }
@@ -2351,7 +2364,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                     ) {
                                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                             Text("⚡", fontSize = 20.sp)
-                                            Text("RPAY", color = if (!manualPayment) Gold else Color.White, fontWeight = FontWeight.Black, fontSize = 11.sp)
+                                            Text("ZOXY", color = if (!manualPayment) Gold else Color.White, fontWeight = FontWeight.Black, fontSize = 11.sp)
                                             Text("Instant verified payment", color = Muted, fontSize = 9.sp, lineHeight = 12.sp)
                                             Text(if (!manualPayment) "✓ SELECTED" else "SELECT", color = if (!manualPayment) Gold else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                                         }
@@ -2374,51 +2387,43 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                         note = ""; depositStep = 3
                                     } else {
                                         scope.launch {
-                                            busy = true; note = "Creating secure RPay payment..."
+                                            busy = true; note = "Creating secure Zoxy payment..."
                                             try {
-                                                val created = Backend.createRpayOrder(token, numeric)
+                                                val created = Backend.createZoxyOrder(token, numeric)
                                                 if (!created.optBoolean("success") || created.optString("order_id").isBlank()) throw IOException(created.optString("error", "Payment order create nahi hua."))
-                                                rpayOrder = created; rpayPaymentStatus = "pending"; utr = ""; depositStep = 3; note = ""
-                                                val checkout = created.optString("checkout_url")
-                                                if (!checkout.startsWith("https://rpay.live/checkout/")) throw IOException("Secure RPay checkout link unavailable.")
-                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(checkout)))
+                                                zoxyOrder = created; zoxyPaymentStatus = "pending"; utr = ""; depositStep = 3; note = ""
+                                                val qrUrl = created.optString("qr_url")
+                                                val qrData = created.optString("qr_data")
+                                                if (qrUrl.isBlank() && qrData.isBlank()) throw IOException("Zoxy dynamic QR unavailable.")
                                             } catch (e: Exception) { note = e.message ?: "Secure payment create nahi ho saka." }
                                             finally { busy = false }
                                         }
                                     }
                                 }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
-                                    Text(if (busy) "PLEASE WAIT..." else if (manualPayment) "CONTINUE TO MANUAL UPI" else "CONTINUE TO RPAY", fontWeight = FontWeight.Black)
+                                    Text(if (busy) "PLEASE WAIT..." else if (manualPayment) "CONTINUE TO MANUAL UPI" else "CONTINUE TO ZOXY", fontWeight = FontWeight.Black)
                                 }
                                 TextButton(onClick = { depositStep = 1; note = "" }, modifier = Modifier.fillMaxWidth()) { Text("BACK TO AMOUNT", color = Muted) }
                             } else if (depositStep == 3 && !manualPayment) {
-                                val order = rpayOrder
+                                val order = zoxyOrder
                                 if (order == null) {
                                     Text("Payment order unavailable. Please go back and try again.", color = Color(0xFFFF7777), fontSize = 12.sp)
                                     OutlinedButton(onClick = { depositStep = 1 }, modifier = Modifier.fillMaxWidth()) { Text("BACK", color = Gold) }
                                 } else {
                                     Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                        Text("RPAY SECURE CHECKOUT", color = Gold, fontWeight = FontWeight.Black, fontSize = 15.sp, letterSpacing = 0.8.sp)
+                                        Text("ZOXY SECURE CHECKOUT", color = Gold, fontWeight = FontWeight.Black, fontSize = 15.sp, letterSpacing = 0.8.sp)
                                         Text("VERIFIED PAYMENT", color = Color(0xFF58D68D), fontSize = 9.sp, fontWeight = FontWeight.Black)
                                     }
-                                    Text("RPay checkout kholkar selected amount pay karein. Payment confirm hone par wallet automatically update hoga.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                                    Text("Zoxy ka dynamic QR scan karke selected amount pay karein. Payment confirm hone par wallet automatically update hoga.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
                                     Text("ORDER  ·  ${order.optString("order_id")}", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 12.dp))
                                     Text("₹${"%.2f".format(numeric)}", color = Gold, fontSize = 30.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 4.dp))
-                                    Button(onClick = {
-                                        try {
-                                            val checkout = order.optString("checkout_url")
-                                            if (!checkout.startsWith("https://rpay.live/checkout/")) throw IOException("Secure RPay checkout link unavailable.")
-                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(checkout)))
-                                        } catch (e: Exception) { note = e.message ?: "RPay checkout open nahi hua." }
-                                    }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
-                                        Text("OPEN SECURE RPAY CHECKOUT", fontWeight = FontWeight.Black)
-                                    }
+                                    ZoxyQrCode(order.optString("qr_url"), order.optString("qr_data"))
                                     Text(
-                                        when (rpayPaymentStatus.lowercase()) {
+                                        when (zoxyPaymentStatus.lowercase()) {
                                             "paid" -> "PAYMENT VERIFIED — WALLET CREDITED"
-                                            "failed", "expired", "cancelled" -> "Payment ${rpayPaymentStatus.lowercase()}. Please create a new deposit order."
-                                            else -> "Waiting for RPay payment confirmation…"
+                                            "failed", "expired", "cancelled" -> "Payment ${zoxyPaymentStatus.lowercase()}. Please create a new deposit order."
+                                            else -> "Waiting for Zoxy payment confirmation…"
                                         },
-                                        color = if (rpayPaymentStatus.equals("paid", true)) Color(0xFF58D68D) else Gold,
+                                        color = if (zoxyPaymentStatus.equals("paid", true)) Color(0xFF58D68D) else Gold,
                                         fontSize = 12.sp, fontWeight = FontWeight.Bold,
                                         modifier = Modifier.fillMaxWidth().padding(top = 14.dp)
                                     )
@@ -2510,9 +2515,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF10251C)), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF58D68D), RoundedCornerShape(16.dp))) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("PAYMENT VERIFIED", color = Color(0xFF58D68D), fontWeight = FontWeight.Black, fontSize = 17.sp)
-                            Text("RPay confirmed your payment. Your ESPORTIX wallet has been updated.", color = Color.White, fontSize = 12.sp)
-                            Text("Order: ${rpayOrder?.optString("order_id").orEmpty()}", color = Muted, fontSize = 10.sp)
-                            Button(onClick = { onRefresh(); depositStep = 1; amount = ""; utr = ""; rpayOrder = null; manualPayment = false }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("DONE", fontWeight = FontWeight.Black) }
+                            Text("Zoxy confirmed your payment. Your ESPORTIX wallet has been updated.", color = Color.White, fontSize = 12.sp)
+                            Text("Order: ${zoxyOrder?.optString("order_id").orEmpty()}", color = Muted, fontSize = 10.sp)
+                            Button(onClick = { onRefresh(); depositStep = 1; amount = ""; utr = ""; zoxyOrder = null; manualPayment = false }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("DONE", fontWeight = FontWeight.Black) }
                         }
                     }
                 }
@@ -3049,31 +3054,42 @@ private fun androidx.compose.foundation.layout.ColumnScope.NotificationsScreen(t
 
 
 @Composable
-private fun RPayQrCode(qrUrl: String) {
-    var bitmap by remember(qrUrl) { mutableStateOf<Bitmap?>(null) }
-    var failed by remember(qrUrl) { mutableStateOf(false) }
-    LaunchedEffect(qrUrl) {
+private fun ZoxyQrCode(qrUrl: String, qrData: String) {
+    var bitmap by remember(qrUrl, qrData) { mutableStateOf<Bitmap?>(null) }
+    var failed by remember(qrUrl, qrData) { mutableStateOf(false) }
+    LaunchedEffect(qrUrl, qrData) {
         bitmap = null
         failed = false
         try {
             bitmap = withContext(Dispatchers.IO) {
-                val connection = java.net.URL(qrUrl).openConnection() as java.net.HttpURLConnection
-                connection.connectTimeout = 15000
-                connection.readTimeout = 15000
-                connection.requestMethod = "GET"
-                try {
-                    if (connection.responseCode !in 200..299) throw IOException("RPay QR image unavailable")
-                    connection.inputStream.use { BitmapFactory.decodeStream(it) }
-                        ?: throw IOException("Invalid RPay QR image")
-                } finally { connection.disconnect() }
+                if (qrUrl.isNotBlank()) {
+                    val parsed = java.net.URL(qrUrl)
+                    if (parsed.protocol != "https" || parsed.host !in setOf("zoxy.in", "www.zoxy.in")) throw IOException("Untrusted QR image host")
+                    val connection = parsed.openConnection() as java.net.HttpURLConnection
+                    connection.connectTimeout = 15000
+                    connection.readTimeout = 15000
+                    connection.requestMethod = "GET"
+                    try {
+                        if (connection.responseCode !in 200..299) throw IOException("Zoxy QR image unavailable")
+                        connection.inputStream.use { BitmapFactory.decodeStream(it) }
+                            ?: throw IOException("Invalid Zoxy QR image")
+                    } finally { connection.disconnect() }
+                } else {
+                    val matrix = QRCodeWriter().encode(qrData, BarcodeFormat.QR_CODE, 512, 512)
+                    Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888).apply {
+                        for (x in 0 until 512) for (y in 0 until 512) {
+                            setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+                        }
+                    }
+                }
             }
         } catch (_: Exception) { failed = true }
     }
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
         Box(Modifier.fillMaxWidth().height(258.dp).padding(14.dp), contentAlignment = Alignment.Center) {
             when {
-                bitmap != null -> Image(bitmap!!.asImageBitmap(), contentDescription = "Official dynamic QR generated by RPay", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                failed -> Text("RPay QR load nahi hua. Secure checkout link use karein.", color = Color(0xFF20243A), fontSize = 12.sp)
+                bitmap != null -> Image(bitmap!!.asImageBitmap(), contentDescription = "Official dynamic QR generated by Zoxy", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                failed -> Text("Zoxy QR load nahi hua. Secure checkout link use karein.", color = Color(0xFF20243A), fontSize = 12.sp)
                 else -> CircularProgressIndicator(color = Color(0xFF2864D8))
             }
         }
