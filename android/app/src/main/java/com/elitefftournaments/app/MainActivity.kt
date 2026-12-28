@@ -387,7 +387,7 @@ private object Backend {
     }
 
     suspend fun createZoxyOrder(token: String, amount: Double): JSONObject = withContext(Dispatchers.IO) {
-        val body = JSONObject().put("amount", amount).put("api_version", "v3")
+        val body = JSONObject().put("amount", amount).put("api_version", "v1")
         JSONObject(request("/functions/v1/zoxy-payments/create-order", token, "POST", body))
     }
 
@@ -2433,7 +2433,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                 Button(onClick = {
                                     if (numeric < 10) note = "Minimum deposit ₹10 hai."
                                     else if (numeric > 5000) note = "Maximum deposit ₹5,000 hai."
-                                    else if (!manualPayment && numeric % 1.0 != 0.0) note = "Zoxy QR ke liye whole rupee amount enter karein."
+                                    else if (!manualPayment && numeric % 1.0 != 0.0) note = "Zoxy V1 ke liye whole rupee amount enter karein."
                                     else if (manualPayment) { note = ""; depositStep = 3 }
                                     else {
                                         scope.launch {
@@ -2441,12 +2441,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                             try {
                                                 val created = Backend.createZoxyOrder(token, numeric)
                                                 if (!created.optBoolean("success") || created.optString("order_id").isBlank()) throw IOException(created.optString("error", "Payment order create nahi hua."))
-                                                val sdkToken = created.optString("sdk_token")
-                                                val sdkUrl = created.optString("sdk_url")
-                                                val sdkUri = Uri.parse(sdkUrl)
-                                                if (sdkToken.isBlank() || sdkUri.scheme != "https" || sdkUri.host !in setOf("zoxy.in", "www.zoxy.in")) throw IOException("Zoxy V3 SDK response invalid.")
+                                                val paymentUrl = created.optString("payment_url")
+                                                val paymentUri = Uri.parse(paymentUrl)
+                                                if (paymentUrl.isBlank() || paymentUri.scheme != "https" || paymentUri.host !in setOf("zoxy.in", "www.zoxy.in")) throw IOException("Zoxy V1 hosted checkout URL invalid.")
                                                 zoxyOrder = created; zoxyPaymentStatus = "pending"; utr = ""; depositStep = 3; note = ""
-                                                zoxySdkToken = sdkToken; zoxySdkUrl = sdkUrl; showZoxyCheckout = true
                                             } catch (e: Exception) { note = e.message ?: "Secure payment create nahi ho saka." }
                                             finally { busy = false }
                                         }
@@ -2527,10 +2525,21 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                     Text("ORDER  ·  ${order.optString("order_id")}", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 12.dp))
                                     Text("₹${"%.2f".format(numeric)}", color = Gold, fontSize = 30.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 4.dp))
                                     Button(
-                                        onClick = { if (zoxySdkToken.isNotBlank()) showZoxyCheckout = true else note = "Zoxy V3 checkout token unavailable. Naya order create karein." },
+                                        onClick = {
+                                            val checkoutUri = Uri.parse(order.optString("payment_url"))
+                                            if (checkoutUri.scheme == "https" && checkoutUri.host in setOf("zoxy.in", "www.zoxy.in")) {
+                                                try {
+                                                    context.startActivity(Intent(Intent.ACTION_VIEW, checkoutUri))
+                                                } catch (_: Exception) {
+                                                    note = "Secure payment page open nahi ho saka."
+                                                }
+                                            } else {
+                                                note = "Zoxy payment link invalid hai. Naya order create karein."
+                                            }
+                                        },
                                         modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)
-                                    ) { Text("REOPEN ZOXY V3 PAYMENT", fontWeight = FontWeight.Black) }
+                                    ) { Text("OPEN SECURE PAYMENT PAGE", fontWeight = FontWeight.Black) }
                                     Text(
                                         when (zoxyPaymentStatus.lowercase()) {
                                             "paid" -> "PAYMENT VERIFIED — WALLET CREDITED"
