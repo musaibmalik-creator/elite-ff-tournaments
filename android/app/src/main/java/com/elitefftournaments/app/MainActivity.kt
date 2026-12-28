@@ -2315,7 +2315,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                 Button(onClick = {
                                     if (numeric < 10) note = "Minimum deposit ₹10 hai."
                                     else if (numeric > 5000) note = "Maximum deposit ₹5,000 hai."
-                                    else if (numeric % 1.0 != 0.0) note = "Zoxy QR ke liye whole rupee amount enter karein."
+                                    else if (!manualPayment && numeric % 1.0 != 0.0) note = "Zoxy QR ke liye whole rupee amount enter karein."
                                     else if (manualPayment) { note = ""; depositStep = 3 }
                                     else {
                                         scope.launch {
