@@ -1025,6 +1025,22 @@ button:focus-visible{
   color:#a8a9b0;font-size:11px;letter-spacing:.5px;min-width:0;
 }
 .admin-account #userEmail{margin:0;color:#e5e5e7;font-size:12px;overflow-wrap:anywhere}
+.admin-notification-wrap{position:relative;margin-left:auto}
+.admin-notification-bell{position:relative;display:flex;align-items:center;gap:7px;border:1px solid rgba(214,169,46,.38);border-radius:11px;padding:8px 11px;background:rgba(214,169,46,.10);color:#f5d77b;font-weight:800;cursor:pointer}
+.admin-notification-count{min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#ef4444;color:#fff;font-size:10px;display:inline-flex;align-items:center;justify-content:center}
+.admin-notification-count.hidden{display:none}
+.admin-notification-panel{position:absolute;right:0;top:calc(100% + 10px);width:min(360px,calc(100vw - 34px));max-height:430px;overflow:auto;z-index:1000;padding:12px;border:1px solid rgba(214,169,46,.3);border-radius:15px;background:#15171c;box-shadow:0 18px 48px rgba(0,0,0,.55)}
+.admin-notification-panel.hidden{display:none}
+.admin-notification-panel-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 2px 10px;color:#f8fafc}
+.admin-notification-panel-head button,.admin-notification-item button{border:1px solid rgba(214,169,46,.3);border-radius:8px;padding:6px 9px;background:rgba(214,169,46,.1);color:#f5d77b;font-size:11px;font-weight:700;cursor:pointer}
+.admin-notification-item{padding:11px 9px;border-top:1px solid rgba(255,255,255,.08);border-radius:8px}
+.admin-notification-item.unread{background:rgba(214,169,46,.07)}
+.admin-notification-item-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.admin-notification-item-top strong{font-size:12px;color:#f5d77b}
+.admin-notification-item-top small,.admin-notification-read{font-size:10px;color:#9ca3af}
+.admin-notification-item p{margin:7px 0;color:#d1d5db;font-size:12px;line-height:1.5}
+.admin-notification-empty{padding:18px 8px;text-align:center;color:#9ca3af;font-size:12px}
+@media(max-width:600px){.admin-notification-wrap{margin-left:auto}.admin-notification-bell{padding:7px 9px;font-size:11px}}
 .online-dot{width:7px;height:7px;border-radius:50%;background:#35cf83;box-shadow:0 0 10px rgba(53,207,131,.55)}
 .account-divider{color:#666}
 .admin-stats{margin:0 0 30px;gap:14px}
@@ -1226,6 +1242,13 @@ button:focus-visible{
       <span>ADMIN SESSION</span>
       <span class="account-divider">•</span>
       <span id="userEmail"></span>
+      <div class="admin-notification-wrap">
+        <button id="adminNotificationsBell" class="admin-notification-bell" type="button" aria-label="Open deposit notifications" aria-expanded="false">🔔 <span>Alerts</span><b id="adminNotificationUnreadCount" class="admin-notification-count hidden">0</b></button>
+        <div id="adminNotificationsDropdown" class="admin-notification-panel hidden" aria-live="polite">
+          <div class="admin-notification-panel-head"><strong>Deposit Notifications</strong><button id="adminMarkAllNotificationsRead" type="button">Mark all read</button></div>
+          <div id="adminRequestNotifications"><div class="admin-notification-empty">Notifications will appear here.</div></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -2069,6 +2092,53 @@ let currentTournamentImageUrl = "";
 let editingPlayerId = null;
 
 let adminDepositRealtimeChannel = null;
+let activeAdminUserId = null;
+
+async function loadAdminDepositNotifications(){
+  const box=$("adminRequestNotifications");
+  if(!box || !activeAdminUserId) return;
+  const {data,error}=await supabase.from("user_notifications")
+    .select("id,title,body,notification_type,created_at,read_at,request_id")
+    .eq("user_id",activeAdminUserId)
+    .in("notification_type",["deposit_request","withdrawal_request"])
+    .order("created_at",{ascending:false}).limit(25);
+  if(error){box.textContent="Could not load notifications: "+error.message;return;}
+  const rows=data||[];
+  const unread=rows.filter(item=>!item.read_at).length;
+  const count=$("adminNotificationUnreadCount");
+  if(count){count.textContent=unread>99?"99+":String(unread);count.classList.toggle("hidden",unread===0);}
+  if(!rows.length){box.innerHTML='<div class="admin-notification-empty">No deposit notifications yet.</div>';return;}
+  box.innerHTML=rows.map(item=>'<article class="admin-notification-item '+(!item.read_at?'unread':'')+'"><div class="admin-notification-item-top"><strong>'+escapeHtml(item.title||"New payment request")+'</strong><small>'+new Date(item.created_at).toLocaleString("en-IN")+'</small></div><p>'+escapeHtml(item.body||"Open Deposit Requests to review.")+'</p>'+(!item.read_at?'<button type="button" data-admin-alert-read="'+escapeHtml(item.id)+'">Mark as read</button>':'<small class="admin-notification-read">✓ Read</small>')+'</article>').join("");
+  box.querySelectorAll("[data-admin-alert-read]").forEach(btn=>btn.addEventListener("click",async()=>{
+    btn.disabled=true;
+    const {error:markError}=await supabase.from("user_notifications").update({read_at:new Date().toISOString()}).eq("id",btn.dataset.adminAlertRead).eq("user_id",activeAdminUserId);
+    if(markError){btn.disabled=false;btn.textContent="Retry";return;}
+    await loadAdminDepositNotifications();
+  }));
+}
+
+function bindAdminNotificationBell(){
+  const bell=$("adminNotificationsBell"),panel=$("adminNotificationsDropdown");
+  if(!bell||!panel||bell.dataset.bound==="1")return;
+  bell.dataset.bound="1";
+  bell.addEventListener("click",()=>{
+    const opening=panel.classList.contains("hidden");
+    panel.classList.toggle("hidden",!opening);
+    bell.setAttribute("aria-expanded",String(opening));
+    if(opening)loadAdminDepositNotifications();
+  });
+  $("adminMarkAllNotificationsRead")?.addEventListener("click",async()=>{
+    if(!activeAdminUserId)return;
+    const {error}=await supabase.from("user_notifications").update({read_at:new Date().toISOString()})
+      .eq("user_id",activeAdminUserId).is("read_at",null).in("notification_type",["deposit_request","withdrawal_request"]);
+    if(!error)await loadAdminDepositNotifications();
+  });
+  document.addEventListener("click",event=>{
+    if(!event.target.closest(".admin-notification-wrap")){
+      panel.classList.add("hidden");bell.setAttribute("aria-expanded","false");
+    }
+  });
+}
 
 async function updatePendingDepositBadge(){
   const badge=$("pendingDepositBadge");
@@ -2080,13 +2150,18 @@ async function updatePendingDepositBadge(){
 
 function startAdminDepositRealtime(){
   if(adminDepositRealtimeChannel) return;
+  bindAdminNotificationBell();
   adminDepositRealtimeChannel=supabase.channel("elite-admin-deposit-requests")
     .on("postgres_changes",{event:"*",schema:"public",table:"deposits"},()=>{
       updatePendingDepositBadge();
       const section=$("depositsSection");
       if(section && !section.classList.contains("hidden")) loadDeposits();
+    })
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"user_notifications",filter:"user_id=eq."+activeAdminUserId},()=>{
+      loadAdminDepositNotifications();
     }).subscribe();
   updatePendingDepositBadge();
+  loadAdminDepositNotifications();
 }
 
 
@@ -3602,6 +3677,7 @@ async function showDashboard(user){
   // Admins must complete TOTP MFA before any dashboard data is loaded.
   const mfaReady = await requireAdminMfa(user);
   if (!mfaReady) return;
+  activeAdminUserId=user.id;
 
   /* Hide login page */
 
@@ -3651,6 +3727,7 @@ $("logoutButton")
       await supabase.removeChannel(adminDepositRealtimeChannel);
       adminDepositRealtimeChannel=null;
     }
+    activeAdminUserId=null;
 
     await supabase.auth
       .signOut();
