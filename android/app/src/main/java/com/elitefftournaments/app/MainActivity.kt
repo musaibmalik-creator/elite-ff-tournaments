@@ -387,7 +387,7 @@ private object Backend {
     }
 
     suspend fun createZoxyOrder(token: String, amount: Double): JSONObject = withContext(Dispatchers.IO) {
-        val body = JSONObject().put("amount", amount)
+        val body = JSONObject().put("amount", amount).put("api_version", "v3")
         JSONObject(request("/functions/v1/zoxy-payments/create-order", token, "POST", body))
     }
 
