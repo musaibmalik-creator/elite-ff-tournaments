@@ -2204,9 +2204,6 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     var upi by remember { mutableStateOf("") }
     var zoxyOrder by remember { mutableStateOf<JSONObject?>(null) }
     var zoxyPaymentStatus by remember { mutableStateOf("pending") }
-    var zoxySdkToken by remember { mutableStateOf("") }
-    var zoxySdkUrl by remember { mutableStateOf("https://www.zoxy.in/sdk/v3/checkout.js") }
-    var showZoxyCheckout by remember { mutableStateOf(false) }
     var manualPayment by remember { mutableStateOf(false) }
     var tab by remember(initialTab) { mutableStateOf(initialTab) }
     var selectedPreset by remember { mutableIntStateOf(-1) }
@@ -2497,12 +2494,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                             try {
                                                 val created = Backend.createZoxyOrder(token, numeric)
                                                 if (!created.optBoolean("success") || created.optString("order_id").isBlank()) throw IOException(created.optString("error", "Payment order create nahi hua."))
-                                                val sdkToken = created.optString("sdk_token")
-                                                val sdkUrl = created.optString("sdk_url")
-                                                val sdkUri = Uri.parse(sdkUrl)
-                                                if (sdkToken.isBlank() || sdkUri.scheme != "https" || sdkUri.host !in setOf("zoxy.in", "www.zoxy.in")) throw IOException("Zoxy V3 SDK response invalid.")
+                                                val paymentUrl = created.optString("payment_url")
+                                                val paymentUri = Uri.parse(paymentUrl)
+                                                if (paymentUrl.isBlank() || paymentUri.scheme != "https" || paymentUri.host !in setOf("zoxy.in", "www.zoxy.in")) throw IOException("Zoxy V1 hosted checkout URL invalid.")
                                                 zoxyOrder = created; zoxyPaymentStatus = "pending"; utr = ""; depositStep = 3; note = ""
-                                                zoxySdkToken = sdkToken; zoxySdkUrl = sdkUrl; showZoxyCheckout = true
                                             } catch (e: Exception) { note = e.message ?: "Secure payment create nahi ho saka." }
                                             finally { busy = false }
                                         }
@@ -2751,15 +2746,6 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     }
 
 
-
-    if (showZoxyCheckout && zoxySdkToken.isNotBlank()) {
-        ZoxyV3CheckoutDialog(
-            token = zoxySdkToken,
-            sdkUrl = zoxySdkUrl,
-            onDismiss = { showZoxyCheckout = false },
-            onSuccess = { showZoxyCheckout = false }
-        )
-    }
 
     // Premium edge-to-edge deposit payment screen.
     if (false && tab == "DEPOSIT" && depositStep == 2) {
