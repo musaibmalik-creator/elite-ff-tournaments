@@ -2336,9 +2336,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                                 val created = Backend.createZoxyOrder(token, numeric)
                                                 if (!created.optBoolean("success") || created.optString("order_id").isBlank()) throw IOException(created.optString("error", "Payment order create nahi hua."))
                                                 zoxyOrder = created; zoxyPaymentStatus = "pending"; utr = ""; depositStep = 3; note = ""
-                                                val qrUrl = created.optString("qr_url")
-                                                val qrData = created.optString("qr_data")
-                                                if (qrUrl.isBlank() && qrData.isBlank()) throw IOException("Zoxy dynamic QR unavailable.")
+                                                val paymentUrl = created.optString("payment_url")
+                                                val paymentUri = Uri.parse(paymentUrl)
+                                                if (paymentUrl.isBlank() || paymentUri.scheme != "https" || paymentUri.host !in setOf("zoxy.in", "www.zoxy.in")) throw IOException("Zoxy hosted checkout URL invalid.")
                                             } catch (e: Exception) { note = e.message ?: "Secure payment create nahi ho saka." }
                                             finally { busy = false }
                                         }
@@ -2392,9 +2392,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                                 val created = Backend.createZoxyOrder(token, numeric)
                                                 if (!created.optBoolean("success") || created.optString("order_id").isBlank()) throw IOException(created.optString("error", "Payment order create nahi hua."))
                                                 zoxyOrder = created; zoxyPaymentStatus = "pending"; utr = ""; depositStep = 3; note = ""
-                                                val qrUrl = created.optString("qr_url")
-                                                val qrData = created.optString("qr_data")
-                                                if (qrUrl.isBlank() && qrData.isBlank()) throw IOException("Zoxy dynamic QR unavailable.")
+                                                val paymentUrl = created.optString("payment_url")
+                                                val paymentUri = Uri.parse(paymentUrl)
+                                                if (paymentUrl.isBlank() || paymentUri.scheme != "https" || paymentUri.host !in setOf("zoxy.in", "www.zoxy.in")) throw IOException("Zoxy hosted checkout URL invalid.")
                                             } catch (e: Exception) { note = e.message ?: "Secure payment create nahi ho saka." }
                                             finally { busy = false }
                                         }
@@ -2413,10 +2413,23 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                         Text("ZOXY SECURE CHECKOUT", color = Gold, fontWeight = FontWeight.Black, fontSize = 15.sp, letterSpacing = 0.8.sp)
                                         Text("VERIFIED PAYMENT", color = Color(0xFF58D68D), fontSize = 9.sp, fontWeight = FontWeight.Black)
                                     }
-                                    Text("Zoxy ka dynamic QR scan karke selected amount pay karein. Payment confirm hone par wallet automatically update hoga.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                                    Text("Secure Zoxy checkout page par selected amount pay karein. Payment confirm hone par wallet automatically update hoga.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
                                     Text("ORDER  ·  ${order.optString("order_id")}", color = Muted, fontSize = 9.sp, modifier = Modifier.padding(top = 12.dp))
                                     Text("₹${"%.2f".format(numeric)}", color = Gold, fontSize = 30.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 4.dp))
-                                    ZoxyQrCode(order.optString("qr_url"), order.optString("qr_data"))
+                                    Button(
+                                        onClick = {
+                                            val checkoutUri = Uri.parse(order.optString("payment_url"))
+                                            if (checkoutUri.scheme == "https" && checkoutUri.host in setOf("zoxy.in", "www.zoxy.in")) {
+                                                try {
+                                                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, checkoutUri))
+                                                } catch (_: Exception) { note = "Secure payment page open nahi ho saka." }
+                                            } else {
+                                                note = "Zoxy payment link invalid hai. Naya order create karein."
+                                            }
+                                        },
+                                        modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)
+                                    ) { Text("OPEN SECURE PAYMENT PAGE", fontWeight = FontWeight.Black) }
                                     Text(
                                         when (zoxyPaymentStatus.lowercase()) {
                                             "paid" -> "PAYMENT VERIFIED — WALLET CREDITED"
