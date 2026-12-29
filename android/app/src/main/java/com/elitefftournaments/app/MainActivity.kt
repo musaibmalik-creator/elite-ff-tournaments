@@ -528,15 +528,14 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                     canSetLegacyUsername = usernameInput.isBlank() &&
                         createdAt.take(19) < "2026-12-06T18:30:00"
                 } catch (_: Exception) { canSetLegacyUsername = false }
-                val profile = Backend.loadRows("/rest/v1/profiles?select=ff_name,ff_uid,public_uid,display_name,mobile_number&id=eq.$activeUserId&limit=1", activeToken)
+                val profile = Backend.loadRows("/rest/v1/profiles?select=ff_name,ff_uid,public_uid&id=eq.$activeUserId&limit=1", activeToken)
                 if (profile.length() > 0) {
                     val profileRow = profile.getJSONObject(0)
                     ffName = profileRow.optString("ff_name")
                     ffUid = profileRow.optString("ff_uid")
                     publicUid = profileRow.optString("public_uid")
-                    accountDisplayName = profileRow.optString("display_name")
-                    accountMobileNumber = profileRow.optString("mobile_number")
                 }
+                // Optional account contact fields are loaded only when the account settings screen is opened.
                 val results = Backend.loadRows("/rest/v1/player_match_results?select=kills,prize_amount&user_id=eq.$activeUserId&results_submitted=eq.true", activeToken)
                 playedMatches = results.length()
                 totalKills = 0
