@@ -2611,6 +2611,12 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                                 val paymentUri = Uri.parse(paymentUrl)
                                                 if (paymentUrl.isBlank() || paymentUri.scheme != "https" || paymentUri.host !in setOf("zoxy.in", "www.zoxy.in")) throw IOException("Zoxy V1 hosted checkout URL invalid.")
                                                 zoxyOrder = created; zoxyPaymentStatus = "pending"; utr = ""; depositStep = 3; note = ""
+                                                val chromeIntent = Intent(Intent.ACTION_VIEW, paymentUri).apply { setPackage("com.android.chrome") }
+                                                try {
+                                                    context.startActivity(chromeIntent)
+                                                } catch (_: android.content.ActivityNotFoundException) {
+                                                    context.startActivity(Intent(Intent.ACTION_VIEW, paymentUri))
+                                                }
                                             } catch (e: Exception) { note = e.message ?: "Secure payment create nahi ho saka." }
                                             finally { busy = false }
                                         }
@@ -2645,62 +2651,21 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                 Button(onClick = { depositStep = 4; note = "" }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("I HAVE COMPLETED PAYMENT", fontWeight = FontWeight.Black) }
                                 OutlinedButton(onClick = { depositStep = 1 }, modifier = Modifier.fillMaxWidth()) { Text("CHANGE AMOUNT", color = Gold) }
                             } else if (depositStep == 3 && !manualPayment && zoxyOrder != null) {
-                                Text("ZOXY SECURE UPI CHECKOUT", color = Color(0xFF171717), fontWeight = FontWeight.Black, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp))
-                                Text("Complete your payment in the secure Zoxy window below.", color = Color(0xFF666666), fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp, bottom = 10.dp))
-                                val checkoutUrl = zoxyOrder?.optString("payment_url").orEmpty()
-                                AndroidView(
-                                    modifier = Modifier.fillMaxWidth().height(560.dp).clip(RoundedCornerShape(12.dp)),
-                                    factory = { viewContext ->
-                                        WebView(viewContext).apply {
-                                            setBackgroundColor(android.graphics.Color.WHITE)
-                                            settings.javaScriptEnabled = true
-                                            settings.domStorageEnabled = true
-                                            settings.databaseEnabled = true
-                                            settings.javaScriptCanOpenWindowsAutomatically = true
-                                            settings.setSupportMultipleWindows(true)
-                                            settings.loadsImagesAutomatically = true
-                                            settings.useWideViewPort = true
-                                            settings.loadWithOverviewMode = true
-                                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                                                android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-                                            }
-                                            webChromeClient = WebChromeClient()
-                                            webViewClient = object : WebViewClient() {
-                                                override fun shouldOverrideUrlLoading(view: WebView?, request: android.webkit.WebResourceRequest?): Boolean {
-                                                    val target = request?.url ?: return false
-                                                    if (target.scheme in setOf("upi", "phonepe", "tez", "paytmmp", "gpay")) {
-                                                        try { viewContext.startActivity(Intent(Intent.ACTION_VIEW, target)) } catch (_: Exception) { }
-                                                        return true
-                                                    }
-                                                    if (target.scheme == "intent") {
-                                                        try { viewContext.startActivity(Intent.parseUri(target.toString(), Intent.URI_INTENT_SCHEME)) } catch (_: Exception) { }
-                                                        return true
-                                                    }
-                                                    return false
-                                                }
-                                                @Suppress("DEPRECATION")
-                                                override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
-                                                    val target = Uri.parse(url ?: return false)
-                                                    if (target.scheme in setOf("upi", "phonepe", "tez", "paytmmp", "gpay")) {
-                                                        try { viewContext.startActivity(Intent(Intent.ACTION_VIEW, target)) } catch (_: Exception) { }
-                                                        return true
-                                                    }
-                                                    if (target.scheme == "intent") {
-                                                        try { viewContext.startActivity(Intent.parseUri(target.toString(), Intent.URI_INTENT_SCHEME)) } catch (_: Exception) { }
-                                                        return true
-                                                    }
-                                                    return false
-                                                }
-                                            }
-                                            if (checkoutUrl.startsWith("https://") && Uri.parse(checkoutUrl).host in setOf("zoxy.in", "www.zoxy.in")) {
-                                                loadUrl(checkoutUrl)
-                                            } else {
-                                                loadData("<html><body style='font-family:Arial;padding:24px;color:#222'>Unable to open secure Zoxy checkout. Please go back and create a new deposit order.</body></html>", "text/html", "UTF-8")
-                                            }
-                                        }
-                                    }
-                                )
-                                Text("Wallet balance updates only after Zoxy confirms the payment.", color = Color(0xFF666666), fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
+                                Text("ZOXY SECURE PAYMENT", color = Color(0xFF171717), fontWeight = FontWeight.Black, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp))
+                                Text("Your Zoxy V1 payment page has been opened in Chrome. Complete the payment there, then return to ESPORTIX. Wallet balance will update automatically after server confirmation.", color = Color(0xFF666666), fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
+                                Text("Order ID: " + zoxyOrder?.optString("order_id").orEmpty(), color = Color(0xFF171717), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                Text("Payment status: " + zoxyPaymentStatus.uppercase(), color = Color(0xFF2864D8), fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+                                Button(onClick = {
+                                    try {
+                                        val uri = Uri.parse(zoxyOrder?.optString("payment_url").orEmpty())
+                                        if (uri.scheme != "https" || uri.host !in setOf("zoxy.in", "www.zoxy.in")) throw IOException("Zoxy V1 payment link invalid.")
+                                        val chromeIntent = Intent(Intent.ACTION_VIEW, uri).apply { setPackage("com.android.chrome") }
+                                        try { context.startActivity(chromeIntent) } catch (_: android.content.ActivityNotFoundException) { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                                    } catch (e: Exception) { note = e.message ?: "Chrome mein Zoxy payment page open nahi hua." }
+                                }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2864D8), contentColor = Color.White)) {
+                                    Text("CONTINUE TO PAY IN CHROME", fontWeight = FontWeight.Black)
+                                }
+                                Text("Payment verification runs automatically while you are in the app.", color = Color(0xFF666666), fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
                                 OutlinedButton(onClick = { depositStep = 1; zoxyOrder = null; zoxyPaymentStatus = "pending"; note = "" }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) { Text("CANCEL / CHANGE AMOUNT") }
                             } else if (depositStep == 4) {
                                 Text("PAYMENT COMPLETED?", color = Color(0xFF58D68D), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
