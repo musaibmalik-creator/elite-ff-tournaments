@@ -454,16 +454,13 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
             android.widget.Toast.makeText(context, "Notifications abhi OFF hain. Android Settings mein ESPORTIX notifications allow karo.", android.widget.Toast.LENGTH_LONG).show()
         }
     }
-    // Session storage must never prevent the first frame/splash from rendering.
-    fun readSessionSafely(key: String): String? = try {
-        SecureSessionStore.get(context, key)
-    } catch (_: Exception) {
-        null
-    }
-    var token by remember { mutableStateOf(readSessionSafely("access_token")) }
-    var userId by remember { mutableStateOf(readSessionSafely("user_id").orEmpty()) }
-    var email by remember { mutableStateOf(readSessionSafely("email").orEmpty()) }
-    var refreshToken by remember { mutableStateOf(readSessionSafely("refresh_token").orEmpty()) }
+    // Android Keystore and encrypted SharedPreferences can block on some devices.
+    // Never access them during composition on the UI thread; load the session on IO.
+    var token by remember { mutableStateOf<String?>(null) }
+    var userId by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var refreshToken by remember { mutableStateOf("") }
+    var sessionLoaded by remember { mutableStateOf(false) }
     var showNativeSplash by remember { mutableStateOf(true) }
     var authMode by remember { mutableStateOf("LOGIN") }
     var signupOtpCode by remember { mutableStateOf("") }
@@ -502,6 +499,28 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
     var passwordInput by remember { mutableStateOf("") }
     var confirmPasswordInput by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        val session = withContext(Dispatchers.IO) {
+            fun safeRead(key: String): String? = try {
+                SecureSessionStore.get(context, key)
+            } catch (error: Exception) {
+                android.util.Log.e("ESPORTIX_SESSION", "Session read failed for $key", error)
+                null
+            }
+            listOf(
+                safeRead("access_token"),
+                safeRead("user_id"),
+                safeRead("email"),
+                safeRead("refresh_token")
+            )
+        }
+        token = session[0]
+        userId = session[1].orEmpty()
+        email = session[2].orEmpty()
+        refreshToken = session[3].orEmpty()
+        sessionLoaded = true
+    }
 
     fun logout() {
         val activeToken = token
@@ -790,9 +809,11 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
         }
     }
 
-    LaunchedEffect(Unit) {
-        delay(4350)
-        showNativeSplash = false
+    LaunchedEffect(sessionLoaded) {
+        if (sessionLoaded) {
+            delay(4350)
+            showNativeSplash = false
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -805,8 +826,8 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
         }
     }
 
-    LaunchedEffect(Unit) {
-        if (!token.isNullOrBlank() && refreshToken.isNotBlank()) {
+    LaunchedEffect(sessionLoaded, token, refreshToken) {
+        if (sessionLoaded && !token.isNullOrBlank() && refreshToken.isNotBlank()) {
             try {
                 val refreshed = Backend.refreshSession(refreshToken)
                 token = refreshed.optString("access_token", token)
