@@ -1413,7 +1413,10 @@ private fun AuthScreen(mode: String, email: String, username: String, password: 
                 RoundedCornerShape(24.dp)
             )
         ) {
-            Column(Modifier.verticalScroll(rememberScrollState()).imePadding().padding(22.dp)) {
+            // AuthScreen already owns the page-level vertical scroll. Do not nest
+            // another verticalScroll here: the parent measures this card with
+            // unbounded height, which can crash Compose on Android 16.
+            Column(Modifier.imePadding().padding(22.dp)) {
                 Text("PLAYER ACCOUNT", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                 Text(when (mode) { "LOGIN" -> "WELCOME BACK"; "RESET" -> "RESET PASSWORD"; else -> "CREATE ACCOUNT" }, color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
                 Spacer(Modifier.height(16.dp))
