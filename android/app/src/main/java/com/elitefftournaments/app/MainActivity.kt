@@ -2210,7 +2210,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     var zoxyOrder by remember { mutableStateOf<JSONObject?>(null) }
     var zoxyPaymentStatus by remember { mutableStateOf("pending") }
     var manualPayment by remember { mutableStateOf(false) }
-    var upiGatewayPayment by remember { mutableStateOf(false) }
+    var upiGatewayPayment by remember { mutableStateOf(true) }
     var tab by remember(initialTab) { mutableStateOf(initialTab) }
     var selectedPreset by remember { mutableIntStateOf(-1) }
     var depositStep by remember { mutableIntStateOf(1) }
@@ -2417,9 +2417,6 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                             if (depositStep == 1) {
                                 Text("SELECT PAYMENT METHOD", color = Color(0xFF171A2B), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 14.dp))
                                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Card(Modifier.weight(1f).clickable { manualPayment = false; upiGatewayPayment = false }.border(1.dp, if (!manualPayment && !upiGatewayPayment) Color(0xFF3868D9) else Color(0xFFBBBBBB), RoundedCornerShape(12.dp)), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(12.dp)) {
-                                        Column(Modifier.fillMaxWidth().padding(12.dp)) { Text("⚡", fontSize = 23.sp); Text("Zoxy", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 13.sp); Text("Instant verified UPI", color = Color(0xFF888888), fontSize = 10.sp) }
-                                    }
                                     Card(Modifier.weight(1f).clickable { manualPayment = true; upiGatewayPayment = false }.border(1.dp, if (manualPayment) Color(0xFF3868D9) else Color(0xFFBBBBBB), RoundedCornerShape(12.dp)), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(12.dp)) {
                                         Column(Modifier.fillMaxWidth().padding(12.dp)) { Text("▦", fontSize = 23.sp); Text("Manual UPI", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 13.sp); Text("QR / UPI ID + UTR", color = Color(0xFF888888), fontSize = 10.sp) }
                                     }
@@ -2442,7 +2439,6 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                 Button(onClick = {
                                     if (numeric < 10) note = "Minimum deposit ₹10 hai."
                                     else if (numeric > 5000) note = "Maximum deposit ₹5,000 hai."
-                                    else if (!manualPayment && !upiGatewayPayment && numeric % 1.0 != 0.0) note = "Zoxy V1 ke liye whole rupee amount enter karein."
                                     else if (manualPayment) { note = ""; depositStep = 3 }
                                     else if (upiGatewayPayment) {
                                         scope.launch {
@@ -2659,8 +2655,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF10251C)), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF58D68D), RoundedCornerShape(16.dp))) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("PAYMENT VERIFIED", color = Color(0xFF58D68D), fontWeight = FontWeight.Black, fontSize = 17.sp)
-                            Text("Zoxy confirmed your payment. Your ESPORTIX wallet has been updated.", color = Color.White, fontSize = 12.sp)
-                            Text("Order: ${zoxyOrder?.optString("order_id").orEmpty()}", color = Muted, fontSize = 10.sp)
+                            Text("Your ESPORTIX wallet has been updated.", color = Color.White, fontSize = 12.sp)
                             Button(onClick = { onRefresh(); depositStep = 1; amount = ""; utr = ""; zoxyOrder = null; manualPayment = false }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("DONE", fontWeight = FontWeight.Black) }
                         }
                     }
