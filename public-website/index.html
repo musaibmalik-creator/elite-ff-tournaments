@@ -98,7 +98,7 @@ footer{border-top:1px solid var(--line);padding:25px 0;color:#777;font-size:11px
 <body>
 <header class="wrap">
 <a class="brand" href="/" aria-label="ESPORTIX home"><img src="/app-icon.svg" alt=""><span>ESPORTIX</span></a>
-<nav class="nav" aria-label="Main navigation"><a href="#modes">Game modes</a><a href="#how">How it works</a><a class="btn small" href="https://elite-ff-tournaments-nine.vercel.app/user.html?app=esportix">Open Player App ↗</a></nav>
+<nav class="nav" aria-label="Main navigation"><a href="#modes">Game modes</a><a href="#how">How it works</a><a class="btn small" href="https://github.com/musaibmalik-creator/elite-ff-tournaments/releases/download/android-native-beta/ESPORTIX.apk">Download Player App ↓</a></nav>
 </header>
 <main>
 <section class="hero wrap">
@@ -107,7 +107,7 @@ footer{border-top:1px solid var(--line);padding:25px 0;color:#777;font-size:11px
 <h1>YOUR ARENA.<span>YOUR LEGACY.</span></h1>
 <p class="lead">Step into the competition. Discover Free Fire tournaments, find your game mode and take your place in the arena with ESPORTIX.</p>
 <div class="hero-actions">
-<a class="btn" href="https://elite-ff-tournaments-nine.vercel.app/user.html?app=esportix">ENTER PLAYER APP <span aria-hidden="true">↗</span></a>
+<a class="btn" href="https://github.com/musaibmalik-creator/elite-ff-tournaments/releases/download/android-native-beta/ESPORTIX.apk">DOWNLOAD PLAYER APP <span aria-hidden="true">↗</span></a>
 <a class="btn secondary" href="https://github.com/musaibmalik-creator/elite-ff-tournaments/releases/download/android-native-beta/ESPORTIX.apk" download>DOWNLOAD ANDROID APK ↓</a>
 <a class="btn secondary" href="#modes">EXPLORE GAME MODES</a>
 </div>
@@ -141,7 +141,7 @@ footer{border-top:1px solid var(--line);padding:25px 0;color:#777;font-size:11px
 <div class="overline">The next match is calling</div>
 <h2>Ready to enter the arena?</h2>
 <p>Your next tournament journey starts inside the ESPORTIX Player App. Sign in, explore the matches and get ready to compete.</p>
-<a class="btn" href="https://elite-ff-tournaments-nine.vercel.app/user.html?app=esportix">OPEN ESPORTIX PLAYER APP ↗</a>
+<a class="btn" href="https://github.com/musaibmalik-creator/elite-ff-tournaments/releases/download/android-native-beta/ESPORTIX.apk">DOWNLOAD ESPORTIX APP ↓</a>
 </section>
 </main>
 <div class="install-panel" id="iphonePanel" role="dialog" aria-modal="true" aria-labelledby="iphoneTitle">
@@ -154,16 +154,9 @@ footer{border-top:1px solid var(--line);padding:25px 0;color:#777;font-size:11px
 <button class="btn close" id="closeIphonePanel" type="button">GOT IT</button>
 </div>
 </div>
-<footer><div class="wrap footer-inner"><span>© <span id="year"></span> ESPORTIX. All rights reserved.</span><div class="footer-links"><a href="https://elite-ff-tournaments-nine.vercel.app/user.html?app=esportix">Player App</a><a href="https://elite-ff-admin.vercel.app/">Admin Portal</a></div></div></footer>
+<footer><div class="wrap footer-inner"><span>© <span id="year"></span> ESPORTIX. All rights reserved.</span><div class="footer-links"><a href="https://github.com/musaibmalik-creator/elite-ff-tournaments/releases/download/android-native-beta/ESPORTIX.apk">Download App</a><a href="https://elite-ff-admin.vercel.app/">Admin Portal</a></div></div></footer>
 <script>
 document.getElementById("year").textContent=new Date().getFullYear();
-// Carry a referral ID from the public landing page into the player signup flow.
-const referralId=new URLSearchParams(window.location.search).get("ref");
-if(referralId && /^[0-9a-f-]{36}$/i.test(referralId)){
- document.querySelectorAll('a[href^="https://elite-ff-tournaments-nine.vercel.app/user.html?app=esportix"]').forEach(link=>{
-  link.href="https://elite-ff-tournaments-nine.vercel.app/signup.html?ref="+encodeURIComponent(referralId);
- });
-}
 let installPrompt=null;
 const installBtn=document.getElementById("installAppBtn");
 window.addEventListener("beforeinstallprompt",event=>{
