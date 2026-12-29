@@ -151,9 +151,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val crashFile = java.io.File(filesDir, "esportix_last_crash.txt")
-        pendingCrashReport.value = try {
-            if (crashFile.exists()) crashFile.readText().takeLast(7000) else null
-        } catch (_: Exception) { null }
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             try {
@@ -894,11 +891,6 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
         Surface(Modifier.fillMaxSize(), color = Black) {
             if (showNativeSplash) {
                 NativeSplashScreen()
-            } else if (!MainActivity.pendingCrashReport.value.isNullOrBlank()) {
-                CrashDiagnosticScreen(
-                    report = MainActivity.pendingCrashReport.value.orEmpty(),
-                    onClear = { MainActivity.clearCrashReport(context) }
-                )
             } else if (authMode == "UPDATE_PASSWORD" && !token.isNullOrBlank()) {
                 AuthScreen(
                     mode = authMode, email = email, username = usernameInput, password = passwordInput, confirmPassword = confirmPasswordInput,
