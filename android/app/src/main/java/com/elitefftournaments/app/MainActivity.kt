@@ -2756,30 +2756,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         RoundedCornerShape(0.dp)
                     )
             ) {
-                // Subtle RGB light rails along both screen edges.
-                Box(
-                    Modifier
-                        .align(Alignment.CenterStart)
-                        .fillMaxHeight()
-                        .width(3.dp)
-                        .background(
-                            androidx.compose.ui.graphics.Brush.verticalGradient(
-                                listOf(Color(0xFF00E5FF), Color(0xFF9C55FF), Color(0xFFFF3D9A), Gold)
-                            )
-                        )
-                )
-                Box(
-                    Modifier
-                        .align(Alignment.CenterEnd)
-                        .fillMaxHeight()
-                        .width(3.dp)
-                        .background(
-                            androidx.compose.ui.graphics.Brush.verticalGradient(
-                                listOf(Gold, Color(0xFFFF3D9A), Color(0xFF9C55FF), Color(0xFF00E5FF))
-                            )
-                        )
-                )
-                Column(
+                // Decorative edge rails removed from the scrollable deposit container.\n                // Keeping the scrollable content as the only measured child avoids\n                // fillMaxHeight() children requesting an unbounded height during re-layout.\n                Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
