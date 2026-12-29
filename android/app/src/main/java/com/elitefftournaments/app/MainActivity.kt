@@ -377,13 +377,17 @@ private object Backend {
         request("/auth/v1/user", token, "PUT", JSONObject().put("data", JSONObject().put("username", username)))
     }
 
-    suspend fun updateAccount(token: String, name: String, newEmail: String, newPassword: String) = withContext(Dispatchers.IO) {
+    suspend fun updateAccount(token: String, userId: String, name: String, mobile: String, newEmail: String, newPassword: String) = withContext(Dispatchers.IO) {
+        val cleanMobile = mobile.filter { it.isDigit() }
+        if (cleanMobile.length != 10) throw IOException("Valid 10-digit mobile number enter karo.")
+        val profileBody = JSONObject().put("mobile_number", cleanMobile)
+        if (name.isNotBlank()) profileBody.put("display_name", name.trim())
+        request("/rest/v1/profiles?id=eq.$userId", token, "PATCH", profileBody, "return=minimal")
         val body = JSONObject()
         if (name.isNotBlank()) body.put("data", JSONObject().put("display_name", name.trim()))
         if (newEmail.isNotBlank()) body.put("email", newEmail.trim())
         if (newPassword.isNotBlank()) body.put("password", newPassword)
-        if (body.length() == 0) throw IOException("Koi change enter karo.")
-        request("/auth/v1/user", token, "PUT", body)
+        if (body.length() > 0) request("/auth/v1/user", token, "PUT", body)
     }
 
     suspend fun createZoxyOrder(token: String, amount: Double): JSONObject = withContext(Dispatchers.IO) {
@@ -475,6 +479,8 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
     var showCommunityDialog by remember { mutableStateOf(false) }
     val notificationResumeTick = MainActivity.notificationResumeTick.intValue
     var emailInput by remember { mutableStateOf("") }
+    var accountDisplayName by remember { mutableStateOf("") }
+    var accountMobileNumber by remember { mutableStateOf("") }
     var usernameInput by remember { mutableStateOf("") }
     var passwordInput by remember { mutableStateOf("") }
     var confirmPasswordInput by remember { mutableStateOf("") }
@@ -522,11 +528,14 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                     canSetLegacyUsername = usernameInput.isBlank() &&
                         createdAt.take(19) < "2026-12-06T18:30:00"
                 } catch (_: Exception) { canSetLegacyUsername = false }
-                val profile = Backend.loadRows("/rest/v1/profiles?select=ff_name,ff_uid,public_uid&id=eq.$activeUserId&limit=1", activeToken)
+                val profile = Backend.loadRows("/rest/v1/profiles?select=ff_name,ff_uid,public_uid,display_name,mobile_number&id=eq.$activeUserId&limit=1", activeToken)
                 if (profile.length() > 0) {
-                    ffName = profile.getJSONObject(0).optString("ff_name")
-                    ffUid = profile.getJSONObject(0).optString("ff_uid")
-                    publicUid = profile.getJSONObject(0).optString("public_uid")
+                    val profileRow = profile.getJSONObject(0)
+                    ffName = profileRow.optString("ff_name")
+                    ffUid = profileRow.optString("ff_uid")
+                    publicUid = profileRow.optString("public_uid")
+                    accountDisplayName = profileRow.optString("display_name")
+                    accountMobileNumber = profileRow.optString("mobile_number")
                 }
                 val results = Backend.loadRows("/rest/v1/player_match_results?select=kills,prize_amount&user_id=eq.$activeUserId&results_submitted=eq.true", activeToken)
                 playedMatches = results.length()
@@ -1073,13 +1082,15 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                             onNotifications = { page = "NOTIFICATIONS" },
                             onLogout = { logout() }
                         )
-                        "SETTINGS" -> AccountSettingsScreen(email = email, onBack = { page = "PROFILE" }, onSave = { accountName, newEmail, newPassword ->
+                        "SETTINGS" -> AccountSettingsScreen(email = email, initialName = accountDisplayName, initialMobile = accountMobileNumber, onBack = { page = "PROFILE" }, onSave = { accountName, mobileNumber, newEmail, newPassword ->
                             scope.launch {
                                 busy = true; message = ""
                                 try {
                                     if (newEmail.isNotBlank() && !android.util.Patterns.EMAIL_ADDRESS.matcher(newEmail.trim()).matches()) throw IOException("Valid email address enter karo.")
                                     if (newPassword.isNotBlank()) passwordValidationError(newPassword)?.let { throw IOException(it) }
-                                    Backend.updateAccount(token!!, accountName, newEmail, newPassword)
+                                    Backend.updateAccount(token!!, userId, accountName, mobileNumber, newEmail, newPassword)
+                                    accountDisplayName = accountName
+                                    accountMobileNumber = mobileNumber.filter { it.isDigit() }
                                     message = when {
                                         newEmail.isNotBlank() && newPassword.isNotBlank() -> "Account update request sent. Email change ke liye confirmation link check karo; password updated."
                                         newEmail.isNotBlank() -> "Email change confirmation link bhej diya gaya hai. Inbox check karo."
@@ -1091,13 +1102,15 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                                 finally { busy = false }
                             }
                         })
-                        "MY_PROFILE" -> AccountSettingsScreen(email = email, onBack = { page = "PROFILE" }, onSave = { accountName, newEmail, newPassword ->
+                        "MY_PROFILE" -> AccountSettingsScreen(email = email, initialName = accountDisplayName, initialMobile = accountMobileNumber, onBack = { page = "PROFILE" }, onSave = { accountName, mobileNumber, newEmail, newPassword ->
                             scope.launch {
                                 busy = true; message = ""
                                 try {
                                     if (newEmail.isNotBlank() && !android.util.Patterns.EMAIL_ADDRESS.matcher(newEmail.trim()).matches()) throw IOException("Valid email address enter karo.")
                                     if (newPassword.isNotBlank()) passwordValidationError(newPassword)?.let { throw IOException(it) }
-                                    Backend.updateAccount(token!!, accountName, newEmail, newPassword)
+                                    Backend.updateAccount(token!!, userId, accountName, mobileNumber, newEmail, newPassword)
+                                    accountDisplayName = accountName
+                                    accountMobileNumber = mobileNumber.filter { it.isDigit() }
                                     message = when {
                                         newEmail.isNotBlank() && newPassword.isNotBlank() -> "Account update request sent. Email change ke liye confirmation link check karo; password updated."
                                         newEmail.isNotBlank() -> "Email change confirmation link bhej diya gaya hai. Inbox check karo."
@@ -3644,8 +3657,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.ProfileLandingScreen(
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.AccountSettingsScreen(email: String, onBack: () -> Unit, onSave: (String, String, String) -> Unit) {
-    var accountName by remember { mutableStateOf("") }
+private fun androidx.compose.foundation.layout.ColumnScope.AccountSettingsScreen(email: String, initialName: String, initialMobile: String, onBack: () -> Unit, onSave: (String, String, String, String) -> Unit) {
+    var accountName by remember { mutableStateOf(initialName) }
+    var mobileNumber by remember { mutableStateOf(initialMobile) }
     var newEmail by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
@@ -3653,14 +3667,16 @@ private fun androidx.compose.foundation.layout.ColumnScope.AccountSettingsScreen
         Text("SETTING", color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Black)
         Text("ACCOUNT SETTINGS", color = Color(0xFF171717), fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Text("Current email: $email", color = Muted, fontSize = 11.sp)
-        OutlinedTextField(value = accountName, onValueChange = { accountName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("New account name") }, singleLine = true)
+        OutlinedTextField(value = accountName, onValueChange = { accountName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Account name") }, singleLine = true)
+        OutlinedTextField(value = mobileNumber, onValueChange = { mobileNumber = it.filter { ch -> ch.isDigit() }.take(10) }, modifier = Modifier.fillMaxWidth(), label = { Text("Mobile number (10 digits)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
         OutlinedTextField(value = newEmail, onValueChange = { newEmail = it }, modifier = Modifier.fillMaxWidth(), label = { Text("New email address (optional)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
         OutlinedTextField(value = newPassword, onValueChange = { newPassword = it }, modifier = Modifier.fillMaxWidth(), label = { Text("New password (optional)") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
         OutlinedTextField(value = confirmPassword, onValueChange = { confirmPassword = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Confirm new password") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
         Text("Email change ke liye confirmation email aayegi. Password kam az kam 10 characters ka hona chahiye.", color = Muted, fontSize = 11.sp)
         Button(onClick = {
             if (newPassword.isNotBlank() && newPassword != confirmPassword) return@Button
-            onSave(accountName, newEmail, newPassword)
+            if (mobileNumber.filter { it.isDigit() }.length != 10) return@Button
+            onSave(accountName, mobileNumber, newEmail, newPassword)
             newPassword = ""; confirmPassword = ""
         }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold), shape = RoundedCornerShape(10.dp)) {
             Text("SAVE ACCOUNT SETTINGS", color = Color.Black, fontWeight = FontWeight.Black)
