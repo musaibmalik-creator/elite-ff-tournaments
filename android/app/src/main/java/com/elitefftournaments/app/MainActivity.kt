@@ -391,6 +391,11 @@ private object Backend {
         JSONObject(request("/functions/v1/zoxy-payments/create-order", token, "POST", body))
     }
 
+    suspend fun createUpiGatewayOrder(token: String, amount: Double, customerName: String, customerMobile: String): JSONObject = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("amount", amount).put("customer_name", customerName).put("customer_mobile", customerMobile)
+        JSONObject(request("/functions/v1/esportix-upi-create-order", token, "POST", body))
+    }
+
     suspend fun zoxyOrderStatus(token: String, orderId: String): JSONObject = withContext(Dispatchers.IO) {
         val encoded = java.net.URLEncoder.encode(orderId, "UTF-8")
         JSONObject(request("/functions/v1/zoxy-payments/status?order_id=$encoded", token))
@@ -2205,6 +2210,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     var zoxyOrder by remember { mutableStateOf<JSONObject?>(null) }
     var zoxyPaymentStatus by remember { mutableStateOf("pending") }
     var manualPayment by remember { mutableStateOf(false) }
+    var upiGatewayPayment by remember { mutableStateOf(false) }
+    var gatewayCustomerName by remember { mutableStateOf("") }
+    var gatewayCustomerMobile by remember { mutableStateOf("") }
     var tab by remember(initialTab) { mutableStateOf(initialTab) }
     var selectedPreset by remember { mutableIntStateOf(-1) }
     var depositStep by remember { mutableIntStateOf(1) }
@@ -2411,12 +2419,23 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                             if (depositStep == 1) {
                                 Text("SELECT PAYMENT METHOD", color = Color(0xFF171A2B), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 14.dp))
                                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Card(Modifier.weight(1f).clickable { manualPayment = false }.border(1.dp, if (!manualPayment) Color(0xFF3868D9) else Color(0xFFBBBBBB), RoundedCornerShape(12.dp)), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(12.dp)) {
+                                    Card(Modifier.weight(1f).clickable { manualPayment = false; upiGatewayPayment = false }.border(1.dp, if (!manualPayment && !upiGatewayPayment) Color(0xFF3868D9) else Color(0xFFBBBBBB), RoundedCornerShape(12.dp)), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(12.dp)) {
                                         Column(Modifier.fillMaxWidth().padding(12.dp)) { Text("⚡", fontSize = 23.sp); Text("Zoxy", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 13.sp); Text("Instant verified UPI", color = Color(0xFF888888), fontSize = 10.sp) }
                                     }
-                                    Card(Modifier.weight(1f).clickable { manualPayment = true }.border(1.dp, if (manualPayment) Color(0xFF3868D9) else Color(0xFFBBBBBB), RoundedCornerShape(12.dp)), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(12.dp)) {
+                                    Card(Modifier.weight(1f).clickable { manualPayment = true; upiGatewayPayment = false }.border(1.dp, if (manualPayment) Color(0xFF3868D9) else Color(0xFFBBBBBB), RoundedCornerShape(12.dp)), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(12.dp)) {
                                         Column(Modifier.fillMaxWidth().padding(12.dp)) { Text("▦", fontSize = 23.sp); Text("Manual UPI", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 13.sp); Text("QR / UPI ID + UTR", color = Color(0xFF888888), fontSize = 10.sp) }
                                     }
+                                }
+                                Card(Modifier.fillMaxWidth().padding(top = 10.dp).clickable { manualPayment = false; upiGatewayPayment = true }.border(1.dp, if (upiGatewayPayment) Color(0xFF3868D9) else Color(0xFFBBBBBB), RoundedCornerShape(12.dp)), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(12.dp)) {
+                                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) { Text("UPI Gateway", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 13.sp); Text("Hosted secure UPI checkout", color = Color(0xFF888888), fontSize = 10.sp) }
+                                        Text(if (upiGatewayPayment) "✓ SELECTED" else "SELECT", color = Color(0xFF3868D9), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                                if (upiGatewayPayment) {
+                                    OutlinedTextField(gatewayCustomerName, { gatewayCustomerName = it.take(80) }, Modifier.fillMaxWidth().padding(top = 10.dp), label = { Text("Customer name") }, singleLine = true)
+                                    OutlinedTextField(gatewayCustomerMobile, { gatewayCustomerMobile = it.filter(Char::isDigit).take(10) }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text("10-digit mobile number") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true)
+                                }
                                 }
                                 Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFECEFFF)), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
                                     Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("SELECT THE AMOUNT", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 14.sp); Text("Choose any amount to add coins", color = Color(0xFF777F96), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp)) }; Text("🪙👛", fontSize = 29.sp) }
@@ -2430,9 +2449,24 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                 Button(onClick = {
                                     if (numeric < 10) note = "Minimum deposit ₹10 hai."
                                     else if (numeric > 5000) note = "Maximum deposit ₹5,000 hai."
-                                    else if (!manualPayment && numeric % 1.0 != 0.0) note = "Zoxy V1 ke liye whole rupee amount enter karein."
+                                    else if (!manualPayment && !upiGatewayPayment && numeric % 1.0 != 0.0) note = "Zoxy V1 ke liye whole rupee amount enter karein."
                                     else if (manualPayment) { note = ""; depositStep = 3 }
-                                    else {
+                                    else if (upiGatewayPayment && (gatewayCustomerName.trim().length < 2 || gatewayCustomerMobile.length != 10)) note = "Customer name aur valid 10-digit mobile number enter karein."
+                                    else if (upiGatewayPayment) {
+                                        scope.launch {
+                                            busy = true; note = "Creating secure UPI Gateway order..."
+                                            try {
+                                                val created = Backend.createUpiGatewayOrder(token, numeric, gatewayCustomerName.trim(), gatewayCustomerMobile)
+                                                val data = created.optJSONObject("data") ?: throw IOException(created.optString("error", "UPI Gateway order create nahi hua."))
+                                                val paymentUrl = data.optString("payment_url")
+                                                val paymentUri = Uri.parse(paymentUrl)
+                                                if (!created.optBoolean("success") || data.optString("order_id").isBlank() || paymentUri.scheme != "https" || paymentUri.host != "www.upigateways.in" || !paymentUri.path.orEmpty().startsWith("/pay/")) throw IOException("UPI Gateway checkout URL invalid.")
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, paymentUri))
+                                                note = "UPI payment page opened. Payment confirm hone par wallet automatically update hoga."
+                                            } catch (e: Exception) { note = e.message ?: "UPI Gateway order create nahi ho saka." }
+                                            finally { busy = false }
+                                        }
+                                    } else {
                                         scope.launch {
                                             busy = true; note = "Creating secure Zoxy payment..."
                                             try {
