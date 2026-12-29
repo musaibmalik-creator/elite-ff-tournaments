@@ -5,6 +5,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.os.Build
 import android.content.Context
 import android.content.Intent
@@ -72,6 +73,39 @@ private val Gold = Color(0xFFFFC107)
 private val Black = Color.White
 private val Panel = Color(0xFFF5F6F8)
 private val Muted = Color(0xFF737373)
+
+private fun showUpiDepositSuccessNotification(context: Context, amount: Double, orderId: String) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+    ) return
+    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    val channelId = "esportix_alerts_v2"
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(channelId) == null) {
+        manager.createNotificationChannel(NotificationChannel(channelId, "ESPORTIX notifications", NotificationManager.IMPORTANCE_HIGH))
+    }
+    val openApp = Intent(context, MainActivity::class.java).apply {
+        flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+    }
+    val pending = PendingIntent.getActivity(
+        context, orderId.hashCode(), openApp,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+    val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+        android.app.Notification.Builder(context, channelId)
+    else android.app.Notification.Builder(context)
+    val notification = builder
+        .setSmallIcon(R.drawable.ic_stat_esportix)
+        .setContentTitle("Deposit Successful")
+        .setContentText("₹" + String.format(java.util.Locale.US, "%.2f", amount) + " added to your ESPORTIX wallet.")
+        .setStyle(android.app.Notification.BigTextStyle().bigText("Your payment has been verified. ₹" + String.format(java.util.Locale.US, "%.2f", amount) + " has been added to your ESPORTIX wallet."))
+        .setAutoCancel(true)
+        .setContentIntent(pending)
+        .setCategory(android.app.Notification.CATEGORY_STATUS)
+        .setDefaults(android.app.Notification.DEFAULT_ALL)
+        .setWhen(System.currentTimeMillis())
+        .build()
+    manager.notify(orderId.hashCode(), notification)
+}
 
 private fun passwordValidationError(password: String): String? {
     if (password.length < 10) return "Password kam az kam 10 characters ka hona chahiye."
@@ -415,6 +449,11 @@ private object Backend {
     suspend fun createUpiGatewayOrder(token: String, amount: Double): JSONObject = withContext(Dispatchers.IO) {
         val body = JSONObject().put("amount", amount)
         JSONObject(request("/functions/v1/esportix-upi-create-order", token, "POST", body))
+    }
+
+    suspend fun checkUpiGatewayOrder(token: String, orderId: String): JSONObject = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("order_id", orderId)
+        JSONObject(request("/functions/v1/esportix-upi-check-status", token, "POST", body))
     }
 
     suspend fun zoxyOrderStatus(token: String, orderId: String): JSONObject = withContext(Dispatchers.IO) {
@@ -775,6 +814,10 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
         if (!deepLink.isNullOrBlank()) {
             try {
                 val uri = Uri.parse(deepLink)
+                if (uri.getQueryParameter("payment") == "return") {
+                    page = "DEPOSIT"
+                    message = "Payment page se ESPORTIX mein wapas aaye. Deposit status verify ho raha hai."
+                }
                 val params = (uri.fragment ?: "").split("&").mapNotNull { part ->
                     val pair = part.split("=", limit = 2)
                     if (pair.size == 2) Uri.decode(pair[0]) to Uri.decode(pair[1]) else null
@@ -2249,6 +2292,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     var upi by remember { mutableStateOf("") }
     var zoxyOrder by remember { mutableStateOf<JSONObject?>(null) }
     var zoxyPaymentStatus by remember { mutableStateOf("pending") }
+    val upiPendingPrefs = remember(userId) { context.getSharedPreferences("esportix_upi_pending", Context.MODE_PRIVATE) }
+    var upiGatewayOrderId by remember(userId) { mutableStateOf(upiPendingPrefs.getString("pending_order_$userId", "").orEmpty()) }
+    var upiGatewayOrderAmount by remember(userId) { mutableStateOf(upiPendingPrefs.getString("pending_amount_$userId", "0").orEmpty().toDoubleOrNull() ?: 0.0) }
     var manualPayment by remember { mutableStateOf(false) }
     var upiGatewayPayment by remember { mutableStateOf(true) }
     var tab by remember(initialTab) { mutableStateOf(initialTab) }
@@ -2324,6 +2370,51 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     }
 
     val numeric = amount.toDoubleOrNull() ?: 0.0
+    LaunchedEffect(upiGatewayOrderId, token, userId) {
+        val orderId = upiGatewayOrderId
+        if (orderId.isNotBlank()) {
+            var checks = 0
+            var terminal = false
+            while (checks < 360 && !terminal) {
+                checks++
+                try {
+                    val verified = Backend.checkUpiGatewayOrder(token, orderId)
+                    when (verified.optString("payment_status", "pending").lowercase()) {
+                        "paid" -> {
+                            val result = verified.optJSONObject("result")
+                            val credited = result?.optDouble("credited_amount", upiGatewayOrderAmount)
+                                ?.takeIf { it > 0.0 } ?: upiGatewayOrderAmount
+                            depositStep = 5
+                            note = "Deposit successful! ₹" + String.format(java.util.Locale.US, "%.2f", credited) + " wallet mein add ho gaye."
+                            loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+                            reloadLedger()
+                            onRefresh()
+                            val alreadyNotified = upiPendingPrefs.getBoolean("notified_$orderId", false)
+                            if (!alreadyNotified) {
+                                showUpiDepositSuccessNotification(context, credited, orderId)
+                                upiPendingPrefs.edit().putBoolean("notified_$orderId", true).apply()
+                            }
+                            upiPendingPrefs.edit()
+                                .remove("pending_order_$userId")
+                                .remove("pending_amount_$userId")
+                                .apply()
+                            upiGatewayOrderId = ""
+                            terminal = true
+                        }
+                        "failed", "cancelled", "canceled", "expired" -> {
+                            val state = verified.optString("payment_status").uppercase()
+                            note = "UPI payment $state. Wallet mein amount add nahi hua."
+                            upiPendingPrefs.edit().remove("pending_order_$userId").remove("pending_amount_$userId").apply()
+                            upiGatewayOrderId = ""
+                            terminal = true
+                        }
+                    }
+                } catch (_: Exception) { }
+                if (!terminal && checks < 360) delay(5000L)
+            }
+            if (!terminal) note = "Payment abhi verify nahi hui. Wallet credit sirf gateway confirmation ke baad hoga. Thodi der baad dobara check karein."
+        }
+    }
     // Verify payment server-side every 5 seconds; stop on terminal state or after 30 minutes.
     LaunchedEffect(zoxyOrder?.optString("order_id"), depositStep, manualPayment) {
         val orderId = zoxyOrder?.optString("order_id").orEmpty()
@@ -2489,8 +2580,14 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                                 val paymentUrl = data.optString("payment_url")
                                                 val paymentUri = Uri.parse(paymentUrl)
                                                 if (!created.optBoolean("success") || data.optString("order_id").isBlank() || paymentUri.scheme != "https" || paymentUri.host != "www.upigateways.in" || !paymentUri.path.orEmpty().startsWith("/pay/")) throw IOException("UPI Gateway checkout URL invalid.")
+                                                upiGatewayOrderId = data.optString("order_id")
+                                                upiGatewayOrderAmount = numeric
+                                                upiPendingPrefs.edit()
+                                                    .putString("pending_order_$userId", upiGatewayOrderId)
+                                                    .putString("pending_amount_$userId", numeric.toString())
+                                                    .apply()
                                                 context.startActivity(Intent(Intent.ACTION_VIEW, paymentUri))
-                                                note = "UPI payment page opened. Payment confirm hone par wallet automatically update hoga."
+                                                note = "UPI payment page opened. Done dabakar app mein wapas aayein; payment server se verify hote hi wallet update hoga."
                                             } catch (e: Exception) { note = e.message ?: "UPI Gateway order create nahi ho saka." }
                                             finally { busy = false }
                                         }
