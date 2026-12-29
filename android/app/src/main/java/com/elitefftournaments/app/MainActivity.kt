@@ -2305,7 +2305,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     var upiGatewayOrderId by remember(userId) { mutableStateOf(upiPendingPrefs.getString("pending_order_$userId", "").orEmpty()) }
     var upiGatewayOrderAmount by remember(userId) { mutableStateOf(upiPendingPrefs.getString("pending_amount_$userId", "0").orEmpty().toDoubleOrNull() ?: 0.0) }
     var manualPayment by remember { mutableStateOf(false) }
-    var upiGatewayPayment by remember { mutableStateOf(true) }
+    var upiGatewayPayment by remember { mutableStateOf(false) }
     var tab by remember(initialTab) { mutableStateOf(initialTab) }
     var selectedPreset by remember { mutableIntStateOf(-1) }
     var depositStep by remember { mutableIntStateOf(1) }
@@ -2561,9 +2561,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                         Column(Modifier.fillMaxWidth().padding(12.dp)) { Text("▦", fontSize = 23.sp); Text("Manual UPI", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 13.sp); Text("QR / UPI ID + UTR", color = Color(0xFF888888), fontSize = 10.sp) }
                                     }
                                 }
-                                Card(Modifier.fillMaxWidth().padding(top = 10.dp).clickable { manualPayment = false; upiGatewayPayment = true }.border(1.dp, if (upiGatewayPayment) Color(0xFF3868D9) else Color(0xFFBBBBBB), RoundedCornerShape(12.dp)), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(12.dp)) {
+                                Card(Modifier.fillMaxWidth().padding(top = 10.dp).clickable { manualPayment = false; upiGatewayPayment = false }.border(1.dp, if (upiGatewayPayment) Color(0xFF3868D9) else Color(0xFFBBBBBB), RoundedCornerShape(12.dp)), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(12.dp)) {
                                     Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Column(Modifier.weight(1f)) { Text("UPI Gateway", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 13.sp); Text("Hosted secure UPI checkout", color = Color(0xFF888888), fontSize = 10.sp) }
+                                        Column(Modifier.weight(1f)) { Text("Zoxy Payments", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 13.sp); Text("Hosted secure UPI checkout", color = Color(0xFF888888), fontSize = 10.sp) }
                                         Text(if (upiGatewayPayment) "✓ SELECTED" else "SELECT", color = Color(0xFF3868D9), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
