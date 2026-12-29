@@ -2579,12 +2579,13 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                                 val data = created.optJSONObject("data") ?: throw IOException(created.optString("error", "UPI Gateway order create nahi hua."))
                                                 val paymentUrl = data.optString("payment_url")
                                                 val paymentUri = Uri.parse(paymentUrl)
-                                                if (!created.optBoolean("success") || data.optString("order_id").isBlank() || paymentUri.scheme != "https" || paymentUri.host != "www.upigateways.in" || !paymentUri.path.orEmpty().startsWith("/pay/")) throw IOException("UPI Gateway checkout URL invalid.")
+                                                val payableAmount = data.optDouble("amount", numeric)
+                                                if (!created.optBoolean("success") || data.optString("order_id").isBlank() || payableAmount < numeric || payableAmount - numeric > 0.01001 || paymentUri.scheme != "https" || paymentUri.host !in setOf("upigateways.in", "www.upigateways.in") || !paymentUri.path.orEmpty().startsWith("/pay/")) throw IOException("UPI Gateway checkout details invalid.")
                                                 upiGatewayOrderId = data.optString("order_id")
-                                                upiGatewayOrderAmount = numeric
+                                                upiGatewayOrderAmount = payableAmount
                                                 upiPendingPrefs.edit()
                                                     .putString("pending_order_$userId", upiGatewayOrderId)
-                                                    .putString("pending_amount_$userId", numeric.toString())
+                                                    .putString("pending_amount_$userId", payableAmount.toString())
                                                     .apply()
                                                 context.startActivity(Intent(Intent.ACTION_VIEW, paymentUri))
                                                 note = "UPI payment page opened. Done dabakar app mein wapas aayein; payment server se verify hote hi wallet update hoga."
