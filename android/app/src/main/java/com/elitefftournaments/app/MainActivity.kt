@@ -539,6 +539,15 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
     var confirmPasswordInput by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
+    // Return from the hosted UPI checkout directly into the native ESPORTIX app.
+    LaunchedEffect(deepLink) {
+        val returnUri = try { deepLink?.let { Uri.parse(it) } } catch (_: Exception) { null }
+        if (returnUri?.scheme == "esportix" && returnUri.host == "payment" && returnUri.path == "/return") {
+            page = "DEPOSIT"
+            walletStartTab = "DEPOSIT"
+        }
+    }
+
     LaunchedEffect(Unit) {
         val session = withContext(Dispatchers.IO) {
             fun safeRead(key: String): String? = try {
