@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin.html
 Disallow: /user.html
-Sitemap: https://elite-ff-tournaments-nine.vercel.app/sitemap.xml
+Sitemap: https://esportix-gang.vercel.app/sitemap.xml
