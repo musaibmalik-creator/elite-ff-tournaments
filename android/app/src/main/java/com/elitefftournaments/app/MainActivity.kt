@@ -2425,7 +2425,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
         } else if (tab == "DEPOSIT") {
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
-                    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFFE0E2E8), RoundedCornerShape(18.dp))) {
+                    Card(colors = CardDefaults.cardColors(containerColor = if (depositStep == 3 && manualPayment) Color(0xFF101629) else Color.White), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().border(if (depositStep == 3 && manualPayment) 2.dp else 1.dp, if (depositStep == 3 && manualPayment) androidx.compose.ui.graphics.Brush.sweepGradient(listOf(Color(0xFF00E5FF), Color(0xFF7C4DFF), Color(0xFFFF2D95), Color(0xFFFFC107), Color(0xFF00FF9D), Color(0xFF00E5FF))) else androidx.compose.ui.graphics.SolidColor(Color(0xFFE0E2E8)), RoundedCornerShape(18.dp))) {
                         Column(Modifier.padding(16.dp)) {
                             if (depositStep == 1) {
                                 Text("SELECT PAYMENT METHOD", color = Color(0xFF171A2B), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 14.dp))
@@ -2493,6 +2493,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                 }
                             } else if (depositStep == 3 && manualPayment) {
                                 Text("MANUAL UPI PAYMENT", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+                                Text("SCAN • PAY • SUBMIT UTR", color = Color(0xFF00E5FF), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, modifier = Modifier.padding(top = 4.dp))
                                 Text("Wallet credit: ₹${"%.2f".format(numeric)}", color = Color(0xFF171717), modifier = Modifier.padding(top = 8.dp))
                                 Text("Total to pay: ₹${"%.2f".format(total)}", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
                                 Text("SCAN & PAY WITH ANY UPI APP", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
@@ -3166,7 +3167,7 @@ private fun UpiQrCode(totalAmount: Double, upiId: String, qrImageData: String?) 
         } catch (_: Exception) { null }
         uploaded ?: run {
             // Match the QR supplied for manual UPI payments; payer enters the exact amount shown above.
-            val payload = "upi://pay?pa=$upiId&pn=MOHAMMAD%20MUSAIB"
+            val payload = Uri.Builder().scheme("upi").authority("pay").appendQueryParameter("pa", upiId).appendQueryParameter("pn", "MOHAMMAD MUSAIB").appendQueryParameter("am", String.format(java.util.Locale.US, "%.2f", totalAmount)).appendQueryParameter("cu", "INR").appendQueryParameter("tn", "ESPORTIX Wallet Deposit").build().toString()
             val matrix = QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, 360, 360)
             val pixels = IntArray(360 * 360)
             for (y in 0 until 360) for (x in 0 until 360) {
@@ -3175,7 +3176,9 @@ private fun UpiQrCode(totalAmount: Double, upiId: String, qrImageData: String?) 
             Bitmap.createBitmap(360, 360, Bitmap.Config.ARGB_8888).also { it.setPixels(pixels, 0, 360, 0, 0, 360, 360) }
         }
     }
-    Image(bitmap.asImageBitmap(), contentDescription = "ESPORTIX UPI payment QR", modifier = Modifier.size(220.dp).padding(8.dp))
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp), modifier = Modifier.padding(top = 10.dp).border(3.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF00BFEA), Color(0xFF063A83))), RoundedCornerShape(18.dp))) {
+        Image(bitmap.asImageBitmap(), contentDescription = "ESPORTIX amount-specific UPI payment QR", modifier = Modifier.size(238.dp).padding(12.dp))
+    }
 }
 
 @Composable
