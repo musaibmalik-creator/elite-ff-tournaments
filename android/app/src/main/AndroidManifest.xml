@@ -41,6 +41,15 @@
                     android:host="elite-ff-tournaments-nine.vercel.app"
                     android:path="/user.html" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="esportix"
+                    android:host="payment"
+                    android:path="/return" />
+            </intent-filter>
         </activity>
 
         <service
