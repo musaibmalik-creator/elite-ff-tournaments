@@ -41,6 +41,16 @@
                     android:host="elite-ff-tournaments-nine.vercel.app"
                     android:path="/user.html" />
             </intent-filter>
+            <!-- The live UPI Gateway redirect domain must be registered as an Android App Link too. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="elite-ff-website.vercel.app"
+                    android:path="/payment-return.html" />
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
