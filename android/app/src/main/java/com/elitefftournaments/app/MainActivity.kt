@@ -826,16 +826,19 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
         }
     }
 
-    LaunchedEffect(sessionLoaded, token, refreshToken) {
+    // Refresh only the session restored at app startup. Do not run this again
+    // immediately after a successful interactive login, or a transient refresh
+    // failure can clear the freshly authenticated session and return to LOGIN.
+    LaunchedEffect(sessionLoaded) {
         if (sessionLoaded && !token.isNullOrBlank() && refreshToken.isNotBlank()) {
             try {
                 val refreshed = Backend.refreshSession(refreshToken)
                 token = refreshed.optString("access_token", token)
                 refreshToken = refreshed.optString("refresh_token", refreshToken)
                 SecureSessionStore.save(context, mapOf("access_token" to token.orEmpty(), "refresh_token" to refreshToken))
-            } catch (_: Exception) {
-                SecureSessionStore.clear(context)
-                token = null; refreshToken = ""; userId = ""; email = ""
+            } catch (error: Exception) {
+                android.util.Log.w("ESPORTIX_SESSION", "Startup session refresh failed; keeping current session until auth check", error)
+                // Do not erase the saved session on a transient refresh/network failure.
             }
         }
     }
@@ -1354,112 +1357,78 @@ private fun NativeSplashScreen() {
 @Composable
 private fun AuthScreen(mode: String, email: String, username: String, password: String, confirmPassword: String, otpCode: String, otpSent: Boolean, message: String, busy: Boolean, otpBusy: Boolean,
                        onEmail: (String) -> Unit, onUsername: (String) -> Unit, onPassword: (String) -> Unit, onConfirmPassword: (String) -> Unit, onOtpCode: (String) -> Unit, onSendOtp: () -> Unit, onMode: (String) -> Unit, onSubmit: () -> Unit) {
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = Color.Black,
+        unfocusedTextColor = Color.Black,
+        focusedLabelColor = Color.Black,
+        unfocusedLabelColor = Color.Black,
+        cursorColor = Gold,
+        focusedBorderColor = Gold,
+        unfocusedBorderColor = Color.Black
+    )
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                androidx.compose.ui.graphics.Brush.radialGradient(
-                    colors = listOf(Color(0xFF20233B), Color(0xFF11131D), Black),
-                    radius = 1250f
-                )
-            )
-            .border(
-                2.dp,
-                androidx.compose.ui.graphics.Brush.sweepGradient(
-                    listOf(
-                        Color(0xFF00E5FF), Color(0xFF7C4DFF), Color(0xFFFF2D95),
-                        Color(0xFFFFC107), Color(0xFF00E5FF)
-                    )
-                ),
-                RoundedCornerShape(0.dp)
-            )
+            .background(Color.White)
     ) {
-        // Match the deposit screen's RGB edge lighting.
-        Box(
-            Modifier.align(Alignment.CenterStart).fillMaxHeight().width(3.dp)
-                .background(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(Color(0xFF00E5FF), Color(0xFF9C55FF), Color(0xFFFF3D9A), Gold)
-                    )
-                )
-        )
-        Box(
-            Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(3.dp)
-                .background(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(Gold, Color(0xFFFF3D9A), Color(0xFF9C55FF), Color(0xFF00E5FF))
-                    )
-                )
-        )
         Column(
             Modifier.fillMaxSize().statusBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-        Image(painterResource(com.elitefftournaments.app.R.drawable.ic_launcher), contentDescription = "ESPORTIX logo", modifier = Modifier.size(86.dp))
-        Text("ESPORTIX", color = Gold, fontSize = 34.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp, modifier = Modifier.padding(top = 12.dp))
-        Text("THE NEXT LEVEL OF MOBILE ESPORTS", color = Muted, fontSize = 9.sp, letterSpacing = 1.5.sp, modifier = Modifier.padding(top = 7.dp, bottom = 25.dp))
-        Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF17130A)),
-            shape = RoundedCornerShape(24.dp),
-            modifier = Modifier.fillMaxWidth().border(
-                2.5.dp,
-                androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(
-                        Color(0xFF00E5FF), Color(0xFF7C4DFF), Color(0xFFFF2D95),
-                        Color(0xFFFFC107), Color(0xFF00FF9D), Color(0xFF00E5FF)
-                    )
-                ),
-                RoundedCornerShape(24.dp)
-            )
-        ) {
-            // AuthScreen already owns the page-level vertical scroll. Do not nest
-            // another verticalScroll here: the parent measures this card with
-            // unbounded height, which can crash Compose on Android 16.
-            Column(Modifier.imePadding().padding(22.dp)) {
-                Text("PLAYER ACCOUNT", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                Text(when (mode) { "LOGIN" -> "WELCOME BACK"; "RESET" -> "RESET PASSWORD"; else -> "CREATE ACCOUNT" }, color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
-                Spacer(Modifier.height(16.dp))
-                OutlinedTextField(email, onEmail, Modifier.fillMaxWidth(), label = { Text("Gmail") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
-                if (mode == "SIGNUP") {
-                    Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(username, onUsername, Modifier.fillMaxWidth(), label = { Text("Username") }, singleLine = true)
-                    Button(onClick = onSendOtp, enabled = !otpBusy, modifier = Modifier.fillMaxWidth().padding(top = 10.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
-                        Text(if (otpBusy) "SENDING OTP…" else "SEND OTP", fontWeight = FontWeight.Black)
-                    }
-                    if (otpSent) {
+            Image(painterResource(com.elitefftournaments.app.R.drawable.ic_launcher), contentDescription = "ESPORTIX logo", modifier = Modifier.size(86.dp))
+            Text("ESPORTIX", color = Gold, fontSize = 34.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp, modifier = Modifier.padding(top = 12.dp))
+            Text("THE NEXT LEVEL OF MOBILE ESPORTS", color = Color.Black, fontSize = 9.sp, letterSpacing = 1.5.sp, modifier = Modifier.padding(top = 7.dp, bottom = 25.dp))
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier.fillMaxWidth().border(1.5.dp, Gold, RoundedCornerShape(24.dp))
+            ) {
+                // Keep a single vertical scroll owner to avoid Compose infinite-height crashes.
+                Column(Modifier.imePadding().padding(22.dp)) {
+                    Text("PLAYER ACCOUNT", color = Color.Black, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                    Text(when (mode) { "LOGIN" -> "WELCOME BACK"; "RESET" -> "RESET PASSWORD"; else -> "CREATE ACCOUNT" }, color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
+                    Spacer(Modifier.height(16.dp))
+                    OutlinedTextField(email, onEmail, Modifier.fillMaxWidth(), label = { Text("Gmail") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), colors = fieldColors)
+                    if (mode == "SIGNUP") {
                         Spacer(Modifier.height(10.dp))
-                        OutlinedTextField(otpCode, onOtpCode, Modifier.fillMaxWidth(), label = { Text("Enter 6-digit OTP") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                    }
-                    if (message.isNotBlank()) {
-                        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF29200A)), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                            Text(message, color = Gold, fontSize = 11.sp, modifier = Modifier.padding(11.dp))
+                        OutlinedTextField(username, onUsername, Modifier.fillMaxWidth(), label = { Text("Username") }, singleLine = true, colors = fieldColors)
+                        Button(onClick = onSendOtp, enabled = !otpBusy, modifier = Modifier.fillMaxWidth().padding(top = 10.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
+                            Text(if (otpBusy) "SENDING OTP…" else "SEND OTP", fontWeight = FontWeight.Black)
+                        }
+                        if (otpSent) {
+                            Spacer(Modifier.height(10.dp))
+                            OutlinedTextField(otpCode, onOtpCode, Modifier.fillMaxWidth(), label = { Text("Enter 6-digit OTP") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), colors = fieldColors)
+                        }
+                        if (message.isNotBlank()) {
+                            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF8E1)), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                                Text(message, color = Color.Black, fontSize = 11.sp, modifier = Modifier.padding(11.dp))
+                            }
                         }
                     }
-                }
-                Spacer(Modifier.height(10.dp))
-                if (mode != "RESET") OutlinedTextField(password, onPassword, Modifier.fillMaxWidth(), label = { Text(if (mode == "UPDATE_PASSWORD") "New password" else "Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
-                if (mode == "UPDATE_PASSWORD" || mode == "SIGNUP") {
                     Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(confirmPassword, onConfirmPassword, Modifier.fillMaxWidth(), label = { Text(if (mode == "UPDATE_PASSWORD") "Confirm new password" else "Confirm password") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
-                }
-                if (message.isNotBlank() && mode != "SIGNUP") {
-                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF29200A)), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                        Text(message, color = Gold, fontSize = 11.sp, modifier = Modifier.padding(11.dp))
+                    if (mode != "RESET") OutlinedTextField(password, onPassword, Modifier.fillMaxWidth(), label = { Text(if (mode == "UPDATE_PASSWORD") "New password" else "Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), colors = fieldColors)
+                    if (mode == "UPDATE_PASSWORD" || mode == "SIGNUP") {
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedTextField(confirmPassword, onConfirmPassword, Modifier.fillMaxWidth(), label = { Text(if (mode == "UPDATE_PASSWORD") "Confirm new password" else "Confirm password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), colors = fieldColors)
                     }
-                }
-                Button(onClick = onSubmit, enabled = !busy && email.isNotBlank() && (mode == "RESET" || password.isNotBlank()) && ((mode != "UPDATE_PASSWORD" && mode != "SIGNUP") || confirmPassword.isNotBlank()), modifier = Modifier.fillMaxWidth().padding(top = 18.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
-                    Text(if (busy) "PLEASE WAIT…" else if (mode == "LOGIN") "LOGIN" else if (mode == "RESET") "SEND RESET EMAIL" else if (mode == "UPDATE_PASSWORD") "UPDATE PASSWORD" else "CREATE ACCOUNT", fontWeight = FontWeight.Black)
-                }
-                if (mode != "UPDATE_PASSWORD") {
-                    TextButton(onClick = { onMode(if (mode == "LOGIN") "SIGNUP" else "LOGIN") }, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (mode == "LOGIN") "NEW HERE?  CREATE ACCOUNT" else "BACK TO LOGIN", color = Gold)
+                    if (message.isNotBlank() && mode != "SIGNUP") {
+                        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF8E1)), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                            Text(message, color = Color.Black, fontSize = 11.sp, modifier = Modifier.padding(11.dp))
+                        }
                     }
-                    if (mode == "LOGIN") TextButton(onClick = { onMode("RESET") }, modifier = Modifier.fillMaxWidth()) { Text("Forgot password?", color = Muted, fontSize = 11.sp) }
+                    Button(onClick = onSubmit, enabled = !busy && email.isNotBlank() && (mode == "RESET" || password.isNotBlank()) && ((mode != "UPDATE_PASSWORD" && mode != "SIGNUP") || confirmPassword.isNotBlank()), modifier = Modifier.fillMaxWidth().padding(top = 18.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
+                        Text(if (busy) "PLEASE WAIT…" else if (mode == "LOGIN") "LOGIN" else if (mode == "RESET") "SEND RESET EMAIL" else if (mode == "UPDATE_PASSWORD") "UPDATE PASSWORD" else "CREATE ACCOUNT", fontWeight = FontWeight.Black)
+                    }
+                    if (mode != "UPDATE_PASSWORD") {
+                        TextButton(onClick = { onMode(if (mode == "LOGIN") "SIGNUP" else "LOGIN") }, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (mode == "LOGIN") "NEW HERE?  CREATE ACCOUNT" else "BACK TO LOGIN", color = Gold)
+                        }
+                        if (mode == "LOGIN") TextButton(onClick = { onMode("RESET") }, modifier = Modifier.fillMaxWidth()) { Text("Forgot password?", color = Color.Black, fontSize = 11.sp) }
+                    }
                 }
             }
-        }
-        Text("SECURE LOGIN  ·  FAIR PLAY  ·  COMPETE TO WIN", color = Muted, fontSize = 8.sp, letterSpacing = 0.8.sp, modifier = Modifier.padding(top = 22.dp))
+            Text("SECURE LOGIN  ·  FAIR PLAY  ·  COMPETE TO WIN", color = Color.Black, fontSize = 8.sp, letterSpacing = 0.8.sp, modifier = Modifier.padding(top = 22.dp))
         }
     }
 }
