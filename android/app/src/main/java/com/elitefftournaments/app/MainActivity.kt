@@ -2430,8 +2430,6 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                         Text(if (upiGatewayPayment) "✓ SELECTED" else "SELECT", color = Color(0xFF3868D9), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
-                                }
-                                }
                                 Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFECEFFF)), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
                                     Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("SELECT THE AMOUNT", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 14.sp); Text("Choose any amount to add coins", color = Color(0xFF777F96), fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp)) }; Text("🪙👛", fontSize = 29.sp) }
                                 }
