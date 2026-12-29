@@ -2756,7 +2756,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                         RoundedCornerShape(0.dp)
                     )
             ) {
-                // Decorative edge rails are omitted here so the scrollable deposit content is the only measured child.\n                Column(
+                // Decorative edge rails are omitted here so the scrollable deposit content is the only measured child.
+                Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
