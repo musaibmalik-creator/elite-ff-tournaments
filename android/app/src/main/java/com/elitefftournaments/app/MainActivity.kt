@@ -2324,7 +2324,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                 val settings = Backend.loadRows("/rest/v1/payment_settings?select=upi_id,qr_image_data&id=eq.true&limit=1", token)
                 if (settings.length() > 0) {
                     val row = settings.getJSONObject(0)
-                    paymentUpiId = "offxmusaib90@fam"
+                    paymentUpiId = "elightffarena@ptaxis"
                     // Build a clean, amount-specific UPI QR from the confirmed receiver ID.
                     // The uploaded decorative QR image is not used because it did not decode as a valid QR.
                     paymentQrImageData = null
@@ -3152,7 +3152,8 @@ private fun UpiQrCode(totalAmount: Double, upiId: String, qrImageData: String?) 
             }
         } catch (_: Exception) { null }
         uploaded ?: run {
-            val payload = "upi://pay?pa=$upiId&pn=ESPORTIX&am=${"%.2f".format(java.util.Locale.US, totalAmount)}&cu=INR&tn=ESPORTIX%20Wallet%20Deposit"
+            // Match the QR supplied for manual UPI payments; payer enters the exact amount shown above.
+            val payload = "upi://pay?pa=$upiId&pn=MOHAMMAD%20MUSAIB"
             val matrix = QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, 360, 360)
             val pixels = IntArray(360 * 360)
             for (y in 0 until 360) for (x in 0 until 360) {
