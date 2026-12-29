@@ -150,6 +150,21 @@ private object SecureSessionStore {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val crashFile = java.io.File(filesDir, "esportix_last_crash.txt")
+        pendingCrashReport.value = try {
+            if (crashFile.exists()) crashFile.readText().takeLast(7000) else null
+        } catch (_: Exception) { null }
+        val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            try {
+                crashFile.writeText(
+                    "ESPORTIX CRASH REPORT\\n" +
+                    "Time: " + java.time.Instant.now().toString() + "\\n" +
+                    error.stackTraceToString().takeLast(12000)
+                )
+            } catch (_: Exception) { }
+            previousHandler?.uncaughtException(thread, error)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 getString(R.string.default_notification_channel_id),
@@ -187,6 +202,11 @@ class MainActivity : ComponentActivity() {
         private val incomingDeepLink = mutableStateOf<String?>(null)
         private val incomingNotificationTournamentId = mutableStateOf<String?>(null)
         val notificationResumeTick = mutableIntStateOf(0)
+        val pendingCrashReport = mutableStateOf<String?>(null)
+        fun clearCrashReport(context: Context) {
+            try { java.io.File(context.filesDir, "esportix_last_crash.txt").delete() } catch (_: Exception) { }
+            pendingCrashReport.value = null
+        }
     }
 }
 
@@ -874,6 +894,11 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
         Surface(Modifier.fillMaxSize(), color = Black) {
             if (showNativeSplash) {
                 NativeSplashScreen()
+            } else if (!MainActivity.pendingCrashReport.value.isNullOrBlank()) {
+                CrashDiagnosticScreen(
+                    report = MainActivity.pendingCrashReport.value.orEmpty(),
+                    onClear = { MainActivity.clearCrashReport(context) }
+                )
             } else if (authMode == "UPDATE_PASSWORD" && !token.isNullOrBlank()) {
                 AuthScreen(
                     mode = authMode, email = email, username = usernameInput, password = passwordInput, confirmPassword = confirmPasswordInput,
@@ -1172,6 +1197,24 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
     }
 }
 
+
+@Composable
+private fun CrashDiagnosticScreen(report: String, onClear: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().background(Color(0xFF101010)).verticalScroll(rememberScrollState()).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("ESPORTIX STARTUP CRASH REPORT", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Black)
+        Text("Yeh report app ke pichhle crash ka exact exception dikhati hai. Is screen ka screenshot ya copied text support ko bhej sakte ho.", color = Color.White, fontSize = 12.sp)
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1D1D1D))) {
+            Text(report, color = Color(0xFFE8E8E8), fontSize = 9.sp, modifier = Modifier.fillMaxWidth().padding(10.dp))
+        }
+        Button(
+            onClick = onClear,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("CLOSE REPORT") }
+    }
+}
 
 @Composable
 private fun NativeSplashScreen() {
