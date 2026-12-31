@@ -2797,7 +2797,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                     Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp)) {
                             Text("Withdraw to UPI", color = Color(0xFF171717), fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                            Text("$withdrawalsRemainingToday/3 withdrawals remaining today · 4% fee · Minimum ₹50", color = Color(0xFF666666), fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                            Text("$withdrawalsRemainingToday/3 withdrawals remaining today · 4% fee · Minimum ₹30", color = Color(0xFF666666), fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
                             listOf("Win Money To Deposit Money + Get 10% Extra Coin ✓", "Paytm", "PhonePe", "G-pay", "Fampay", "Other UPI").forEach { method ->
                                 Row(Modifier.fillMaxWidth().clickable { withdrawMethod = method }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     RadioButton(selected = withdrawMethod == method, onClick = { withdrawMethod = method })
@@ -2827,7 +2827,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                     Button(onClick = {
                         scope.launch {
                             if (withdrawalsRemainingToday <= 0) { note = "Aaj ki 3/3 withdrawal limit complete ho gayi. 12:00 AM IST ke baad try karein."; return@launch }
-                            if (numeric < 50 || upi.trim().isBlank()) { note = "Minimum withdrawal ₹50 aur UPI ID required hai."; return@launch }
+                            if (numeric < 30 || upi.trim().isBlank()) { note = "Minimum withdrawal ₹30 aur UPI ID required hai."; return@launch }
                             busy = true
                             try {
                                 val destination = "$withdrawMethod: ${upi.trim()}"
