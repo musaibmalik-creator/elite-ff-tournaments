@@ -1524,6 +1524,9 @@ button:focus-visible{
     <button id="openWithdrawalsButton" class="admin-action" type="button">
       <span class="action-icon">💸</span><span class="action-copy"><strong>Withdrawal History</strong><small>12-month payouts, UPI, UTR and proof</small></span><span class="action-arrow">›</span>
     </button>
+    <button id="openRedeemRequestsButton" class="admin-action" type="button">
+      <span class="action-icon">🎁</span><span class="action-copy"><strong>Google Play Redeem Requests</strong><small>Review requests and deliver redeem codes</small></span><span class="action-arrow">›</span>
+    </button>
     <button id="openWalletManageButton" class="admin-action" type="button">
       <span class="action-icon">💳</span><span class="action-copy"><strong>Manage Player Wallets</strong><small>Add or deduct balance with audit history</small></span><span class="action-arrow">›</span>
     </button>
@@ -1628,6 +1631,25 @@ button:focus-visible{
 
 </div>
 
+
+<!-- =====================================================
+     GOOGLE PLAY REDEEM REQUESTS
+===================================================== -->
+<div id="redeemRequestsSection" class="hidden">
+  <div class="card">
+    <div class="top">
+      <h1>🎁 Google Play Redeem Requests</h1>
+      <button id="backRedeemRequestsButton" type="button">← Back</button>
+    </div>
+    <p class="payment-history-intro">Review each player's request. Enter the actual Google Play code before marking a request successful. The code is visible only to the account that submitted that request.</p>
+    <div class="payment-history-tools">
+      <input id="redeemRequestSearch" type="search" placeholder="Search player or email" oninput="filterRedeemRequests()">
+      <select id="redeemRequestStatus" onchange="filterRedeemRequests()"><option value="pending">Pending</option><option value="all">All statuses</option><option value="approved">Successful</option><option value="rejected">Rejected</option></select>
+    </div>
+    <div id="redeemRequestsList">Loading redeem requests...</div>
+    <div id="redeemRequestsMessage" class="message"></div>
+  </div>
+</div>
 
 <!-- =====================================================
      MATCH RESULTS
@@ -2500,6 +2522,93 @@ if (backWithdrawalsButton) {
 
 }
   
+/* =========================================
+   GOOGLE PLAY REDEEM REQUESTS
+========================================= */
+let adminRedeemRequestRows = [];
+
+async function loadRedeemRequests(){
+  const list=$("redeemRequestsList");
+  if(!list)return;
+  list.innerHTML="Loading redeem requests...";
+  const {data,error}=await supabase.from("redeem_code_requests")
+    .select("id,user_id,amount,redeem_email,status,redeem_code,admin_note,created_at,processed_at")
+    .order("created_at",{ascending:false}).limit(500);
+  if(error){list.innerHTML="Redeem request error: "+escapeHtml(error.message);return;}
+  adminRedeemRequestRows=data||[];
+  const ids=[...new Set(adminRedeemRequestRows.map(x=>x.user_id).filter(Boolean))];
+  if(ids.length){
+    const {data:profiles}=await supabase.from("profiles").select("id,display_name,ff_name,ff_uid,public_uid").in("id",ids);
+    const map=new Map((profiles||[]).map(p=>[p.id,p]));
+    adminRedeemRequestRows=adminRedeemRequestRows.map(row=>({...row,player_profile:map.get(row.user_id)}));
+  }
+  filterRedeemRequests();
+}
+function filterRedeemRequests(){
+  const term=String($("redeemRequestSearch")?.value||"").trim().toLowerCase();
+  const status=$("redeemRequestStatus")?.value||"pending";
+  const rows=adminRedeemRequestRows.filter(row=>{
+    const state=String(row.status||"pending").toLowerCase();
+    const hay=[row.id,row.user_id,row.redeem_email,row.player_profile?.display_name,row.player_profile?.ff_name,row.player_profile?.public_uid].join(" ").toLowerCase();
+    return (status==="all"||state===status)&&hay.includes(term);
+  });
+  const list=$("redeemRequestsList");
+  if(!rows.length){list.innerHTML='<div class="payment-history-card">No redeem requests match this filter.</div>';return;}
+  list.innerHTML=rows.map(row=>{
+    const id=escapeHtml(row.id);
+    const state=String(row.status||"pending").toLowerCase();
+    const player=row.player_profile?.display_name||row.player_profile?.ff_name||"Player";
+    return '<article class="payment-history-card">'
+      +'<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h3>🎁 Google Play Redeem · ₹'+Number(row.amount||0).toFixed(2)+'</h3><span class="payment-status-pill">'+escapeHtml(state.toUpperCase())+'</span></div>'
+      +'<div class="payment-history-row"><span>Player</span><strong>'+escapeHtml(player)+'</strong></div>'
+      +'<div class="payment-history-row"><span>ESPORTX UID</span><span>'+escapeHtml(row.player_profile?.public_uid||"-")+'</span></div>'
+      +'<div class="payment-history-row"><span>Redeem email</span><span>'+escapeHtml(row.redeem_email||"-")+'</span></div>'
+      +'<div class="payment-history-row"><span>Request time</span><span>'+escapeHtml(adminDate(row.created_at))+'</span></div>'
+      +(row.admin_note?'<div class="payment-history-row"><span>Admin note</span><span>'+escapeHtml(row.admin_note)+'</span></div>':"")
+      +(state==="pending"?'<label for="redeemCode_'+id+'">Google Play code</label><input id="redeemCode_'+id+'" type="text" autocomplete="off" placeholder="Enter actual redeem code">'
+        +'<label for="redeemNote_'+id+'">Admin note (optional)</label><input id="redeemNote_'+id+'" type="text" maxlength="500" placeholder="Optional note">'
+        +'<div class="withdrawal-actions"><button type="button" class="approve-redeem-request" data-id="'+id+'">✓ Mark successful & send code</button><button type="button" class="reject-redeem-request" data-id="'+id+'">Reject request</button></div>':"")
+      +(state==="approved"?'<div class="payment-history-row"><span>Delivered code</span><strong>'+escapeHtml(row.redeem_code||"Not recorded")+'</strong></div>':"")
+      +'</article>';
+  }).join("");
+  list.querySelectorAll(".approve-redeem-request").forEach(button=>button.addEventListener("click",async()=>{
+    const row=adminRedeemRequestRows.find(x=>x.id===button.dataset.id);
+    const code=$("redeemCode_"+button.dataset.id)?.value.trim();
+    const adminNote=$("redeemNote_"+button.dataset.id)?.value.trim()||null;
+    if(!code){alert("Enter the actual Google Play redeem code before marking successful.");return;}
+    if(!confirm("Mark this request successful and deliver the code to this user?"))return;
+    button.disabled=true;
+    const {error}=await supabase.from("redeem_code_requests").update({
+      status:"approved",redeem_code:code,admin_note:adminNote,processed_at:new Date().toISOString(),processed_by:activeAdminUserId
+    }).eq("id",row.id).eq("status","pending");
+    if(error){alert("Could not approve request: "+error.message);button.disabled=false;return;}
+    $("redeemRequestsMessage").textContent="Redeem request marked successful. The code will appear in the user's app.";
+    await loadRedeemRequests();
+  }));
+  list.querySelectorAll(".reject-redeem-request").forEach(button=>button.addEventListener("click",async()=>{
+    const row=adminRedeemRequestRows.find(x=>x.id===button.dataset.id);
+    const adminNote=$("redeemNote_"+button.dataset.id)?.value.trim()||"Request rejected by admin.";
+    if(!confirm("Reject this redeem request?"))return;
+    button.disabled=true;
+    const {error}=await supabase.from("redeem_code_requests").update({
+      status:"rejected",admin_note:adminNote,processed_at:new Date().toISOString(),processed_by:activeAdminUserId
+    }).eq("id",row.id).eq("status","pending");
+    if(error){alert("Could not reject request: "+error.message);button.disabled=false;return;}
+    $("redeemRequestsMessage").textContent="Redeem request rejected.";
+    await loadRedeemRequests();
+  }));
+}
+window.filterRedeemRequests=filterRedeemRequests;
+$("openRedeemRequestsButton")?.addEventListener("click",async()=>{
+  $("dashboard").classList.add("hidden");
+  $("redeemRequestsSection").classList.remove("hidden");
+  await loadRedeemRequests();
+});
+$("backRedeemRequestsButton")?.addEventListener("click",()=>{
+  $("redeemRequestsSection").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+});
+
 /* =========================================
    ADMIN WALLET MANAGEMENT
 ========================================= */
