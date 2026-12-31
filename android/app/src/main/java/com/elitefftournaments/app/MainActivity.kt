@@ -2299,6 +2299,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     var paymentUpiId by remember { mutableStateOf("elightffarena@ptaxis") }
     var paymentQrImageData by remember { mutableStateOf<String?>(null) }
     var upi by remember { mutableStateOf("") }
+    var withdrawMethod by remember { mutableStateOf("Paytm") }
+    var redeemEmail by remember { mutableStateOf("") }
+    var redeemRequests by remember { mutableStateOf(listOf<JSONObject>()) }
     var zoxyOrder by remember { mutableStateOf<JSONObject?>(null) }
     var zoxyPaymentStatus by remember { mutableStateOf("pending") }
     val upiPendingPrefs = remember(userId) { context.getSharedPreferences("esportix_upi_pending", Context.MODE_PRIVATE) }
@@ -2311,7 +2314,18 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     var depositStep by remember { mutableIntStateOf(1) }
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
-    BackHandler(enabled = tab != "OVERVIEW") { tab = "OVERVIEW"; depositStep = 1; note = "" }
+    BackHandler(enabled = tab != "OVERVIEW") { tab = if (tab == "REDEEM") "WITHDRAW" else "OVERVIEW"; depositStep = 1; note = "" }
+    LaunchedEffect(tab, token, userId) {
+        if (tab == "REDEEM") {
+            while (true) {
+                try {
+                    val rows = Backend.loadRows("/rest/v1/redeem_code_requests?select=id,amount,redeem_email,status,redeem_code,admin_note,created_at,processed_at&user_id=eq.$userId&order=created_at.desc&limit=100", token)
+                    redeemRequests = (0 until rows.length()).map { rows.getJSONObject(it) }
+                } catch (_: Exception) { }
+                delay(15000L)
+            }
+        }
+    }
     var deposits by remember { mutableStateOf(listOf<JSONObject>()) }
     var withdrawals by remember { mutableStateOf(listOf<JSONObject>()) }
     var proofUri by remember { mutableStateOf<Uri?>(null) }
@@ -2632,24 +2646,32 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                     Column(Modifier.fillMaxWidth().padding(14.dp)) { Text("How To Add Coins with Us?", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 14.sp); listOf("Do not press back during payment.", "No hidden charges.", "Wait till the payment gets confirmed.", "Instant confirmation on successful payment.", "Payment is 100% secure.", "Contact support for transaction issues.").forEach { Text("•  " + it, color = Color(0xFF666666), fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp)) } }
                                 }
                             } else if (depositStep == 3 && manualPayment) {
-                                Text("MANUAL UPI PAYMENT", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
-                                Text("SCAN • PAY • SUBMIT UTR", color = Color(0xFF00E5FF), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, modifier = Modifier.padding(top = 4.dp))
-                                Text("Wallet credit: ₹${"%.2f".format(numeric)}", color = Color(0xFF171717), modifier = Modifier.padding(top = 8.dp))
-                                Text("Total to pay: ₹${"%.2f".format(total)}", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
-                                Text("SCAN & PAY WITH ANY UPI APP", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
-                                UpiQrCode(total, paymentUpiId, null)
-                                Text("UPI ID", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
-                                Text(paymentUpiId, color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                                OutlinedButton(onClick = { val clip = android.content.ClipData.newPlainText("ESPORTIX UPI", paymentUpiId); (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(clip); note = "UPI ID copied." }, modifier = Modifier.fillMaxWidth()) { Text("COPY UPI ID") }
+                                Text("MANUAL PAYMENT", color = Color(0xFF171717), fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.padding(top = 12.dp))
+                                UpiQrCode(total, paymentUpiId, paymentQrImageData)
+                                Text("UPI ID", color = Color(0xFF666666), fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+                                Text(paymentUpiId, color = Color(0xFF171717), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                OutlinedTextField(utr, { utr = it }, Modifier.fillMaxWidth().padding(top = 14.dp), label = { Text("Enter UTR") }, singleLine = true)
                                 Button(onClick = {
-                                    try {
-                                        val uri = "upi://pay?pa=$paymentUpiId&pn=ESPORTIX&am=${"%.2f".format(java.util.Locale.US, total)}&cu=INR&tn=ESPORTIX%20Wallet%20Deposit"
-                                        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW, Uri.parse(uri)), "Pay with UPI"))
-                                    } catch (_: Exception) { note = "Koi compatible UPI app nahi mila. QR scan karein." }
-                                }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("PAY WITH UPI APP") }
-                                Text("QR scan karo ya Google Pay, PhonePe, Paytm aur available UPI app mein se select karo. Exact total amount pay karo.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
-                                Button(onClick = { depositStep = 4; note = "" }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("I HAVE COMPLETED PAYMENT", fontWeight = FontWeight.Black) }
-                                OutlinedButton(onClick = { depositStep = 1 }, modifier = Modifier.fillMaxWidth()) { Text("CHANGE AMOUNT", color = Gold) }
+                                    scope.launch {
+                                        if (numeric < 10 || numeric > 5000) { note = "Deposit amount ₹10 se ₹5,000 ke beech hona chahiye."; return@launch }
+                                        if (utr.trim().isBlank()) { note = "UTR compulsory hai."; return@launch }
+                                        busy = true
+                                        try {
+                                            val body = JSONObject().put("user_id",userId).put("amount",numeric)
+                                                .put("fee_amount",0).put("paid_amount",numeric)
+                                                .put("transaction_id",utr.trim()).put("utr",utr.trim()).put("status","pending")
+                                            val response = Backend.requestAsync("/rest/v1/deposits?select=id",token,"POST",body,"return=representation")
+                                            if (JSONArray(response).length() == 0) throw IOException("Deposit request was not created.")
+                                            note = "Deposit request submitted. Admin UTR verification ke baad wallet credit hoga."
+                                            utr = ""; amount = ""; depositStep = 1
+                                            loadWalletHistory(token,userId,{ deposits=it },{ withdrawals=it })
+                                            reloadLedger()
+                                        } catch(e:Exception) { note = e.message ?: "Deposit request failed." }
+                                        finally { busy = false; onRefresh() }
+                                    }
+                                }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 16.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
+                                    Text(if (busy) "PLEASE WAIT..." else "SUBMIT", fontWeight = FontWeight.Black)
+                                }
                             } else if (depositStep == 3 && !manualPayment && zoxyOrder != null) {
                                 Text("ZOXY SECURE PAYMENT", color = Color(0xFF171717), fontWeight = FontWeight.Black, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp))
                                 Text("Your Zoxy V1 payment page has been opened in Chrome. Complete the payment there, then return to ESPORTIX. Wallet balance will update automatically after server confirmation.", color = Color(0xFF666666), fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
@@ -2762,45 +2784,91 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                 }
             }
         } else if (tab == "WITHDRAW") {
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
-                    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().border(1.dp, androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF00F5FF), Color(0xFF8B35FF), Color(0xFFFF2B9D), Color(0xFFFFB52E), Color(0xFF00FF9D), Color(0xFF00F5FF))), RoundedCornerShape(16.dp))) {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFE7F8F2)), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp)) {
-                            Text("WITHDRAW MONEY", color = Gold, fontWeight = FontWeight.Black)
-                            Text("$withdrawalsRemainingToday/3 withdrawals remaining today", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 7.dp))
-                            Text(if (withdrawalsRemainingToday == 0) "Daily limit reached. Try again after 12:00 AM IST." else "Maximum 3 withdrawals per day · Resets at 12:00 AM IST", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp))
-                            OutlinedTextField(amount, { amount = it.filter { ch -> ch.isDigit() || ch == '.' } }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text("Amount (minimum ₹50)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
-                            Text("4% fee: ₹${"%.2f".format(numeric*0.04)} · You receive: ₹${"%.2f".format(numeric-numeric*0.04)}", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
-                            OutlinedTextField(upi, { upi = it }, Modifier.fillMaxWidth().padding(top = 10.dp), label = { Text("Your UPI ID") }, singleLine = true)
-                            Button(onClick = {
-                                scope.launch {
-                                    if (withdrawalsRemainingToday <= 0) { note = "Aaj ki 3/3 withdrawal limit complete ho gayi. 12:00 AM IST ke baad try karein."; return@launch }
-                                    if (numeric < 50 || upi.trim().isBlank()) { note = "Minimum withdrawal ₹50 aur UPI ID required hai."; return@launch }
-                                    busy = true
-                                    try {
-                                        val result = JSONObject(Backend.rpc("create_withdrawal_request", token, JSONObject().put("p_amount", numeric).put("p_upi_id", upi.trim())))
-                                        note = "Withdrawal request submitted. Amount wallet se reserve hua. Payout: ₹${result.optString("payout_amount", "—")}."
-                                        amount = ""; upi = ""
-                                        onRefresh()
-                                        loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
-                                        reloadLedger()
-                                    } catch (e: Exception) { note = e.message ?: "Withdrawal request failed." }
-                                    finally { busy = false }
-                                }
-                            }, enabled = !busy && withdrawalsRemainingToday > 0, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text(if (busy) "PROCESSING..." else if (withdrawalsRemainingToday == 0) "DAILY LIMIT REACHED" else "REQUEST WITHDRAWAL") }
+                            Text("Withdraw Your Winnings", color = Color(0xFF08765B), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text("Only win amount can be withdrawn", color = Color(0xFF64736F), fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
                         }
                     }
                 }
                 item {
-                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFECEFFF)), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text("WITHDRAWAL NOTICE", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            Text("Minimum withdrawal ₹50 · 4% processing fee · Maximum 3 requests per day. Daily limit resets at 12:00 AM IST.", color = Color(0xFF555D72), fontSize = 11.sp)
-                            Text("Withdrawal requests are reviewed securely by the ESPORTIX team. Approved payouts are normally processed within 12 hours; bank/UPI delays may take longer. Check the status below in Withdrawal History.", color = Color(0xFF555D72), fontSize = 11.sp, lineHeight = 16.sp)
+                    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text("Withdraw to UPI", color = Color(0xFF171717), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text("$withdrawalsRemainingToday/3 withdrawals remaining today · 4% fee · Minimum ₹50", color = Color(0xFF666666), fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                            listOf("Win Money To Deposit Money + Get 10% Extra Coin ✓", "Paytm", "PhonePe", "G-pay", "Fampay", "Other UPI").forEach { method ->
+                                Row(Modifier.fillMaxWidth().clickable { withdrawMethod = method }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    RadioButton(selected = withdrawMethod == method, onClick = { withdrawMethod = method })
+                                    Text(method, color = Color(0xFF333333), fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp))
+                                }
+                            }
+                            Text("Enter UPI ID / Mobile / Email", color = Color(0xFF45445B), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp))
+                            OutlinedTextField(upi, { upi = it }, Modifier.fillMaxWidth().padding(top = 8.dp), placeholder = { Text("UPI ID") }, singleLine = true)
                         }
                     }
                 }
-                item { Text("WITHDRAWAL HISTORY", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp)) }
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text("Select Amount", color = Color(0xFF171717), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                listOf("30","50","100","250").forEach { value ->
+                                    OutlinedButton(onClick = { amount = value }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 2.dp)) { Text("₹ $value", color = Color(0xFF333333), fontSize = 12.sp) }
+                                }
+                            }
+                            OutlinedTextField(amount, { amount = it.filter { ch -> ch.isDigit() || ch == '.' } }, Modifier.fillMaxWidth().padding(top = 12.dp), label = { Text("Coins to Withdraw") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+                            Text("4% fee: ₹${"%.2f".format(numeric*0.04)} · You receive: ₹${"%.2f".format(numeric-numeric*0.04)}", color = Color(0xFF666666), fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
+                        }
+                    }
+                }
+                item {
+                    Button(onClick = {
+                        scope.launch {
+                            if (withdrawalsRemainingToday <= 0) { note = "Aaj ki 3/3 withdrawal limit complete ho gayi. 12:00 AM IST ke baad try karein."; return@launch }
+                            if (numeric < 50 || upi.trim().isBlank()) { note = "Minimum withdrawal ₹50 aur UPI ID required hai."; return@launch }
+                            busy = true
+                            try {
+                                val destination = "$withdrawMethod: ${upi.trim()}"
+                                val result = JSONObject(Backend.rpc("create_withdrawal_request", token, JSONObject().put("p_amount", numeric).put("p_upi_id", destination)))
+                                note = "Withdrawal request submitted. Amount wallet se reserve hua. Payout: ₹${result.optString("payout_amount", "—")}."
+                                amount = ""; upi = ""
+                                onRefresh()
+                                loadWalletHistory(token, userId, { deposits = it }, { withdrawals = it })
+                                reloadLedger()
+                            } catch (e: Exception) { note = e.message ?: "Withdrawal request failed." }
+                            finally { busy = false }
+                        }
+                    }, enabled = !busy && withdrawalsRemainingToday > 0, modifier = Modifier.fillMaxWidth().height(54.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF079B78)), shape = RoundedCornerShape(15.dp)) {
+                        Text(if (busy) "PLEASE WAIT..." else "🛡 WITHDRAW NOW", color = Color.White, fontWeight = FontWeight.Black)
+                    }
+                }
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF08765B)), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                        Text("🛡 100% SECURE     │     ✓ Instant Transfer", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+                    }
+                }
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text("Why Withdraw With Us?", color = Color(0xFF171717), fontWeight = FontWeight.Bold)
+                            Text("⭐ Instant Fast Transfer       🛡 Secure 100% Safe       ▣ Multiple Methods", color = Color(0xFF666666), fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp))
+                        }
+                    }
+                }
+                item {
+                    OutlinedButton(onClick = {
+                        tab = "REDEEM"
+                        scope.launch {
+                            try {
+                                val rows = Backend.loadRows("/rest/v1/redeem_code_requests?select=id,amount,redeem_email,status,redeem_code,admin_note,created_at,processed_at&user_id=eq.$userId&order=created_at.desc&limit=100", token)
+                                redeemRequests = (0 until rows.length()).map { rows.getJSONObject(it) }
+                            } catch (e: Exception) { note = e.message ?: "Redeem requests could not load." }
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("🎁 GOOGLE PLAY REDEEM CODE — OPEN SEPARATE SECTION") }
+                }
+                item { Text("WITHDRAWAL HISTORY", color = Gold, fontWeight = FontWeight.Bold) }
                 if (withdrawals.isEmpty()) item { Text("No withdrawal history yet.", color = Muted) }
                 items(withdrawals) { row ->
                     Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
@@ -2812,15 +2880,58 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                             Text("Fee ₹${row.optString("fee_amount", "0")} · Payout ₹${row.optString("payout_amount", "0")}", color = Muted, fontSize = 11.sp)
                             Text("UPI: ${row.optString("upi_id", "—")}", color = Muted, fontSize = 11.sp)
                             Text("Reference: ${row.optString("payment_details", "—")}", color = Muted, fontSize = 11.sp)
-                            if (row.optString("status") == "approved" && !row.isNull("created_at") && System.currentTimeMillis() - runCatching { java.time.Instant.parse(row.optString("created_at")).toEpochMilli() }.getOrDefault(0L) >= 3L*24*60*60*1000 && row.isNull("user_bank_statement_path")) {
-                                OutlinedButton(onClick = { statementFor = row.optString("id"); pdfPicker.launch("application/pdf") }, modifier = Modifier.fillMaxWidth()) { Text("UPLOAD BANK STATEMENT PDF (IF NOT RECEIVED)") }
-                            }
-                            if (!row.isNull("payment_proof_path")) {
-                                TextButton(onClick = { scope.launch { try { val url = Backend.signedUrl("withdrawal-proofs", row.optString("payment_proof_path"), token); context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) { note = e.message ?: "Could not open proof." } } }) { Text("VIEW PAYMENT PROOF", color = Gold) }
-                            }
-                            if (!row.isNull("user_bank_statement_path")) {
-                                TextButton(onClick = { scope.launch { try { val url = Backend.signedUrl("withdrawal-bank-statements", row.optString("user_bank_statement_path"), token); context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: Exception) { note = e.message ?: "Could not open bank statement." } } }) { Text("VIEW YOUR BANK STATEMENT", color = Gold) }
-                            }
+                            if (!row.isNull("payment_proof_path")) Text("Payment proof uploaded", color = Muted, fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
+        } else if (tab == "REDEEM") {
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { tab = "WITHDRAW" }) { Text("← BACK TO WITHDRAW", color = Gold) }
+                        Spacer(Modifier.weight(1f))
+                        Text("GOOGLE PLAY REDEEM", color = Gold, fontWeight = FontWeight.Black)
+                    }
+                }
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text("Request Google Play Redeem Code", color = Color(0xFF171717), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text("Submit your request. The ESPORTX admin team will review it and deliver the code here after approval.", color = Color(0xFF666666), fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+                            OutlinedTextField(amount, { amount = it.filter { ch -> ch.isDigit() || ch == '.' } }, Modifier.fillMaxWidth().padding(top = 14.dp), label = { Text("Amount (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+                            OutlinedTextField(redeemEmail, { redeemEmail = it }, Modifier.fillMaxWidth().padding(top = 10.dp), label = { Text("Google account email") }, singleLine = true)
+                            Button(onClick = {
+                                scope.launch {
+                                    if (numeric <= 0 || redeemEmail.trim().length < 3 || !android.util.Patterns.EMAIL_ADDRESS.matcher(redeemEmail.trim()).matches()) { note = "Valid amount aur Google account email enter karein."; return@launch }
+                                    busy = true
+                                    try {
+                                        val body = JSONObject().put("user_id",userId).put("amount",numeric).put("redeem_email",redeemEmail.trim()).put("status","pending")
+                                        Backend.requestAsync("/rest/v1/redeem_code_requests?select=id",token,"POST",body,"return=representation")
+                                        note = "Redeem request admin panel mein submit ho gayi."
+                                        amount = ""; redeemEmail = ""
+                                        val rows = Backend.loadRows("/rest/v1/redeem_code_requests?select=id,amount,redeem_email,status,redeem_code,admin_note,created_at,processed_at&user_id=eq.$userId&order=created_at.desc&limit=100",token)
+                                        redeemRequests = (0 until rows.length()).map { rows.getJSONObject(it) }
+                                    } catch(e:Exception) { note = e.message ?: "Redeem request failed." }
+                                    finally { busy = false }
+                                }
+                            }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF079B78))) { Text(if(busy) "PLEASE WAIT..." else "SUBMIT REDEEM REQUEST", color = Color.White, fontWeight = FontWeight.Bold) }
+                        }
+                    }
+                }
+                item { Text("MY REDEEM REQUESTS", color = Gold, fontWeight = FontWeight.Bold) }
+                if (redeemRequests.isEmpty()) item { Text("No redeem requests yet.", color = Muted) }
+                items(redeemRequests) { row ->
+                    Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
+                        Column(Modifier.padding(14.dp)) {
+                            Text("₹${row.optString("amount","0")} · ${row.optString("status","pending").uppercase()}", color = Gold, fontWeight = FontWeight.Bold)
+                            Text("Google account: ${row.optString("redeem_email","")}", color = Muted, fontSize = 11.sp)
+                            if (row.optString("status") == "approved" && row.optString("redeem_code").isNotBlank()) {
+                                Text("YOUR GOOGLE PLAY CODE", color = Color(0xFF08765B), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+                                Text(row.optString("redeem_code"), color = Color(0xFF171717), fontWeight = FontWeight.Black, fontSize = 16.sp)
+                                Text("Admin approved · ${row.optString("processed_at","")}", color = Muted, fontSize = 10.sp)
+                            } else if (row.optString("status") == "rejected") Text(row.optString("admin_note","Request rejected."), color = Color(0xFFB3261E), fontSize = 12.sp)
+                            else Text("Waiting for admin approval", color = Muted, fontSize = 11.sp)
                         }
                     }
                 }
