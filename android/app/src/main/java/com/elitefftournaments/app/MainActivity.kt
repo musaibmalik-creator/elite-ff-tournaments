@@ -2915,12 +2915,14 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                     if (numeric <= 0 || redeemEmail.trim().length < 3 || !android.util.Patterns.EMAIL_ADDRESS.matcher(redeemEmail.trim()).matches()) { note = "Valid amount aur Google account email enter karein."; return@launch }
                                     busy = true
                                     try {
-                                        val body = JSONObject().put("user_id",userId).put("amount",numeric).put("redeem_email",redeemEmail.trim()).put("status","pending")
-                                        Backend.requestAsync("/rest/v1/redeem_code_requests?select=id",token,"POST",body,"return=representation")
-                                        note = "Redeem request admin panel mein submit ho gayi."
+                                        val result = JSONObject(Backend.rpc("create_redeem_code_request",token,JSONObject().put("p_amount",numeric).put("p_redeem_email",redeemEmail.trim())))
+                                        val newBalance = result.optDouble("available_balance", Double.NaN)
+                                        note = if (newBalance.isFinite()) "Redeem request submit ho gayi. ₹${String.format(java.util.Locale.US,"%.2f",numeric)} wallet se deduct ho gaye. Remaining balance: ₹${String.format(java.util.Locale.US,"%.2f",newBalance)}." else "Redeem request submit ho gayi aur amount wallet se deduct ho gaya."
                                         amount = ""; redeemEmail = ""
+                                        onRefresh()
                                         val rows = Backend.loadRows("/rest/v1/redeem_code_requests?select=id,amount,redeem_email,status,redeem_code,admin_note,created_at,processed_at&user_id=eq.$userId&order=created_at.desc&limit=100",token)
                                         redeemRequests = (0 until rows.length()).map { rows.getJSONObject(it) }
+                                        reloadLedger()
                                     } catch(e:Exception) { note = e.message ?: "Redeem request failed." }
                                     finally { busy = false }
                                 }
