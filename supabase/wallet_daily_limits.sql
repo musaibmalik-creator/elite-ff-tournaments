@@ -43,8 +43,8 @@ BEGIN
   IF v_user_id IS NULL THEN
     RAISE EXCEPTION 'Please login first';
   END IF;
-  IF v_amount < 50 THEN
-    RAISE EXCEPTION 'Minimum withdrawal is ₹50';
+  IF v_amount < 30 THEN
+    RAISE EXCEPTION 'Minimum withdrawal is ₹30';
   END IF;
   IF p_upi_id IS NULL OR btrim(p_upi_id) = '' THEN
     RAISE EXCEPTION 'UPI ID is required';
