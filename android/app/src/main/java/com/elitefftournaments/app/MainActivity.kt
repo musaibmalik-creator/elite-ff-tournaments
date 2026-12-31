@@ -2635,24 +2635,32 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
                                     Column(Modifier.fillMaxWidth().padding(14.dp)) { Text("How To Add Coins with Us?", color = Color(0xFF20243A), fontWeight = FontWeight.Bold, fontSize = 14.sp); listOf("Do not press back during payment.", "No hidden charges.", "Wait till the payment gets confirmed.", "Instant confirmation on successful payment.", "Payment is 100% secure.", "Contact support for transaction issues.").forEach { Text("•  " + it, color = Color(0xFF666666), fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp)) } }
                                 }
                             } else if (depositStep == 3 && manualPayment) {
-                                Text("MANUAL UPI PAYMENT", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
-                                Text("SCAN • PAY • SUBMIT UTR", color = Color(0xFF00E5FF), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, modifier = Modifier.padding(top = 4.dp))
-                                Text("Wallet credit: ₹${"%.2f".format(numeric)}", color = Color(0xFF171717), modifier = Modifier.padding(top = 8.dp))
-                                Text("Total to pay: ₹${"%.2f".format(total)}", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 5.dp))
-                                Text("SCAN & PAY WITH ANY UPI APP", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
-                                UpiQrCode(total, paymentUpiId, null)
-                                Text("UPI ID", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
-                                Text(paymentUpiId, color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                                OutlinedButton(onClick = { val clip = android.content.ClipData.newPlainText("ESPORTIX UPI", paymentUpiId); (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(clip); note = "UPI ID copied." }, modifier = Modifier.fillMaxWidth()) { Text("COPY UPI ID") }
+                                Text("MANUAL PAYMENT", color = Color(0xFF171717), fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.padding(top = 12.dp))
+                                UpiQrCode(total, paymentUpiId, paymentQrImageData)
+                                Text("UPI ID", color = Color(0xFF666666), fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+                                Text(paymentUpiId, color = Color(0xFF171717), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                OutlinedTextField(utr, { utr = it }, Modifier.fillMaxWidth().padding(top = 14.dp), label = { Text("Enter UTR") }, singleLine = true)
                                 Button(onClick = {
-                                    try {
-                                        val uri = "upi://pay?pa=$paymentUpiId&pn=ESPORTIX&am=${"%.2f".format(java.util.Locale.US, total)}&cu=INR&tn=ESPORTIX%20Wallet%20Deposit"
-                                        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW, Uri.parse(uri)), "Pay with UPI"))
-                                    } catch (_: Exception) { note = "Koi compatible UPI app nahi mila. QR scan karein." }
-                                }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("PAY WITH UPI APP") }
-                                Text("QR scan karo ya Google Pay, PhonePe, Paytm aur available UPI app mein se select karo. Exact total amount pay karo.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
-                                Button(onClick = { depositStep = 4; note = "" }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) { Text("I HAVE COMPLETED PAYMENT", fontWeight = FontWeight.Black) }
-                                OutlinedButton(onClick = { depositStep = 1 }, modifier = Modifier.fillMaxWidth()) { Text("CHANGE AMOUNT", color = Gold) }
+                                    scope.launch {
+                                        if (numeric < 10 || numeric > 5000) { note = "Deposit amount ₹10 se ₹5,000 ke beech hona chahiye."; return@launch }
+                                        if (utr.trim().isBlank()) { note = "UTR compulsory hai."; return@launch }
+                                        busy = true
+                                        try {
+                                            val body = JSONObject().put("user_id",userId).put("amount",numeric)
+                                                .put("fee_amount",0).put("paid_amount",numeric)
+                                                .put("transaction_id",utr.trim()).put("utr",utr.trim()).put("status","pending")
+                                            val response = Backend.requestAsync("/rest/v1/deposits?select=id",token,"POST",body,"return=representation")
+                                            if (JSONArray(response).length() == 0) throw IOException("Deposit request was not created.")
+                                            note = "Deposit request submitted. Admin UTR verification ke baad wallet credit hoga."
+                                            utr = ""; amount = ""; depositStep = 1
+                                            loadWalletHistory(token,userId,{ deposits=it },{ withdrawals=it })
+                                            reloadLedger()
+                                        } catch(e:Exception) { note = e.message ?: "Deposit request failed." }
+                                        finally { busy = false; onRefresh() }
+                                    }
+                                }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 16.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
+                                    Text(if (busy) "PLEASE WAIT..." else "SUBMIT", fontWeight = FontWeight.Black)
+                                }
                             } else if (depositStep == 3 && !manualPayment && zoxyOrder != null) {
                                 Text("ZOXY SECURE PAYMENT", color = Color(0xFF171717), fontWeight = FontWeight.Black, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp))
                                 Text("Your Zoxy V1 payment page has been opened in Chrome. Complete the payment there, then return to ESPORTIX. Wallet balance will update automatically after server confirmation.", color = Color(0xFF666666), fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
