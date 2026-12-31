@@ -50,6 +50,7 @@ grant select, insert on public.redeem_code_requests to authenticated;
 grant update, select on public.redeem_code_requests to authenticated;
 
 -- Extend the existing user notification type constraint for redeem outcomes.
+alter table public.user_notifications add column if not exists request_id uuid;
 alter table public.user_notifications
   drop constraint if exists user_notifications_notification_type_check;
 alter table public.user_notifications
