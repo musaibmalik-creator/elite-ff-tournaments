@@ -352,6 +352,14 @@ private object Backend {
         JSONObject(request("/auth/v1/token?grant_type=password", method = "POST", body = body))
     }
 
+    suspend fun recordLoginDevice(token: String) = withContext(Dispatchers.IO) {
+        val model = (Build.MANUFACTURER + " " + Build.MODEL).trim().take(120)
+        val body = JSONObject()
+            .put("p_device_model", model)
+            .put("p_android_version", Build.VERSION.RELEASE.take(40))
+        request("/rest/v1/rpc/record_login_device", token, "POST", body, "return=minimal")
+    }
+
     suspend fun sendSignupOtp(email: String, username: String) = withContext(Dispatchers.IO) {
         val body = JSONObject().put("email", email).put("create_user", true)
             .put("data", JSONObject().put("username", username).put("full_name", username))
@@ -1055,6 +1063,7 @@ private fun EsporTixApp(deepLink: String? = null, notificationTournamentId: Stri
                                         token = access
                                         refreshToken = result.optString("refresh_token")
                                         userId = user.optString("id")
+                                        try { Backend.recordLoginDevice(access) } catch (_: Exception) { }
                                         email = user.optString("email", emailInput.trim())
                                         usernameInput = user.optJSONObject("user_metadata")?.optString("username").orEmpty()
                                         val createdAt = user.optString("created_at")
