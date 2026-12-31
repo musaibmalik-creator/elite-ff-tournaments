@@ -2314,7 +2314,18 @@ private fun androidx.compose.foundation.layout.ColumnScope.WalletScreen(token: S
     var depositStep by remember { mutableIntStateOf(1) }
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
-    BackHandler(enabled = tab != "OVERVIEW") { tab = "OVERVIEW"; depositStep = 1; note = "" }
+    BackHandler(enabled = tab != "OVERVIEW") { tab = if (tab == "REDEEM") "WITHDRAW" else "OVERVIEW"; depositStep = 1; note = "" }
+    LaunchedEffect(tab, token, userId) {
+        if (tab == "REDEEM") {
+            while (true) {
+                try {
+                    val rows = Backend.loadRows("/rest/v1/redeem_code_requests?select=id,amount,redeem_email,status,redeem_code,admin_note,created_at,processed_at&user_id=eq.$userId&order=created_at.desc&limit=100", token)
+                    redeemRequests = (0 until rows.length()).map { rows.getJSONObject(it) }
+                } catch (_: Exception) { }
+                delay(15000L)
+            }
+        }
+    }
     var deposits by remember { mutableStateOf(listOf<JSONObject>()) }
     var withdrawals by remember { mutableStateOf(listOf<JSONObject>()) }
     var proofUri by remember { mutableStateOf<Uri?>(null) }
